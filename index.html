@@ -2,7 +2,7 @@
 <html lang="nl">
 <head>
 <meta charset="utf-8">
-<title>Nachtpraat</title>
+<title>Bla-Bla chatbot</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -193,6 +193,9 @@ const trimAuto=(ch,n)=>{ch.autoLog=ch.autoLog.filter(a=>a.upto<=n)};
 const ready=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
 
 /* ---------- gesprek ---------- */
+// herhaal de key memories vlak voor het antwoord, daar let het model beter op
+const remind=(msgs,c,p,ch)=>{const keys=[...(c.keys||[]),...ch.keys],last=msgs.at(-1);
+  if(keys.length)last.content+='\n\n[Note to the AI, not part of the story. Keep these true in your next reply and do not mention this note:\n'+keys.map(k=>'- '+fill(k,c,p)).join('\n')+']'};
 let cur=null,job=null,sel=null,edit=null;const errs=new Map(),drafts={};
 const near=()=>{const l=$('#log');return !l||l.scrollHeight-l.scrollTop-l.clientHeight<120};
 const down=()=>{const l=$('#log');if(l)l.scrollTop=l.scrollHeight};
@@ -204,6 +207,7 @@ const generate=async(ch,mode='new')=>{
   else{m={id:uid(),role:'assistant',alts:[''],sel:0};ch.msgs.push(m)}
   const slot=m.sel,sys=system(c,p,ch),msgs=[{role:'system',content:sys},...history(ch,sys,upto)];
   if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)'});
+  remind(msgs,c,p,ch);
   const J=job={ch,m,ctl:new AbortController()};sel=null;drawChat();down();
   const show=t=>{m.alts[slot]=t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .bub`);if(b)b.innerHTML=fmt(t);if(stick)down()}};
   try{const t=await call(msgs,{signal:J.ctl.signal,onText:show,max:LEN[S.len][1]});
@@ -360,7 +364,7 @@ const wireSettings=()=>{
     try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('Het werkt. Je kunt gaan chatten.')}catch(x){open(`<h3>Verbinding mislukt</h3><p>${esc(x.message)}</p><div class="foot"><button class="main">Sluiten</button></div>`,f=>f.onsubmit=v=>{v.preventDefault();shut()})}
     b.disabled=false;b.textContent='Verbinding testen'};
   $('#s-out').onclick=()=>{const {key,...s}=S,u=URL.createObjectURL(new Blob([JSON.stringify({app:'nachtpraat',v:1,settings:s,chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]})],{type:'application/json'})),a=document.createElement('a'),d=new Date();
-    a.href=u;a.download=`nachtpraat-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)};
+    a.href=u;a.download=`bla-bla-chatbot-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)};
   $('#s-in').onclick=()=>$('#s-file').click();
   $('#s-file').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let j;try{j=JSON.parse(await x.text());if(j.app!=='nachtpraat')throw 0}catch{return toast('Dit is geen reservekopie van deze app.')}
     ask('Kopie terugzetten?','Alles uit de kopie wordt toegevoegd. Wat al bestaat, wordt vervangen door de versie uit de kopie.','Terugzetten',async()=>{
