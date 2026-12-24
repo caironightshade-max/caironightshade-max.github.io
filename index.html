@@ -217,17 +217,21 @@ const segs=(m,c,p)=>{if(m.role==='user')return [{who:p||{name:'You'},text:txt(m)
 /* ---------- feedback: what the AI should keep doing or stop doing ---------- */
 const WHY={repeat:['Repetitive','Do not repeat yourself. Use new gestures, new sentence openings and new ideas in every reply.'],ooc:['Out of character','Stay true to the personality, background and way of talking in the profile, also when the scene changes.'],puppet:['Speaks for me','Never write what {{user}} says, does, thinks or feels. Stop as soon as it is up to {{user}}.'],fast:['Goes too fast','Slow down. Take one small step per reply and let trust, secrets and romance build up over time.'],odd:['Makes no sense','Keep it logical. Remember what was just said and done, avoid riddles, and never contradict earlier events.'],long:['Too long','Keep replies shorter than you are inclined to.'],short:['Too short','Write fuller replies, with more detail and more to respond to.']};
 const rules=c=>[...(S.lessons||[]).map(x=>({...x,all:1})),...(c?.lessons||[])];
-// word groups that keep coming back in the last replies
-const worn=(ch,upto,skip)=>{const n=new Map();for(const m of ch.msgs.slice(0,upto).filter(m=>m.role!=='user').slice(-12)){const own=new Set();
-    for(const part of txt(m).toLowerCase().split(/[.!?…:;()"“”*\n]+/)){const w=part.match(/[\p{L}\p{N}]+(?:['’]\p{L}+)?/gu)||[];
-      for(let k=3;k<=7;k++)for(let i=0;i+k<=w.length;i++){const g=w.slice(i,i+k);if(g.some(x=>x.length>4&&!skip.includes(x)))own.add(g.join(' '))}}
-    for(const g of own)n.set(g,(n.get(g)||0)+1)}
-  const out=[];for(const [g] of [...n].filter(x=>x[1]>2).sort((a,b)=>b[0].length-a[0].length||b[1]-a[1])){const w=g.split(' ');if(!out.some(o=>w.filter(x=>o.split(' ').includes(x)).length>2))out.push(g)}
-  return out.slice(0,10)};
-const feedback=(c,p,ch,upto,minor)=>{const F=s=>fill(s,c,p),l=rules(c),L=[],love=minor?[]:(c.loved||[]).filter(x=>S.adult||!x.adult).slice(-3);
-  if(love.length)L.push('# Replies the user loved\nWrite with the same energy, rhythm and level of detail. Do not copy the words or the events.\n\n'+love.map(x=>'<<<\n'+x.text+'\n>>>').join('\n\n'));
+// worn-out gestures: the AI copies what it reads back, so lines that keep coming back are left out of what it reads (the chat itself stays as it is)
+const words=t=>t.toLowerCase().match(/[\p{L}\p{N}]+(?:['’]\p{L}+)?/gu)||[],clauses=t=>t.split(/,\s*|\s+[–—]\s+/),EVENT=/\b(kiss\w*|kill\w*|die[sd]?|dead|stab\w*|shoot|shot|marr\w+|blink|teleport\w*)\b/;
+const grams=c=>{const w=words(c),out=[];if(w.length===3)out.push(w.join(' '));for(let k=4;k<=6;k++)for(let i=0;i+k<=w.length;i++)out.push(w.slice(i,i+k).join(' '));return out.filter(g=>g.split(' ').some(x=>x.length>4)&&!EVENT.test(g))};
+const worn=(ch,upto,name='')=>{const l=ch.msgs.slice(0,upto).filter(m=>m.role!=='user').slice(-40).map(txt),far=new Map(),near=new Map(),tic=new RegExp(`(^|["“.!?…]\\s*)(\\p{Lu}\\p{L}+),? ${rxe(name)}(?=[.,…?!])`,'gu');
+  l.forEach((t,i)=>{const own=new Set();for(const [,a] of t.matchAll(/\*([^*\n]+)\*/g))for(const x of a.split(/[.!?…:;]+/))for(const c of clauses(x))grams(c).forEach(g=>own.add(g));if(name)for(const m of t.matchAll(tic))own.add('~'+m[2]);
+    for(const g of own){far.set(g,(far.get(g)||0)+1);if(i>=l.length-12)near.set(g,(near.get(g)||0)+1)}});
+  return new Set([...far].filter(([g,n])=>n>4||near.get(g)>2).map(x=>x[0]))};
+const cap=t=>t.replace(/\p{L}/u,x=>x.toUpperCase());
+const freshen=(t,w,name='')=>{if(!w.size)return t;
+  let out=t.replace(/\*([^*\n]+)\*/g,(b,a)=>{let cut=false;const keep=a.split(/(?<=[.!?…])\s+/).map(x=>{const end=x.match(/[.!?…]*$/)[0],c=clauses(x.slice(0,x.length-end.length)),bad=y=>grams(y).some(g=>w.has(g));let k=c.filter(y=>!bad(y));if(k.length===c.length)return x;cut=true;if(bad(c[0])){const i=k.findIndex(y=>/^(?:and |then |but )*(?:I|he|she|they)\b/i.test(y));k=i<0?[]:k.slice(i);if(k[0])k[0]=k[0].replace(/^(?:and |then |but )+/i,'')}return k.length?cap(k.join(', '))+(end||'.'):''}).filter(Boolean);return cut?keep.length?`*${keep.join(' ')}*`:'':b});
+  if(name)out=out.replace(new RegExp(`(^|["“.!?…]\\s*)(\\p{Lu}\\p{L}+),? ${rxe(name)}[.,…?!]+\\s*(\\p{L})`,'gu'),(b,a,o,n)=>w.has('~'+o)?a+n.toUpperCase():b);
+  out=out.replace(/[ \t]{2,}/g,' ').replace(/^ +| +$/gm,'').trim();return words(out).length>2?out:t};
+const feedback=(c,p,ch,upto,minor)=>{const me=(p?.name||'').split(/\s+/)[0],w=worn(ch,upto,me);const F=s=>fill(s,c,p),l=rules(c),L=[],love=minor?[]:(c.loved||[]).filter(x=>S.adult||!x.adult).slice(-3);
+  if(love.length)L.push('# Replies the user loved\nWrite with the same energy, rhythm and level of detail. Do not copy the words or the events.\n\n'+love.map(x=>'<<<\n'+freshen(x.text,w,me)+'\n>>>').join('\n\n'));
   if(l.length)L.push('# Feedback from the user on earlier replies. Follow this closely.\n'+l.map(x=>'- '+F(x.text)).join('\n'));
-  if(l.some(x=>x.k==='repeat')){const w=worn(ch,upto,[c.name,p?.name||''].join(' ').toLowerCase().split(/\s+/));if(w.length)L.push('These word groups are used up. Do not use them again: '+w.map(x=>`"${x}"`).join(', ')+'.')}
   return L};
 const teach=(list,k,text,from)=>{const x=k&&list.find(x=>x.k===k);if(x)x.from=[...new Set([...(x.from||[]),from])];else list.push({id:uid(),k,text,from:[from]});
   const no={long:'short',short:'long'}[k];if(no){const i=list.findIndex(x=>x.k===no);if(i>=0)list.splice(i,1)}while(list.length>20)list.shift()};
@@ -294,14 +298,14 @@ const system=(c,p,ch,upto=ch.msgs.length)=>{
   if(S.notes.length)L.push('# Extra instructions from the user\n'+S.notes.map(x=>'- '+F(x)).join('\n'));
   L.push(...feedback(c,p,ch,upto,minor));
   return L.join('\n\n')};
-const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[];
-  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.role;let t=txt(m);if(!t)continue;if(m.kind==='scene')t='[scene] '+t;else if(m.sms&&role==='user')t='[text] '+t;room-=t.length;if(room<0&&n>=4)break;n++;
+const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me);
+  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.role;let t=role==='user'?txt(m):freshen(txt(m),w,me);if(!t)continue;if(m.kind==='scene')t='[scene] '+t;else if(m.sms&&role==='user')t='[text] '+t;room-=t.length;if(room<0&&n>=4)break;n++;
     if(out[0]?.role===role)out[0].content=t+'\n\n'+out[0].content;else out.unshift({role,content:t})}
   return out};
 const explain=(st,b)=>{const m=b?.error?.message||b?.message||'';
   return ({401:'The API key is not correct. Check it in Settings.',402:'You are out of credits at the AI service.',403:'The AI service refused this request.',404:'This model is not available for your account. Pick another model, or check the privacy settings at the AI service.',429:'Too many requests. Wait a moment or pick another model.'}[st]||`The AI service gave an error (${st}).`)+(m?' Message: '+m:'')};
 const call=async(messages,{signal,onText,max,temp,model})=>{
-  let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:model||S.model,messages,stream:!!onText,max_tokens:max,temperature:temp??S.temp})})}
+  let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:model||S.model,messages,stream:!!onText,max_tokens:max,temperature:temp??S.temp,...(onText&&/openrouter\.ai/.test(S.base)?{repetition_penalty:1.05}:{})})})}
   catch(e){if(e.name==='AbortError')throw e;throw Error('No connection to the AI service. Check your internet and the address in Settings.')}
   if(!r.ok)throw Error(explain(r.status,await r.json().catch(()=>null)));
   if(!onText){const j=await r.json();if(j.error)throw Error(explain(j.error.code,j));return j.choices?.[0]?.message?.content||''}
