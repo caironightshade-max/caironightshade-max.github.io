@@ -53,7 +53,8 @@ nav a.on{color:var(--on);background:var(--hot)}
 .note button{background:var(--on);color:var(--ink);margin-top:8px}
 /* gesprek */
 #chat{flex:1;display:flex;flex-direction:column;min-height:0}
-#chat header{display:flex;align-items:center;gap:8px;background:var(--panel);padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+#chat header{display:flex;align-items:center;gap:4px;background:var(--panel);padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
+#chat header .av{width:36px;height:36px;margin-right:4px}#chat header button{padding:8px 9px;font-size:14px}#chat header button.bare{padding:8px 6px}
 #chat header div{flex:1}#chat header b,#chat header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
 #log{flex:1;overflow-y:auto;padding:16px 12px}
 .msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-end}
@@ -139,13 +140,17 @@ const ask=(title,body,yes,fn)=>open(`<h3>${esc(title)}</h3><p>${esc(body)}</p><d
 const LEN={kort:['1 short paragraph',400],normaal:['1 to 3 paragraphs',800],lang:['3 to 6 rich paragraphs',1600]};
 const LANG={auto:'the language the user writes in',nl:'Dutch',en:'English'};
 const autoOf=ch=>ch.autoLog.at(-1)||{upto:0,text:''};
+const castOf=(c,ch)=>({here:(c.cast||[]).filter(x=>(ch.scene||[]).includes(x.id)),away:(c.cast||[]).filter(x=>!(ch.scene||[]).includes(x.id)&&x.age>=18)});
 const system=(c,p,ch)=>{
-  const F=s=>fill(s,c,p),minor=!(c.age>=18)||(p&&!(p.age>=18)),L=[];
+  const F=s=>fill(s,c,p),{here,away}=castOf(c,ch),minor=!(c.age>=18)||(p&&!(p.age>=18))||here.some(x=>!(x.age>=18)),L=[];
   L.push(`This is an ongoing interactive fiction chat. You play ${c.name}. The user plays ${p?.name||'themselves'}. Stay in character, keep the personality consistent, and move the scene forward. Never write the words, thoughts or decisions of ${p?.name||'the user'}. Put actions between *asterisks* and speech in quotation marks. Reply in ${LANG[S.lang]}, with ${LEN[S.len][0]}.`);
   if(minor)L.push('At least one of the main characters is under 18. Nothing romantic, flirtatious or sexual may occur in this story.');
   else if(S.adult)L.push('The user is an adult and has turned on mature content. The main characters are adults. Mature themes and explicit scenes between consenting adults are allowed when the story leads there. Anyone under 18 is never part of romantic or sexual content.');
   else L.push('Keep romance non-explicit: fade to black before sexual scenes.');
   L.push(`# ${c.name}\nAge: ${c.age}\n${F(c.desc)}`);
+  L.push('Text the user writes in (parentheses) is a stage direction about what happens next. Act on it without repeating it.');
+  if(here.length)L.push(`# Side characters in the scene\nYou also play these people. They have their own goals and opinions, and they act and speak when it makes sense; not all of them in every reply. ${c.name} stays the main character. Start each side character's part on a new paragraph with their name in bold, like **Name:**, and let them follow the same writing style as ${c.name}, speaking only for themselves.\n\n`+here.map(x=>`## ${x.name} (age ${x.age})\n${F(x.desc)}`).join('\n\n'));
+  if(away.length)L.push('# Others in this world\nNot present now. They may be mentioned, call or arrive when the story gives a good reason. If one does, start their part with their name in bold.\n'+away.map(x=>`- ${x.name}: ${F(x.desc).slice(0,240)}`).join('\n'));
   if(c.scen)L.push('# Scenario\n'+F(c.scen));
   if(c.ex)L.push(`# Example of how ${c.name} talks\n`+F(c.ex));
   if(p)L.push(`# ${p.name} (played by the user)\nAge: ${p.age}\n${F(p.desc)}`);
@@ -193,21 +198,19 @@ const trimAuto=(ch,n)=>{ch.autoLog=ch.autoLog.filter(a=>a.upto<=n)};
 const ready=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
 
 /* ---------- gesprek ---------- */
-// herhaal de key memories vlak voor het antwoord, daar let het model beter op
-const remind=(msgs,c,p,ch)=>{const keys=[...(c.keys||[]),...ch.keys],last=msgs.at(-1);
-  if(keys.length)last.content+='\n\n[Note to the AI, not part of the story. Keep these true in your next reply and do not mention this note:\n'+keys.map(k=>'- '+fill(k,c,p)).join('\n')+']'};
 let cur=null,job=null,sel=null,edit=null;const errs=new Map(),drafts={};
 const near=()=>{const l=$('#log');return !l||l.scrollHeight-l.scrollTop-l.clientHeight<120};
 const down=()=>{const l=$('#log');if(l)l.scrollTop=l.scrollHeight};
-const generate=async(ch,mode='new')=>{
+const generate=async(ch,mode='new',by='')=>{
   if(job)return;if(!ready())return needKey();
   const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;
   errs.delete(ch.id);let m,upto=ch.msgs.length;
-  if(mode==='again'){m=ch.msgs.at(-1);upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}
-  else{m={id:uid(),role:'assistant',alts:[''],sel:0};ch.msgs.push(m)}
+  if(mode==='again'){m=ch.msgs.at(-1);by=m.by||'';upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}
+  else{m={id:uid(),role:'assistant',alts:[''],sel:0,by};ch.msgs.push(m)}
   const slot=m.sel,sys=system(c,p,ch),msgs=[{role:'system',content:sys},...history(ch,sys,upto)];
   if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)'});
-  remind(msgs,c,p,ch);
+  const who=(c.cast||[]).find(x=>x.id===m.by);
+  if(who){const n=`(${who.name} reacts now. Write only ${who.name}'s part, starting with **${who.name}:**. Do not write for ${c.name} or ${p?.name||'the user'}.)`,end=msgs.at(-1);if(msgs.length>1&&end.content.startsWith('('))end.content=n;else end.content+='\n\n'+n}
   const J=job={ch,m,ctl:new AbortController()};sel=null;drawChat();down();
   const show=t=>{m.alts[slot]=t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .bub`);if(b)b.innerHTML=fmt(t);if(stick)down()}};
   try{const t=await call(msgs,{signal:J.ctl.signal,onText:show,max:LEN[S.len][1]});
@@ -229,8 +232,8 @@ const drawChat=()=>{
     s.oninput=size;s.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();send()}};
     $('#go').onclick=()=>job?.ch===cur?job.ctl.abort():send();$('#log').onclick=logClick}
   const old=$('#log').scrollTop;
-  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Terug"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>Jij bent ${esc(p?.name||'jezelf')}</small></div><button data-h="mem">Geheugen</button><button class="bare" data-h="menu" aria-label="Chatopties"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
-  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mem')memDlg(ch);if(h==='menu')menuDlg(ch)};
+  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Terug"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>Jij bent ${esc(p?.name||'jezelf')}</small></div><button class="bare" data-h="cast">Cast</button><button data-h="mem">Geheugen</button><button class="bare" data-h="menu" aria-label="Chatopties"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
+  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mem')memDlg(ch);if(h==='cast')castDlg(ch);if(h==='menu')menuDlg(ch)};
   $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Stuur het eerste bericht, of tik op Verder om ${esc(c.name)} te laten beginnen.</div>`)+ch.msgs.map(m=>{
     const u=m.role==='user',isLast=m===last;
     let a='';if(sel===m.id&&!mine)a+=`<button data-a="edit">Bewerken</button><button data-a="copy">Kopiëren</button><button data-a="key">Onthouden</button>${isLast?'':'<button data-a="back">Terug tot hier</button>'}<button data-a="del" class="risk">Verwijderen</button>`;
@@ -279,6 +282,25 @@ const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||
     f.onsubmit=e=>{e.preventDefault();if(q('#mt').value.trim())add();shut()};
     q('#mu').onclick=async()=>{if(!ready())return needKey();keep();const b=q('#mu');b.disabled=true;b.textContent='Bezig…';await remember(ch,true);b.disabled=false;b.textContent='Nu bijwerken';q('#mz').value=autoOf(ch).text;base=autoOf(ch).text};
   })};
+const castDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;c.cast||=[];ch.scene||=[];
+  open(`<h3>Bijrollen</h3><p class="soft">Vink aan wie er in de scène is. Met “Laat reageren” is die persoon meteen aan het woord.</p><div id="cl"></div>
+  <h2 id="ch">Nieuwe bijrol</h2><label for="bn">Naam</label><input id="bn" autocomplete="off"><label for="ba">Leeftijd</label><input id="ba" type="number" inputmode="numeric" min="0">
+  <label for="bd">Wie is het?<br><small>Rol, karakter, band met jou en met ${esc(c.name)}, krachten</small></label><textarea id="bd" rows="5"></textarea>
+  <p><button type="button" id="bs">Toevoegen</button></p><div class="foot"><button class="main">Klaar</button></div>`,f=>{
+    const q=s=>f.querySelector(s);let ed=null;
+    const list=()=>{q('#cl').innerHTML=c.cast.map(x=>`<div style="border-bottom:1px solid var(--line);padding:6px 0"><label class="tick" style="margin:0"><input type="checkbox" data-on="${esc(x.id)}" ${ch.scene.includes(x.id)?'checked':''}> <span>${esc(x.name)} <small>${esc(x.age)} jaar</small></span></label><button type="button" data-say="${esc(x.id)}">Laat reageren</button> <button type="button" class="bare" data-ed="${esc(x.id)}">Wijzig</button> <button type="button" class="bare risk" data-rm="${esc(x.id)}">Wis</button></div>`).join('')||'<p>Nog geen bijrollen.</p>'};
+    const clear=()=>{ed=null;q('#bn').value=q('#ba').value=q('#bd').value='';q('#ch').textContent='Nieuwe bijrol';q('#bs').textContent='Toevoegen'};
+    const save=()=>{const n=q('#bn').value.trim(),a=q('#ba').value.trim(),d=q('#bd').value.trim();if(!n&&!d)return true;if(!n||a===''){toast('Vul een naam en leeftijd in.');return false}
+      if(ed)Object.assign(ed,{name:n,age:+a,desc:d});else{const x={id:uid(),name:n,age:+a,desc:d};c.cast.push(x);ch.scene.push(x.id);saveChat(ch)}
+      put('chars',c);clear();list();return true};
+    list();q('#bs').onclick=save;
+    f.onsubmit=e=>{e.preventDefault();if(save())shut()};
+    q('#cl').onchange=e=>{const id=e.target.dataset.on;if(!id)return;ch.scene=ch.scene.filter(i=>i!==id);if(e.target.checked)ch.scene.push(id);saveChat(ch)};
+    q('#cl').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
+      if(d.say){if(job)return toast('Wacht tot het huidige antwoord klaar is.');if(!ready())return needKey();if(!ch.scene.includes(d.say))ch.scene.push(d.say);shut();generate(ch,'new',d.say)}
+      if(d.ed){ed=c.cast.find(x=>x.id===d.ed);q('#bn').value=ed.name;q('#ba').value=ed.age;q('#bd').value=ed.desc;q('#ch').textContent='Bijrol wijzigen';q('#bs').textContent='Wijziging opslaan';q('#bn').focus()}
+      if(d.rm){const b=e.target.closest('button');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker?';return}c.cast=c.cast.filter(x=>x.id!==d.rm);ch.scene=ch.scene.filter(i=>i!==d.rm);put('chars',c);saveChat(ch);clear();list()}};
+  })};
 const personaOpts=v=>`<option value="">Geen persona</option>`+sorted(D.personas).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
 const menuDlg=ch=>open(`<h3>Chatopties</h3><label for="cn">Naam van deze chat</label><input id="cn" value="${esc(ch.title||'')}" placeholder="Bijvoorbeeld: Avond in de haven"><label for="cp">Jouw persona</label><select id="cp">${personaOpts(ch.persona)}</select><div class="foot"><button type="button" class="risk" id="cd">Chat verwijderen</button><button type="button" id="cc">Karakter bewerken</button><button class="main">Opslaan</button></div>`,f=>{
   f.onsubmit=e=>{e.preventDefault();ch.title=f.querySelector('#cn').value.trim();ch.persona=f.querySelector('#cp').value;saveChat(ch);shut();drawChat()};
@@ -312,7 +334,7 @@ const editor=(kind,o,done)=>{const isC=kind==='chars',k=kind+(o?.id||'new'),v={n
       const n=o?Object.assign(o,r):{id:uid(),keys:[],...r};D[kind].set(n.id,n);put(kind,n);
       if(!isC&&D.personas.size===1){S.persona=n.id;saveS()}
       shut();done?done(n):route()}})};
-const startChat=(c,persona)=>{const p=D.personas.get(persona),ch={id:uid(),char:c.id,persona,title:'',keys:[],autoLog:[],msgs:[],at:Date.now()};
+const startChat=(c,persona)=>{const p=D.personas.get(persona),ch={id:uid(),char:c.id,persona,title:'',keys:[],autoLog:[],msgs:[],scene:[],at:Date.now()};
   if(c.hello)ch.msgs.push({id:uid(),role:'assistant',alts:[fill(c.hello,c,p)],sel:0});
   D.chats.set(ch.id,ch);saveChat(ch);S.persona=persona;saveS();location.hash='chat-'+ch.id};
 const charDlg=c=>{const chats=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>x.char===c.id);
@@ -322,7 +344,7 @@ const charDlg=c=>{const chats=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>x.char=
   ${chats.length?`<h2>Verder praten</h2>${chats.slice(0,8).map(x=>chatRow(x)).join('')}`:''}`,f=>{
     f.onsubmit=e=>{e.preventDefault();const p=f.querySelector('#sp').value;shut();startChat(c,p)};
     f.querySelector('#se').onclick=()=>editor('chars',c);
-    f.querySelector('#sd').onclick=()=>{const n={...c,id:uid(),name:c.name+' (kopie)',keys:[...(c.keys||[])]};D.chars.set(n.id,n);put('chars',n);shut();route();toast('Kopie gemaakt')};
+    f.querySelector('#sd').onclick=()=>{const n={...c,id:uid(),name:c.name+' (kopie)',keys:[...(c.keys||[])],cast:(c.cast||[]).map(x=>({...x}))};D.chars.set(n.id,n);put('chars',n);shut();route();toast('Kopie gemaakt')};
     f.onclick=e=>{const b=e.target.closest('[data-chat]');if(b){shut();location.hash='chat-'+b.dataset.chat}}})};
 
 /* ---------- pagina's ---------- */
