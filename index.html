@@ -125,7 +125,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:true};
-const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',tts:'natural',voice:'',rate:1,autoRead:false,lessons:[],look:{...LOOK0}};
+const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',voice:'',rate:1,autoRead:false,lessons:[],look:{...LOOK0}};
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -267,18 +267,19 @@ const LANG={auto:'the language the user writes in',nl:'Dutch',en:'English'};
 const autoOf=ch=>ch.autoLog.at(-1)||{upto:0,text:''};
 const system=(c,p,ch,upto=ch.msgs.length)=>{
   const F=s=>fill(s,c,p),it=itemsOf(c),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
-  const here=it.filter(x=>x.kind==='person'&&on(x)),away=it.filter(x=>x.kind==='person'&&!on(x)&&x.age>=18).slice(0,25),place=it.find(x=>x.kind==='place'&&x.id===ch.place);
+  const here=it.filter(x=>x.kind==='person'&&on(x)),away=it.filter(x=>x.kind==='person'&&!on(x)&&grown(x)).slice(0,25),place=it.find(x=>x.kind==='place'&&x.id===ch.place);
   const extra=it.filter(x=>x.kind==='place'&&x!==place&&hit(x)),things=it.filter(x=>x.kind==='thing'&&(on(x)||hit(x))),lore=it.filter(x=>x.kind==='lore'&&hit(x)).slice(0,12);
-  const minor=!(c.age>=18)||(p&&!(p.age>=18))||here.some(x=>!(x.age>=18)),L=[];
+  const minor=!grown(c)||(p&&!grown(p))||here.some(x=>!grown(x)),L=[];
   L.push(`This is an ongoing interactive fiction chat. You play ${c.name}. The user plays ${p?.name||'themselves'}. Stay in character, keep the personality consistent, and move the scene forward. Never write the words, thoughts or decisions of ${p?.name||'the user'}. Put actions between *asterisks* and speech in quotation marks. Reply in ${LANG[S.lang]}, with ${LEN[S.len][0]}.`);
-  if(minor)L.push('At least one of the main characters is under 18. Nothing romantic, flirtatious or sexual may occur in this story.');
+  if([c,p,...here].some(x=>x&&x.age>120))L.push('Some characters are far older than they look. They have the memories and wisdom of all those years, but the body, energy and way of moving of the age they look.');
+  if(minor)L.push('At least one of the characters is under 18 or looks it. Nothing romantic, flirtatious or sexual may occur in this story.');
   else if(S.adult)L.push('The user is an adult and has turned on mature content. The main characters are adults. Mature themes and explicit scenes between consenting adults are allowed when the story leads there. Anyone under 18 is never part of romantic or sexual content.');
   else L.push('Keep romance non-explicit: fade to black before sexual scenes.');
-  L.push(`# ${c.name}\nAge: ${c.age}\n${F(c.desc)}`);
+  L.push(`# ${c.name}\nAge: ${ageText(c)}\n${F(c.desc)}`);
   L.push('Text the user writes in (parentheses) is a stage direction about what happens next. Act on it without repeating it.');
   if(ch.msgs.some(m=>m.kind==='scene'))L.push('A block that starts with [scene] is narration that sets a new scene. It tells you what is true from then on: the place, the time and who is where. Do not repeat it, do not answer it as if someone said it, and never write [scene] yourself.');
   if(ch.phone||ch.msgs.some(m=>m.sms))L.push('A message that starts with [text] is a text message sent by phone. The two people are then in different places: they cannot see, hear or touch each other, and only know what the texts say.');
-  if(here.length)L.push(`# Side characters in the scene\nYou also play these people. They have their own goals and opinions, and they act and speak when it makes sense; not all of them in every reply. ${c.name} stays the main character. Start each side character's part on a new paragraph with their name in bold, like **Name:**. When ${c.name} continues after someone else, start with **${c.name}:**. Everyone follows the same writing style as ${c.name} and speaks only for themselves.\n\n`+here.map(x=>`## ${x.name} (age ${x.age})\n${F(x.desc)}`).join('\n\n'));
+  if(here.length)L.push(`# Side characters in the scene\nYou also play these people. They have their own goals and opinions, and they act and speak when it makes sense; not all of them in every reply. ${c.name} stays the main character. Start each side character's part on a new paragraph with their name in bold, like **Name:**. When ${c.name} continues after someone else, start with **${c.name}:**. Everyone follows the same writing style as ${c.name} and speaks only for themselves.\n\n`+here.map(x=>`## ${x.name} (age ${ageText(x)})\n${F(x.desc)}`).join('\n\n'));
   if(away.length)L.push('# Others in this world\nNot present now. They may be mentioned, call or arrive when the story gives a good reason. If one does, start their part with their name in bold.\n'+away.map(x=>`- ${x.name}: ${hit(x)?F(x.desc):F(x.desc).slice(0,240)}`).join('\n'));
   if(place)L.push(`# Where the scene is now: ${place.name}\n${F(place.desc)}`);
   if(extra.length)L.push('# Other places\n'+extra.map(x=>`- ${x.name}: ${F(x.desc)}`).join('\n'));
@@ -286,11 +287,11 @@ const system=(c,p,ch,upto=ch.msgs.length)=>{
   if(lore.length)L.push('# Facts about this world\n'+lore.map(x=>`- ${x.name}: ${F(x.desc)}`).join('\n'));
   if(c.scen)L.push('# Scenario\n'+F(c.scen));
   if(c.ex)L.push(`# Example of how ${c.name} talks\n`+F(c.ex));
-  if(p)L.push(`# ${p.name} (played by the user)\nAge: ${p.age}\n${F(p.desc)}`);
+  if(p)L.push(`# ${p.name} (played by the user)\nAge: ${ageText(p)}\n${F(p.desc)}`);
   const keys=[...(c.keys||[]),...ch.keys];
   if(keys.length)L.push('# Key memories (always true, never contradict)\n'+keys.map(k=>'- '+F(k)).join('\n'));
   if(S.auto&&autoOf(ch).text)L.push('# What happened earlier\n'+autoOf(ch).text);
-  if(S.extra)L.push('# Extra instructions from the user\n'+F(S.extra));
+  if(S.notes.length)L.push('# Extra instructions from the user\n'+S.notes.map(x=>'- '+F(x)).join('\n'));
   L.push(...feedback(c,p,ch,upto,minor));
   return L.join('\n\n')};
 const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[];
@@ -343,24 +344,31 @@ const describe=async(pic,kind,name)=>{const what={person:'the person or fictiona
   const t=(await call([{role:'user',content:[{type:'text',text:`This picture is a reference for an interactive story. Describe ${what}. ${name?`It is called "${name}".`:''} Write 3 to 5 plain sentences in ${S.lang==='nl'?'Dutch':'English'}, without introduction, headings or guesses about who it is.`},{type:'image_url',image_url:{url:pic}}]}],{model:await eyes(),max:1200,temp:.3})).trim();
   if(!t)throw Error('The model gave no description. Try again or describe it yourself.');return t};
 
+/* ---------- age: the real one, and how old someone looks ---------- */
+const has=x=>x!==''&&x!=null;
+const grown=x=>+x.age>=18&&!(has(x.seems)&&+x.seems<18);
+const ageText=x=>x.age+(has(x.seems)?` (looks about ${x.seems})`:x.age>120?' (looks like an adult)':'');
+
 /* ---------- questionnaire ---------- */
-const HEAD={gender:'GENDER',looks:'APPEARANCE',person:'PERSONALITY',voice:'SPEECH',job:'JOB',past:'BACKGROUND',bonds:'RELATIONSHIPS',you:'RELATIONSHIP WITH {{user}}',powers:'POWERS',likes:'LIKES AND SECRETS',love:'ROMANCE',mood:'MOOD',use:'USE',extra:'NOTES'};
-const ALIAS={LOOKS:'looks',CHARACTER:'person',HISTORY:'past',LIMITS:'powers',BOND:'bonds',BONDS:'bonds',LOVE:'love',VOICE:'voice',WORK:'job',SECRETS:'likes',LIKES:'likes'};
+const HEAD={species:'SPECIES',gender:'GENDER',looks:'APPEARANCE',person:'PERSONALITY',voice:'SPEECH',job:'JOB',past:'BACKGROUND',bonds:'RELATIONSHIPS',you:'RELATIONSHIP WITH {{user}}',powers:'POWERS',likes:'LIKES AND SECRETS',love:'ROMANCE',mood:'MOOD',use:'USE',extra:'NOTES'};
+const ALIAS={LOOKS:'looks',CHARACTER:'person',HISTORY:'past',LIMITS:'powers',BOND:'bonds',BONDS:'bonds',LOVE:'love',VOICE:'voice',WORK:'job',RACE:'species',SECRETS:'likes',LIKES:'likes'};
 const byHead=Object.fromEntries(Object.entries(HEAD).map(([k,h])=>[h.toUpperCase(),k]));
 const build=q=>[q.intro,...Object.keys(HEAD).map(k=>q[k]?.trim()?HEAD[k]+': '+q[k].trim():'')].filter(s=>s?.trim()).map(s=>s.trim()).join('\n\n');
 const split=d=>{const q={},rx=/^([A-Z][A-Z' ]{2,40}(?:\{\{user\}\})?):[ \t]*/gm;let k='intro',pre='',i=0,m;
   const add=t=>{t=t.trim();if(!t)return;q[k]=(q[k]?q[k]+'\n':'')+pre+t};
   while(m=rx.exec(d)){add(d.slice(i,m.index));i=rx.lastIndex;const h=m[1].trim().toUpperCase();k=byHead[h]||ALIAS[h]||'extra';pre=byHead[h]?'':k==='extra'||h==='LIMITS'?h[0]+h.slice(1).toLowerCase()+': ':''}
   add(d.slice(i));return q};
-const ROOT=new Set(['name','age','pic','scen','hello','ex','world','words','sound']);
-const STEPS={chars:['name','age','gender','intro','looks','person','voice','sound','job','past','bonds','powers','likes','love','you','scen','hello','ex','world','extra'],
-  personas:['name','age','gender','intro','looks','person','sound','job','past','bonds','powers','likes','extra'],
-  person:['name','age','gender','intro','looks','person','voice','sound','job','bonds','powers','extra'],place:['name','looks','mood','use','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
+const ROOT=new Set(['name','age','seems','pic','scen','hello','ex','world','words','sound']);
+const STEPS={chars:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','past','bonds','powers','likes','love','you','scen','hello','ex','world','extra'],
+  personas:['name','species','age','seems','gender','intro','looks','person','sound','job','past','bonds','powers','likes','extra'],
+  person:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','bonds','powers','extra'],place:['name','looks','mood','use','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
 const WHAT={chars:'character',personas:'persona',person:'person',place:'place',thing:'thing',lore:'fact'};
 // short label, question, tip, quick picks
 const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='personas'?'your persona':'this character');return ({
   name:['Name',{chars:'Who is your character?',personas:'Who are you in the story?',person:'Who is it?',place:'What is this place called?',thing:'What is this thing called?',lore:'What is this fact about?'}[k],{place:'For example: Halliwell Manor',thing:'For example: the Book of Shadows, or my car',lore:'For example: how witches and warlocks differ'}[k]||''],
-  age:['Age',`How old is ${N}?`,'Romance and 18+ scenes only work when everyone is 18 or older.'],
+  age:['Age',`How old is ${N}?`,'The real age; thousands of years is fine. Romance and 18+ scenes only work when everyone is 18 or older.'],
+  species:['Species',`What is ${N}?`,'Human, or something else? You can also mix, such as half human, half god.',['human','vampire','werewolf','witch','warlock','demigod','god','demon','angel','shapeshifter','elf','ghost']],
+  seems:['Looks how old',`How old does ${N} look?`,'For someone who ages differently, such as a vampire of 2000 who looks 30. Romance and 18+ scenes only work when everyone also looks 18 or older.'],
   gender:['Gender',`Is ${N} a man, a woman or something else?`,'This stops the AI from mixing up he and she.',['Man (he/him)','Woman (she/her)','Non-binary (they/them)']],
   intro:k==='lore'?['The fact','What should the AI know?','Write it as plain facts, as if you explain it to a new reader.']:['In short',`Who is ${N} in one or two sentences?`,'For example: a warlock who turned against his own family.'],
   looks:['Looks',k==='place'?`What does ${N} look like?`:k==='thing'?`What does ${N} look like?`:`What does ${N} look like?`,k==='place'?'Rooms, colors, light, furniture.':k==='thing'?'Shape, color, material, details.':'Height, build, hair, eyes, clothes, tattoos.',k==='place'||k==='thing'?null:['tall','short','muscular','slim','broad shoulders','long hair','short hair','blue eyes','brown eyes','beard','tattoos','glasses']],
@@ -383,41 +391,42 @@ const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='per
   words:['Other names','Which words should make the AI think of this?','The app sends this to the AI when the name comes up in the chat. Add other words, with commas between them.',[['Always send this','*']]],
   extra:['Extra','Anything else the AI should know?','You can skip this.']}[s])};
 const HELP={hello:'Write the opening message of the chat, spoken and acted by the character, in first person, present tense, with "speech" in quotation marks and *actions* between asterisks. Leave room for the user to respond.',ex:'Write three short example lines, each on a new line, with "speech" in quotation marks and *actions* between asterisks.',scen:'Describe the starting situation in 2 to 4 sentences.',words:'Give only 2 to 6 other names or related words, separated by commas.'};
-const profile=(kind,v)=>`Name: ${v.name||'(unknown)'}${v.age!==''&&v.age!=null?`\nAge: ${v.age}`:''}\n${build(v.q)}${v.scen?`\nSCENARIO: ${v.scen}`:''}`;
+const profile=(kind,v)=>`Name: ${v.name||'(unknown)'}${has(v.age)?`\nAge: ${ageText(v)}`:''}\n${build(v.q)}${v.scen?`\nSCENARIO: ${v.scen}`:''}`;
 const wizard=(kind,o,{world,done,pre,back}={})=>{
   const isItem=!!KIND[kind],k=kind+':'+(o?.id||'new')+(world&&!o?':'+world.id:''),sq=kind==='place'||kind==='thing';
   const q0=!o?{}:kind==='lore'?{intro:o.desc||''}:o.q&&build(o.q)===o.desc?{...o.q}:split(o.desc||'');
-  const fresh={name:o?.name||'',age:o?.age??'',pic:o?.pic||'',scen:o?.scen||'',hello:o?.hello||'',ex:o?.ex||'',world:o?.world||'',words:o?.words||'',sound:o?.sound||'',q:q0},base=JSON.stringify(fresh);
+  const fresh={name:o?.name||'',age:o?.age??'',seems:o?.seems??'',pic:o?.pic||'',scen:o?.scen||'',hello:o?.hello||'',ex:o?.ex||'',world:o?.world||'',words:o?.words||'',sound:o?.sound||'',q:q0},base=JSON.stringify(fresh);
   const kept=wip[k];let v=structuredClone(kept?{...fresh,...kept.v}:fresh),at=kept?kept.at:o||pre?'review':0,saved=false,undo=null,busy='',msg='',fromReview=false;
   if(pre){v.q={...v.q,...pre};at='review'}
-  const steps=()=>STEPS[kind].filter(s=>s!=='love'||v.age===''||+v.age>=18);
+  const odd=()=>+v.age>120||!!v.q.species&&!/^\W*(a )?(human|mens|man|woman)\W*$/i.test(v.q.species);
+  const steps=()=>STEPS[kind].filter(s=>s==='love'?v.age===''||grown(v):s==='seems'?odd():true);
   const get=s=>ROOT.has(s)?v[s]:v.q[s]||'',set=(s,x)=>{if(ROOT.has(s))v[s]=x;else v.q[s]=x};
   const wname=id=>id==='new'?'New world':D.worlds.get(id)?.name||'No world';
   open('<div id="w"></div>',f=>{
     const box=f.firstChild,read=()=>{const e=box.querySelector('[data-s]');if(e)set(e.dataset.s,e.value.trim())};
     const stash=()=>{read();if(JSON.stringify(v)!==base)wip[k]={v,at};else delete wip[k];saveWip()};
     onClose=()=>{if(saved)return;const had=JSON.stringify(v);stash();if(wip[k]&&had)toast('Kept as a draft')};
-    const missing=()=>!v.name?'name':STEPS[kind].includes('age')&&(v.age===''||!(+v.age>=0))?'age':'';
+    const missing=()=>!v.name?'name':STEPS[kind].includes('age')&&(v.age===''||!(+v.age>=0))?'age':STEPS[kind].includes('age')&&+v.age>120&&!has(v.seems)?'seems':'';
     const draw=()=>{const L=steps(),title=o?o.name:'New '+WHAT[kind];
       const top=`<div class="wtop"><b class="soft">${esc(title)}</b><button type="button" class="bare" data-w="x" aria-label="Close"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
       if(at==='review'){
         box.innerHTML=top+`<h3>${esc(v.name||'Overview')}</h3><p class="soft">Tap a line to change it.${kept?' You had an unfinished draft; this is it.':''}</p>`+L.map((s,i)=>{const t=s==='world'?wname(v.world):s==='sound'?soundName(v.sound):String(get(s)).replace(/\s+/g,' ');return `<button type="button" class="row" data-go="${i}">${s==='name'&&kind!=='lore'?av(v,sq):''}<div><b>${Q(s,kind,v.name)[0]}</b><small>${t?esc(t.slice(0,160)):'Not filled in'}</small></div></button>`}).join('')
         +`<div class="foot">${o?'<button type="button" class="risk left" data-w="del">Delete</button>':''}${kept||!o?`<button type="button" class="risk" data-w="toss">Throw away ${o?'changes':'draft'}</button>`:''}<button type="button" class="main" data-w="save">Save</button></div>`}
-      else{at=Math.min(at,L.length-1);const s=L[at],[,qu,tip,chips]=Q(s,kind,v.name),val=get(s),long=!['name','age','words','world','sound'].includes(s),ai=(long&&s!=='gender')||s==='words';
+      else{at=Math.min(at,L.length-1);const s=L[at],[,qu,tip,chips]=Q(s,kind,v.name),val=get(s),long=!['name','age','seems','words','world','sound'].includes(s),ai=(long&&s!=='gender'&&s!=='species')||s==='words';
         box.innerHTML=top+`<div class="prog" role="img" aria-label="Question ${at+1} of ${L.length}"><i style="width:${(at+1)/L.length*100}%"></i></div><div class="step"><h3><label for="w-in" style="margin:0;font-weight:800">${esc(qu)}</label></h3>${tip?`<p class="soft">${esc(tip)}</p>`:''}
         ${s==='name'?`<input id="w-in" data-s="name" autocomplete="off" value="${esc(val)}" placeholder="Name">${kind==='lore'?'':`<div class="pic"><span id="pv">${av(v,sq)}</span><div><button type="button" data-w="pic">Choose a photo</button> ${v.pic?'<button type="button" class="risk" data-w="nopic">Remove</button>':''}<input type="file" id="pf" accept="image/*" hidden></div></div>`}`
-        :s==='age'?`<input id="w-in" data-s="age" type="number" inputmode="numeric" min="0" value="${esc(val)}" placeholder="Age in years">`
+        :s==='age'||s==='seems'?`<input id="w-in" data-s="${s}" type="number" inputmode="numeric" min="0" value="${esc(val)}" placeholder="Age in years">`
         :s==='world'?`<select id="w-in" data-s="world"><option value="">No world</option>${sorted(D.worlds).map(w=>`<option value="${esc(w.id)}" ${w.id===val?'selected':''}>${esc(w.name)}</option>`).join('')}<option value="new" ${val==='new'?'selected':''}>Make a new world</option></select>`
         :s==='sound'?`<select id="w-in" data-s="sound"><option value="">Automatic</option>${VOICES.map(([g,l])=>`<optgroup label="${g}">${opt(l,val)}</optgroup>`).join('')}</select><p style="margin-top:12px"><button type="button" data-w="hear">Listen</button></p>`
         :s==='words'?`<input id="w-in" data-s="words" autocomplete="off" value="${esc(val)}">`
-        :`<textarea id="w-in" data-s="${s}" rows="${s==='gender'?2:6}">${esc(val)}</textarea>`}</div>
+        :`<textarea id="w-in" data-s="${s}" rows="${s==='gender'||s==='species'?2:6}">${esc(val)}</textarea>`}</div>
         ${chips?`<div class="chips">${chips.map(c=>Array.isArray(c)?`<button type="button" data-c="${esc(c[1])}">${esc(c[0])}</button>`:`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
         ${ai||s==='looks'?`<div class="chips">${ai?`<button type="button" data-w="ai" ${busy?'disabled':''}>${busy==='ai'?'Writing…':'Help me write'}</button>`:''}${s==='looks'&&v.pic?`<button type="button" data-w="see" ${busy?'disabled':''}>${busy==='see'?'Looking…':'Describe the photo'}</button>`:''}${undo!=null?'<button type="button" data-w="undo">Undo</button>':''}</div>`:''}
         ${msg?`<p role="alert">${esc(msg)}</p>`:''}
         <div class="foot">${fromReview?'<button class="main">Done</button>':`${at?'<button type="button" class="left" data-w="back">Back</button>':''}<button type="button" data-w="end">Finish now</button><button class="main">${at===L.length-1?'To the overview':'Next'}</button>`}</div>`}
       const pf=box.querySelector('#pf');if(pf)pf.onchange=async e=>{const x=e.target.files[0];if(!x)return;read();try{v.pic=await shrink(x)}catch{toast('This picture cannot be opened.')}if(box.isConnected)draw()}};
     const go=n=>{at=n;undo=null;msg='';draw();dlg.scrollTop=0;stash()};
-    const next=()=>{read();const s=steps()[at];if(s==='name'&&!v.name)return toast('Fill in a name first.');if(s==='age'&&missing()==='age')return toast('Fill in an age first.');
+    const next=()=>{read();const s=steps()[at];if(s==='name'&&!v.name)return toast('Fill in a name first.');if(s==='age'&&missing()==='age')return toast('Fill in an age first.');if(s==='seems'&&missing()==='seems')return toast('Fill in how old he or she looks.');
       if(fromReview||at>=steps().length-1){fromReview=false;go('review')}else go(at+1)};
     // run something with the AI for the question on screen
     const run=async(kindOf,fn)=>{if(busy)return;read();if(!ready())return toast('Connect an AI in Settings first.');const s=steps()[at],old=get(s);busy=kindOf;msg='';draw();
@@ -434,7 +443,7 @@ const wizard=(kind,o,{world,done,pre,back}={})=>{
       if(w==='hear'){read();if(!natural())return toast(S.tts==='natural'?'Connect OpenRouter in Settings first.':'Turn on natural voices in Settings first.');hush();sing([{text:v.ex&&!/\{\{/.test(v.ex)?chunks(v.ex,160)[0]||'Hello there.':`Hello, my name is ${v.name||'a secret'}. It is good to finally meet you.`,v:soundOf({...v,id:o?.id,desc:build(v.q)})}])}
       if(w==='undo'){set(steps()[at],undo);undo=null;draw()}
       if(w==='see')run('see',async(s,old)=>{const t=await describe(v.pic,sq?kind:'person',v.name);return old?old+'\n'+t:t});
-      if(w==='ai')run('ai',async(s,old)=>{const [,qu]=Q(s,kind,v.name),young=v.age!==''&&+v.age<18;
+      if(w==='ai')run('ai',async(s,old)=>{const [,qu]=Q(s,kind,v.name),young=v.age!==''&&!grown(v);
         const t=(await call([{role:'system',content:`You help someone fill in a questionnaire about a ${kind==='personas'?'character that they play themselves':WHAT[kind]} for an interactive story. Answer only the one question that is asked. ${HELP[s]||'Write 2 to 5 clear sentences in third person, with concrete details.'} Keep everything the user wrote, build on it, and never contradict the profile. Give only the answer: no headings, no introduction, no comments. Write in ${S.lang==='nl'?'Dutch':S.lang==='en'?'English':'the language of the profile, or English if that is unclear'}.${young?' This character is under 18: keep everything free of romance and sexuality.':''}`},
           {role:'user',content:`PROFILE SO FAR\n${profile(kind,v)}\n\nQUESTION\n${qu}\n\nWHAT THE USER ALREADY WROTE\n${old||'(nothing yet, suggest something that fits)'}`}],{max:500,temp:.8})).trim().replace(/^\s*(answer|antwoord)\s*:\s*/i,'');
         if(!t)throw Error('The model gave an empty answer. Try again.');return t});
@@ -443,9 +452,9 @@ const wizard=(kind,o,{world,done,pre,back}={})=>{
         if(isItem){world.items=world.items.filter(x=>x.id!==o.id);saveWorld(world)}
         else if(kind==='chars')killChar(o);else killPersona(o)
         if(kind==='chars'&&cur?.char===o.id){cur=null;location.hash='characters'}else if(back)back();else route()}
-      if(w==='save'){const m=missing();if(m){fromReview=true;go(steps().indexOf(m));return toast(m==='name'?'Fill in a name first.':'Fill in an age first.')}
-        if(+v.age<18&&v.age!=='')delete v.q.love;
-        const n=o||{id:uid()};n.name=v.name;n.q=v.q;n.desc=build(v.q);if(kind!=='lore')n.pic=v.pic;if(STEPS[kind].includes('age')){n.age=+v.age;n.sound=v.sound}
+      if(w==='save'){const m=missing();if(m){fromReview=true;go(steps().indexOf(m));return toast({name:'Fill in a name first.',age:'Fill in an age first.',seems:'Fill in how old he or she looks.'}[m])}
+        if(!odd())v.seems='';if(v.age!==''&&!grown(v))delete v.q.love;
+        const n=o||{id:uid()};n.name=v.name;n.q=v.q;n.desc=build(v.q);if(kind!=='lore')n.pic=v.pic;if(STEPS[kind].includes('age')){n.age=+v.age;n.seems=has(v.seems)?+v.seems:'';n.sound=v.sound}
         if(isItem){n.kind=kind;n.words=v.words;if(!o)world.items.push(n);saveWorld(world)}
         else{if(kind==='chars'){n.keys||=[];n.scen=v.scen;n.hello=v.hello;n.ex=v.ex;n.world=v.world;if(v.world==='new'){n.world='';needWorld(n)}}
           D[kind].set(n.id,n);put(kind,n);if(kind==='personas'&&D.personas.size===1){S.persona=n.id;saveS()}}
@@ -607,6 +616,19 @@ const newScene=ch=>{const c=D.chars.get(ch.char),L=itemsOf(c,'place'),P=itemsOf(
     f.onsubmit=e=>{e.preventDefault();if(job?.ch===ch)return toast('Wait until the current answer is done.');const pl=q('#np')?.value??ch.place??'',to=L.find(x=>x.id===pl),v=t.value.trim()||(to&&pl!==ch.place?`The scene moves to ${to.name}.`:'');if(!v)return toast('Write what changes first.');
       ch.place=pl;ch.scene=[...ch.scene.filter(i=>!P.some(x=>x.id===i)),...[...f.querySelectorAll('[data-on]')].filter(x=>x.checked).map(x=>x.dataset.on)];ch.phone=q('#na').checked?phoneOf(ch)||'main':'';
       ch.msgs.push({id:uid(),role:'user',kind:'scene',alts:[v],sel:0});ok=true;sel=null;saveChat(ch);shut();drawChat();down()}})};
+// cut a long text into sentences, but keep a quoted example together with what follows it
+const sentences=t=>{const out=[];for(const x of t.split(/(?<=[.!?]["”*)]*)\s+(?=["“*({A-Z])/)){const b=out.at(-1);if(b&&/["”]$/.test(b))out[out.length-1]+=' '+x;else out.push(x)}return out.map(x=>x.trim()).filter(Boolean)};
+const notesDlg=()=>open(`<h3>Extra instructions</h3><p class="soft">These go along with every answer, in all chats. One idea per line works best.</p><div id="nl"></div>
+  <label for="nx" id="nh">New instruction</label><textarea id="nx" rows="3" placeholder="For example: Keep actions short"></textarea><button type="button" class="main" id="na" style="margin-top:8px">Add</button>
+  <p class="soft">Paste several lines at once and each line becomes its own instruction.</p><div class="foot"><button class="main">Done</button></div>`,f=>{const q=x=>f.querySelector(x);let ed=-1;
+    const list=()=>{q('#nl').innerHTML=S.notes.map((t,i)=>`<div class="mem"><div style="white-space:pre-wrap">${esc(t)}${t.length>160&&sentences(t).length>1?`<br><button type="button" data-cut="${i}" style="font-size:14px;margin-top:6px">Split into ${sentences(t).length} lines</button>`:''}</div><button type="button" class="bare" data-e="${i}">Edit</button><button type="button" class="risk bare" data-x="${i}">Delete</button></div>`).join('')||'<p>No instructions yet.</p>'};
+    const clear=()=>{ed=-1;q('#nx').value='';q('#na').textContent='Add';q('#nh').textContent='New instruction'};list();
+    const add=()=>{const v=q('#nx').value.trim();if(!v){if(ed>=0)clear();return}if(ed>=0)S.notes[ed]=v;else S.notes.push(...v.split('\n').map(x=>x.replace(/^\s*[-•]\s+/,'').trim()).filter(x=>x&&!S.notes.includes(x)));saveS();clear();list()};
+    q('#na').onclick=add;
+    q('#nl').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
+      if(d.x!==undefined){S.notes.splice(+d.x,1);clear()}else if(d.cut!==undefined){S.notes.splice(+d.cut,1,...sentences(S.notes[+d.cut]));clear()}
+      else{ed=+d.e;q('#nx').value=S.notes[ed];q('#na').textContent='Save change';q('#nh').textContent='Change instruction';q('#nx').focus();return}saveS();list()};
+    onClose=()=>{if(q('#nx').value.trim())add();if(!cur)route()};f.onsubmit=e=>{e.preventDefault();shut()}});
 const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];const w=worldOf(c),again=()=>sceneDlg(ch);
   const tick=x=>`<div class="item"><label class="tick"><input type="checkbox" data-on="${esc(x.id)}" ${ch.scene.includes(x.id)?'checked':''}>${av(x,x.kind!=='person')}<span>${esc(x.name)}</span></label><div style="padding-left:34px">${x.kind==='person'?`<button type="button" data-say="${esc(x.id)}">Let react</button> `:''}<button type="button" class="bare" data-ed="${esc(x.id)}">Edit</button></div></div>`;
   const P=itemsOf(c,'person'),L=itemsOf(c,'place'),T=itemsOf(c,'thing');
@@ -629,9 +651,10 @@ const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];cons
       if(d.world!==undefined){shut();location.hash='world-'+w.id}}})};
 const personaOpts=v=>`<option value="">No persona</option>`+sorted(D.personas).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
 const menuDlg=ch=>open(`<h3>Chat options</h3><label for="cn">Name of this chat</label><input id="cn" value="${esc(ch.title||'')}" placeholder="For example: Evening at the harbor"><label for="cp">Your persona</label><select id="cp">${personaOpts(ch.persona)}</select>
-  <h2>This chat</h2><div class="chips"><button type="button" id="ce">Export as text</button><button type="button" id="cc">Edit character</button><button type="button" id="cl">Change the look</button><button type="button" class="risk" id="cd">Delete chat</button></div><div class="foot"><button class="main">Save</button></div>`,f=>{
+  <h2>This chat</h2><div class="chips"><button type="button" id="ce">Export as text</button><button type="button" id="cc">Edit character</button><button type="button" id="cl">Change the look</button><button type="button" id="cx">Extra instructions</button><button type="button" class="risk" id="cd">Delete chat</button></div><div class="foot"><button class="main">Save</button></div>`,f=>{
   f.onsubmit=e=>{e.preventDefault();ch.title=f.querySelector('#cn').value.trim();ch.persona=f.querySelector('#cp').value;saveChat(ch);shut();drawChat()};
   f.querySelector('#ce').onclick=()=>{exportChat(ch);toast('The chat is saved in your downloads.')};
+  f.querySelector('#cx').onclick=notesDlg;
   f.querySelector('#cl').onclick=()=>{shut();location.hash='look'};
   f.querySelector('#cc').onclick=()=>{const c=D.chars.get(ch.char);if(c)wizard('chars',c)};
   f.querySelector('#cd').onclick=()=>ask('Delete chat?','All messages and the memory of this chat disappear. This cannot be undone.','Delete',()=>{killChat(ch);location.hash='chats'})});
@@ -651,29 +674,30 @@ const parseChat=(t,file)=>{const rx=/^([^\s"“*(\[][^:"“*\n]{0,39}?):(?:\s|$)
 const importChat=async file=>{let r;try{r=parseChat(await file.text(),file.name)}catch{}
   if(!r)return tell('This file does not look like a chat','The app looks for lines that start with a name and a colon, such as “Luca: Hello”.');
   const same=(m,n)=>[...m.values()].find(x=>x.name.trim().toLowerCase()===n.trim().toLowerCase());
-  const draw=()=>{const c=same(D.chars,r.char),p=same(D.personas,r.user),pick=(id,m,hit,n)=>`<select id="${id}"><option value="">New: ${esc(n)}</option>${sorted(m).map(x=>`<option value="${esc(x.id)}" ${x===hit?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div id="${id}w"><label for="${id}a">How old is ${esc(n)}?</label><input id="${id}a" type="number" inputmode="numeric" min="0"></div>`;
+  const draw=()=>{const c=same(D.chars,r.char),p=same(D.personas,r.user),pick=(id,m,hit,n)=>`<select id="${id}"><option value="">New: ${esc(n)}</option>${sorted(m).map(x=>`<option value="${esc(x.id)}" ${x===hit?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div id="${id}w"><label for="${id}s">What is ${esc(n)}?</label><input id="${id}s" list="kinds" autocomplete="off" placeholder="Human, vampire, demigod…"><label for="${id}a">How old is ${esc(n)}?<br><small>The real age; thousands of years is fine</small></label><input id="${id}a" type="number" inputmode="numeric" min="0"><label for="${id}l">How old does ${esc(n)} look?<br><small>Only for someone who ages differently</small></label><input id="${id}l" type="number" inputmode="numeric" min="1"></div>`;
     open(`<h3>Import chat</h3><p>${plural(r.msgs.length,'message')} between ${esc(r.char)} and ${esc(r.user)}.${r.twice?` ${plural(r.twice,'double message')} left out.`:''}</p><p><button type="button" id="sw">I am ${esc(r.char)} instead</button></p>
     <label for="ic">Character (played by the AI)</label>${pick('ic',D.chars,c,r.char)}<label for="ip">Persona (you)</label>${pick('ip',D.personas,p,r.user)}
-    <label for="it">Name of this chat</label><input id="it" placeholder="Optional"><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Import</button></div>`,f=>{const q=s=>f.querySelector(s);
+    <label for="it">Name of this chat</label><input id="it" placeholder="Optional"><datalist id="kinds">${['Human','Vampire','Werewolf','Witch','Warlock','Demigod','God','Demon','Angel','Shapeshifter'].map(x=>`<option value="${x}">`).join('')}</datalist><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Import</button></div>`,f=>{const q=s=>f.querySelector(s);
       const vis=()=>{for(const i of ['ic','ip'])q('#'+i+'w').hidden=!!q('#'+i).value};vis();q('#ic').onchange=q('#ip').onchange=vis;q('#no').onclick=shut;
       q('#sw').onclick=()=>{[r.char,r.user]=[r.user,r.char];draw()};
       f.onsubmit=async e=>{e.preventDefault();const old={c:D.chars.get(q('#ic').value),p:D.personas.get(q('#ip').value)};
         if(!old.c&&q('#ica').value===''||!old.p&&q('#ipa').value==='')return toast('Fill in the age first.');
-        const mk=(kind,name,age,more)=>{const n={id:uid(),name,age:+age,pic:'',q:{},desc:'',...more};D[kind].set(n.id,n);put(kind,n);return n};
-        const c=old.c||mk('chars',r.char,q('#ica').value,{keys:[],scen:'',ex:'',world:'',hello:r.msgs[0].who===r.char?r.msgs[0].text:''}),p=old.p||mk('personas',r.user,q('#ipa').value);
+        for(const [i,o,n] of [['#ic',old.c,r.char],['#ip',old.p,r.user]])if(!o&&+q(i+'a').value>120&&!q(i+'l').value)return toast(`Fill in how old ${n} looks.`);
+        const mk=(kind,name,i,more)=>{const sp=q(i+'s').value.trim(),q0=sp?{species:sp}:{},n={id:uid(),name,age:+q(i+'a').value,seems:q(i+'l').value?+q(i+'l').value:'',pic:'',q:q0,desc:build(q0),...more};D[kind].set(n.id,n);put(kind,n);return n};
+        const c=old.c||mk('chars',r.char,'#ic',{keys:[],scen:'',ex:'',world:'',hello:r.msgs[0].who===r.char?r.msgs[0].text:''}),p=old.p||mk('personas',r.user,'#ip');
         const ch={id:uid(),char:c.id,persona:p.id,title:q('#it').value.trim(),keys:[],scene:[],place:'',autoLog:[],msgs:r.msgs.map(m=>{const me=m.who===r.user,x={id:uid(),role:m.who===r.char?'assistant':'user',alts:[me?m.text.replace(TEXTED,''):m.text],sel:0};if(m.who==='[scene]')x.kind='scene';if(me&&TEXTED.test(m.text))x.sms='main';return x})};
         D.chats.set(ch.id,ch);await saveChat(ch);shut();route();afterImport(ch,!old.c,!old.p)}})};
   draw()};
 const profileFrom=async(ch,o,kind)=>{const c=D.chars.get(ch.char),p=personaOf(ch),all=ch.msgs.map(m=>told(m,c,p)).join('\n\n'),t=all.length<26000?all:all.slice(0,13000)+'\n\n[...]\n\n'+all.slice(-13000);
-  const heads=['gender','looks','person','voice','job','past','bonds','powers','likes',...(o.age>=18?['love']:[])].map(k=>HEAD[k]);
+  const heads=[...(o.q?.species?[]:['species']),'gender','looks','person','voice','job','past','bonds','powers','likes',...(grown(o)?['love']:[])].map(k=>HEAD[k]);
   const out=await call([{role:'system',content:`Read the story and write a profile of ${o.name}. Start with one or two sentences that say who ${o.name} is. Then use only these headings, each at the start of a new line and followed by a colon: ${heads.join(', ')}. Leave out a heading if the story says nothing about it. Use only what the story shows. Keep it to short, concrete sentences, without sexual details. Write in the language of the story.`},{role:'user',content:t}],{max:1500,temp:.4});
   let s=out.replace(/\*\*/g,'').replace(/^#+\s*/gm,'').trim();for(const h of heads)s=s.replace(new RegExp('^'+h+'[ \\t]*(?::[ \\t]*|$)','gim'),h+': ');
-  const q=split(s);if(!Object.keys(q).length)throw Error('The model gave no usable profile. Try again.');return q};
+  const q=split(s);if(o.q?.species)delete q.species;if(!Object.keys(q).length)throw Error('The model gave no usable profile. Try again.');return q};
 const afterImport=(ch,newC,newP,note='')=>{const c=D.chars.get(ch.char),p=personaOf(ch),again=n=>afterImport(ch,newC,newP,n);
   open(`<h3>The chat is in</h3><p>These steps help the AI pick up the story. Each one costs less than a cent with a cheap model.</p>${note?`<p role="status"><b>${esc(note)}</b></p>`:''}
   <div class="item"><p><b>Memory</b><br><small>${autoOf(ch).upto?`The AI has read ${autoOf(ch).upto} of ${plural(ch.msgs.length,'message')}.`:'The AI reads the whole story and writes down what matters.'}</small></p>${autoOf(ch).upto<ch.msgs.length?`<button type="button" data-d="mem">${autoOf(ch).upto?'Read the rest':'Build the memory'}</button>`:''}</div>
-  ${newC?`<div class="item"><p><b>${esc(c.name)}</b><br><small>${c.desc?'The profile is filled in.':'The export holds no profile. The AI can write one from the story.'}</small></p><button type="button" data-d="c">Write the profile</button></div>`:''}
-  ${newP?`<div class="item"><p><b>${esc(p.name)}</b><br><small>${p.desc?'The profile is filled in.':'The same for you.'}</small></p><button type="button" data-d="p">Write the profile</button></div>`:''}
+  ${newC?`<div class="item"><p><b>${esc(c.name)}</b><br><small>${c.q?.looks||c.q?.person?'The profile is filled in.':'The export holds no profile. The AI can write one from the story.'}</small></p><button type="button" data-d="c">Write the profile</button></div>`:''}
+  ${newP?`<div class="item"><p><b>${esc(p.name)}</b><br><small>${p.q?.looks||p.q?.person?'The profile is filled in.':'The same for you.'}</small></p><button type="button" data-d="p">Write the profile</button></div>`:''}
   <div class="foot"><button class="main">Open the chat</button></div>`,f=>{
     f.onsubmit=e=>{e.preventDefault();shut();location.hash='chat-'+ch.id};
     f.onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;if(!ready())return toast('Connect an AI in Settings first.');const d=b.dataset.d;f.querySelectorAll('[data-d]').forEach(x=>x.disabled=true);b.textContent='Reading…';
@@ -734,11 +758,11 @@ const pages={
     <label for="s-pick">Model for chatting</label><button id="s-pick" style="width:100%;text-align:left">${esc(S.model||'Pick a model')}</button>
     <label for="s-eyes">Model that looks at photos<br><small>Only used when you tap “Describe the photo”. The photo goes to that model.</small></label><button id="s-eyes" style="width:100%;text-align:left">${esc(S.vision||'Automatic (a cheap one)')}</button>
     <p style="margin-top:12px"><button id="s-test">Test the connection</button></p>
-    <h2>Content</h2><label class="tick"><input type="checkbox" id="s-adult" ${S.adult?'checked':''}> <span>18+ mode</span></label><p class="soft">Allows explicit scenes between adults. Only works when everyone in the scene is 18 or older, and when the model allows it.</p>
+    <h2>Content</h2><label class="tick"><input type="checkbox" id="s-adult" ${S.adult?'checked':''}> <span>18+ mode</span></label><p class="soft">Allows explicit scenes between adults. Only works when everyone in the scene is 18 or older and looks it, and when the model allows it.</p>
     <label for="s-lang">Language of the answers</label><select id="s-lang" data-s="lang">${opt({auto:'Same language as me',nl:'Dutch',en:'English'},S.lang)}</select>
     <label for="s-len">Length of the answers</label><select id="s-len" data-s="len">${opt({kort:'Short',normaal:'Normal',lang:'Long'},S.len)}</select>
     <label for="s-temp">Creativity</label><select id="s-temp" data-s="temp">${opt({'0.6':'Calm','0.9':'Normal','1.1':'Wild'},S.temp)}</select>
-    <label for="s-extra">Extra instructions<br><small>For all chats, such as a writing style</small></label><textarea id="s-extra" data-s="extra" rows="6">${esc(S.extra)}</textarea>
+    <button class="row" id="s-notes" style="border-top:1px solid var(--line);margin-top:18px"><div><b>Extra instructions</b><small>${S.notes.length?plural(S.notes.length,'instruction')+' for all chats':'For all chats, such as a writing style'}</small></div></button>
     <h2>Memory</h2><label class="tick"><input type="checkbox" id="s-auto" data-s="auto" ${S.auto?'checked':''}> <span>Automatic memory</span></label><p class="soft">The AI sums up older messages. That costs an extra request now and then.</p>
     <label for="s-every">Update after</label><select id="s-every" data-s="every">${opt({8:'8 messages',12:'12 messages',20:'20 messages',40:'40 messages'},S.every)}</select>
     <label for="s-ctx">How much of the chat goes along</label><select id="s-ctx" data-s="ctx">${opt({6000:'A little (cheapest)',12000:'Normal',24000:'A lot',60000:'Very much (most expensive)'},S.ctx)}</select>
@@ -768,6 +792,7 @@ const wireSettings=()=>{
   $('#s-hear').onclick=()=>{if(natural()){hush();return sing([{text:'Hello, this is how I sound in your stories.',v:'am_michael'}])}if(!synth)return toast('This browser cannot read aloud.');hush();say(S.lang==='nl'?'Hallo, zo klinkt mijn stem in je verhalen.':'Hello, this is how I sound in your stories.')};
   $('#s-adult').onchange=e=>{const t=e.target;if(!t.checked){S.adult=false;return saveS()}t.checked=false;
     ask('Turn on 18+ mode?','With this you confirm that you are 18 or older.','I am 18 or older',()=>{S.adult=true;saveS();t.checked=true})};
+  $('#s-notes').onclick=notesDlg;
   $('#s-pick').onclick=()=>modelDlg('model');$('#s-eyes').onclick=()=>modelDlg('vision');
   $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
     try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
@@ -824,7 +849,10 @@ addEventListener('pagehide',hush);
 
 /* ---------- start ---------- */
 // side characters used to live inside a character; now they live in a world
-const upgrade=async()=>{for(const c of D.chars.values())if(c.cast?.length){let w=worldOf(c);if(!w){w={id:'w-'+c.id,name:c.name+"'s world",items:[]};D.worlds.set(w.id,w)}
+const upgrade=async()=>{
+  // the extra instructions used to be one text; now they are separate lines
+  if(S.extra.trim()){S.notes=[...new Set([...S.notes,...S.extra.split('\n').map(x=>x.replace(/^\s*[-•]\s+/,'').trim()).filter(Boolean)])];S.extra='';await saveS()}
+  for(const c of D.chars.values())if(c.cast?.length){let w=worldOf(c);if(!w){w={id:'w-'+c.id,name:c.name+"'s world",items:[]};D.worlds.set(w.id,w)}
     for(const x of c.cast)if(!w.items.some(y=>y.id===x.id))w.items.push({...x,kind:'person',pic:x.pic||'',words:''});
     c.world=w.id;await saveWorld(w);delete c.cast;await put('chars',c)}};
 (async()=>{
