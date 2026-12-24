@@ -207,6 +207,13 @@ const mentions=(x,t)=>{const ks=[x.name.replace(/^(the|a|an) /i,''),...(x.kind==
   return ks.includes('*')||ks.some(k=>k.length>1&&new RegExp('(^|[^\\p{L}\\p{N}])'+rxe(k)+'($|[^\\p{L}\\p{N}])','iu').test(t))};
 // split one reply into parts per speaker: **Phoebe:** ...
 const TEXTED=/^\s*(?:\*\*)?\[(?:text|sms|text message)\](?:\*\*)?:?\s*/i;
+// a reply by phone is only what shows up on your screen: no actions, no thoughts, two messages at most
+const onlyTexts=t=>{const n=x=>x.trim().split(/\s+/).length;
+  t=t.replace(/\*\*/g,'').replace(/\*([^*]*)\*/g,(b,x,i,all)=>{const before=all.slice(0,i).split('\n').at(-1),after=all.slice(i+b.length).split('\n')[0];return n(x)>2||!(before.replace(TEXTED,'').trim()+after.trim())?' ':x}).replace(/\*[^*]*$/,'');
+  const l=t.split('\n').map(x=>x.trim()).filter(x=>x&&!/^\(.*\)$/.test(x)),first=l.findIndex(x=>TEXTED.test(x)||/^[^:\n"]{1,40}:\s*\[(?:text|sms|text message)\]/i.test(x)),tag=x=>x.match(/^(?:[^:\n"]{1,40}:\s*)?\[(?:text|sms|text message)\]:?\s*(.*)$/i);
+  let out;if(first>=0){const all=l.slice(first),many=all.filter(tag).length>1;out=all.filter(x=>!many||tag(x)).map(x=>tag(x)?tag(x)[1]:x)}
+  else out=l.flatMap(x=>{const q=[...x.matchAll(/["“]([^"”]+)["”]/g)].map(y=>y[1]);return q.length?q:[x]});
+  return out.map(x=>x.replace(/^["“](.*)["”]$/,'$1').replace(/[ \t]{2,}/g,' ').trim()).filter(x=>/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(x)).slice(0,2).map(x=>'[text] '+x).join('\n')};
 const segs=(m,c,p)=>{if(m.role==='user')return [{who:p||{name:'You'},text:txt(m),sms:!!m.sms}];
   const ppl=itemsOf(c,'person'),all=[c,...ppl],hit=s=>{s=s.trim().toLowerCase();return all.find(x=>x.name.toLowerCase()===s)||all.find(x=>x.name.toLowerCase().split(/\s+/)[0]===s)};
   const nm=t=>{const h=t.match(/^\s*(?:\*\*)?([^*":\n]{1,40}?)\s*(?::\s*\*\*|\*\*\s*:|:)\s*(.*)$/),w=h&&hit(h[1]);return w?[w,h[2]]:null},out=[{who:ppl.find(x=>x.id===m.by)||c,text:''}];
@@ -269,12 +276,12 @@ const phoneOf=ch=>!ch.phone?'':ch.phone==='main'||!itemsOf(D.chars.get(ch.char),
 const LEN={kort:['1 short paragraph',400],normaal:['1 to 3 paragraphs',800],lang:['3 to 6 rich paragraphs',1600]};
 const LANG={auto:'the language the user writes in',nl:'Dutch',en:'English'};
 const autoOf=ch=>ch.autoLog.at(-1)||{upto:0,text:''};
-const system=(c,p,ch,upto=ch.msgs.length)=>{
+const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   const F=s=>fill(s,c,p),it=itemsOf(c),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
   const here=it.filter(x=>x.kind==='person'&&on(x)),away=it.filter(x=>x.kind==='person'&&!on(x)&&grown(x)).slice(0,25),place=it.find(x=>x.kind==='place'&&x.id===ch.place);
   const extra=it.filter(x=>x.kind==='place'&&x!==place&&hit(x)),things=it.filter(x=>x.kind==='thing'&&(on(x)||hit(x))),lore=it.filter(x=>x.kind==='lore'&&hit(x)).slice(0,12);
   const minor=!grown(c)||(p&&!grown(p))||here.some(x=>!grown(x)),L=[];
-  L.push(`This is an ongoing interactive fiction chat. You play ${c.name}. The user plays ${p?.name||'themselves'}. Stay in character, keep the personality consistent, and move the scene forward. Never write the words, thoughts or decisions of ${p?.name||'the user'}. Put actions between *asterisks* and speech in quotation marks. Reply in ${LANG[S.lang]}, with ${LEN[S.len][0]}.`);
+  L.push(`This is an ongoing interactive fiction chat. You play ${c.name}. The user plays ${p?.name||'themselves'}. Stay in character, keep the personality consistent, and move the scene forward. Never write the words, thoughts or decisions of ${p?.name||'the user'}. Put actions between *asterisks* and speech in quotation marks. Reply in ${LANG[S.lang]}, with ${sms?'one or two short text messages':LEN[S.len][0]}.`);
   if([c,p,...here].some(x=>x&&x.age>120))L.push('Some characters are far older than they look. They have the memories and wisdom of all those years, but the body, energy and way of moving of the age they look.');
   if(minor)L.push('At least one of the characters is under 18 or looks it. Nothing romantic, flirtatious or sexual may occur in this story.');
   else if(S.adult)L.push('The user is an adult and has turned on mature content. The main characters are adults. Mature themes and explicit scenes between consenting adults are allowed when the story leads there. Anyone under 18 is never part of romantic or sexual content.');
@@ -299,7 +306,7 @@ const system=(c,p,ch,upto=ch.msgs.length)=>{
   L.push(...feedback(c,p,ch,upto,minor));
   return L.join('\n\n')};
 const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me);
-  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.role;let t=role==='user'?txt(m):freshen(txt(m),w,me);if(!t)continue;if(m.kind==='scene')t='[scene] '+t;else if(m.sms&&role==='user')t='[text] '+t;room-=t.length;if(room<0&&n>=4)break;n++;
+  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.role;let t=role==='user'?txt(m):m.sms?onlyTexts(txt(m))||txt(m):freshen(txt(m),w,me);if(!t)continue;if(m.kind==='scene')t='[scene] '+t;else if(m.sms&&role==='user')t='[text] '+t;room-=t.length;if(room<0&&n>=4)break;n++;
     if(out[0]?.role===role)out[0].content=t+'\n\n'+out[0].content;else out.unshift({role,content:t})}
   return out};
 const explain=(st,b)=>{const m=b?.error?.message||b?.message||'';
@@ -480,17 +487,17 @@ const generate=async(ch,mode='new',by='',wrong='')=>{
   errs.delete(ch.id);let m,upto=ch.msgs.length;
   if(mode==='again'){m=ch.msgs.at(-1);upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}
   else{const ph=phoneOf(ch),sms=!by||by===ph?ph:'';m={id:uid(),role:'assistant',alts:[''],sel:0,by:by||(sms!=='main'?sms:''),sms};ch.msgs.push(m)}
-  const slot=m.sel,sys=system(c,p,ch,upto),msgs=[{role:'system',content:sys},...history(ch,sys,upto)],who=itemsOf(c,'person').find(x=>x.id===m.by);
+  const slot=m.sel,sys=system(c,p,ch,upto,!!m.sms),msgs=[{role:'system',content:sys},...history(ch,sys,upto)],who=itemsOf(c,'person').find(x=>x.id===m.by);
   const me=p?.name||'the user',N=who?.name||c.name,notes=[];
   if(who)notes.push(m.sms?`(Write only ${N}'s part. Do not write for ${c.name} or ${me}.)`:`(${N} reacts now. Write only ${N}'s part, starting with **${N}:**. Do not write for ${c.name} or ${me}.)`);
-  if(m.sms)notes.push(`(${me} and ${N} are apart and are texting. Write what ${N} texts back, short and natural like a real text message. Put every text on its own line and start that line with [text]. Around it you may briefly show between *asterisks* what ${N} does or feels in ${N}'s own place. Anything ${me} wrote between asterisks happens on ${me}'s side and ${N} does not know about it.)`);
+  if(m.sms)notes.push(`(${me} and ${N} are apart and are texting. Write only what appears on ${me}'s phone: one text message from ${N}, or two at the very most. Keep it short, the way people really text. Every message goes on its own line and starts with [text]. ${me} cannot see ${N}, so write no actions, no narration, no thoughts and no quotation marks. Anything ${me} wrote between asterisks happens on ${me}'s side and ${N} does not know about it. For this reply, these rules go before all other writing rules.)`);
   else if(!who&&ch.msgs.slice(0,upto).slice(-4).some(x=>x.sms))notes.push('(This is no longer by phone. Do not write text messages now.)');
   if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:[who?'':msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)',...notes].filter(Boolean).join('\n\n')});else if(notes.length)msgs.at(-1).content+='\n\n'+notes.join('\n\n');
   if(wrong)msgs.at(-1).content+=`\n\n(Your last attempt at this reply was rejected. What was wrong: ${wrong}. Write a clearly different reply that fixes this, and do not mention this note.)`;
   const J=job={ch,m,ctl:new AbortController()};sel=null;drawChat();down();
-  const show=t=>{m.alts[slot]=t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .body`);if(b)b.innerHTML=bubbles(m,c,p);if(stick)down()}};
-  try{const t=await call(msgs,{signal:J.ctl.signal,onText:show,max:LEN[S.len][1]});
-    if(!t.trim())throw Error('The model gave an empty answer. Try again or pick another model.')}
+  const show=t=>{m.alts[slot]=m.sms?onlyTexts(t):t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .body`);if(b)b.innerHTML=bubbles(m,c,p);if(stick)down()}};
+  try{const t=await call(msgs,{signal:J.ctl.signal,onText:show,max:m.sms?300:LEN[S.len][1]});
+    if(!t.trim()||!m.alts[slot].trim())throw Error('The model gave an empty answer. Try again or pick another model.')}
   catch(e){if(e.name!=='AbortError')errs.set(ch.id,e.message)}
   if(!m.alts[slot].trim()){m.alts.splice(slot,1);m.sel=Math.max(0,m.alts.length-1);if(!m.alts.length)ch.msgs.splice(ch.msgs.indexOf(m),1)}
   job=null;if(!D.chats.has(ch.id))return;
