@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="nl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <title>Bla-Bla chatbot</title>
@@ -9,76 +9,99 @@
 <meta name="theme-color" content="#1c1119">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff7a66'/%3E%3Cpath d='M14 18h36v24H32l-10 9v-9h-8z' fill='%231c1119'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:ital,wght@0,400;0,600;0,800;1,400&display=swap">
 <style>
-:root{color-scheme:dark;--bg:#1c1119;--panel:#2a1a26;--raise:#3a2534;--line:#4d3445;--ink:#fbeee9;--soft:#cdb3bd;--hot:#ff7a66;--on:#2a0d08}
+/* the colors are set by applyLook() */
+:root{color-scheme:dark;--bg:#1c1119;--panel:#2a1a26;--raise:#3a2534;--line:#4d3445;--ink:#fbeee9;--soft:#cdb3bd;--hot:#ff7a66;--on:#1b1013;--mine:#ff7a66;--mineink:#1b1013;--theirs:#2a1a26;--theirsink:#fbeee9;--risk:#ff9d9d;--fs:16px;--font:Figtree;--r:18px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:var(--fs)/1.5 var(--font),system-ui,sans-serif;overflow:hidden}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer;min-height:44px;border:0;border-radius:12px;background:var(--raise);padding:8px 16px;font-weight:600}
 button.main{background:var(--hot);color:var(--on)}
 button.bare{background:none;padding:8px}
-button.risk{background:none;color:#ff9d9d}
+button.risk{background:none;color:var(--risk)}
 button:disabled{opacity:.45}
 :focus-visible{outline:3px solid var(--hot);outline-offset:2px}
 input,textarea,select{width:100%;min-height:44px;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--hot);flex:none;margin:0}
+select option{background:var(--panel);color:var(--ink)}
+input[type=checkbox],input[type=radio]{width:22px;min-height:22px;height:22px;accent-color:var(--hot);flex:none;margin:0}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--hot)}
+input[type=color]{padding:3px;width:64px;height:44px;flex:none}
 textarea{resize:vertical;min-height:96px}
 label{display:block;margin:14px 0 5px;font-weight:600}
-label.tick{display:flex;gap:12px;align-items:center;min-height:44px}
-small,.soft{color:var(--soft);font-size:14px;font-weight:400}
-h1{font-size:32px;font-weight:800;line-height:1.05;margin:0}
-h2{font-size:20px;margin:28px 0 6px}
+label.tick{display:flex;gap:12px;align-items:center;min-height:44px;margin:0}
+label.tick span:not(.av){flex:1;overflow-wrap:anywhere}
+label.col{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}
+small,.soft{color:var(--soft);font-size:.875em;font-weight:400}
+h1{font-size:32px;font-weight:800;line-height:1.05;margin:0;overflow-wrap:anywhere}
+h2{font-size:1.25em;margin:28px 0 6px}
 p{margin:6px 0}
-a{color:var(--hot)}
+a{color:inherit}
 [hidden]{display:none!important}
 #app{height:100dvh;display:flex;flex-direction:column;max-width:820px;margin:auto}
 #page{flex:1;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 24px}
-.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
-nav{display:grid;grid-template-columns:repeat(4,1fr);background:var(--panel);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-nav a{display:grid;place-items:center;min-height:52px;text-decoration:none;color:var(--soft);font-weight:600;font-size:14px;border-radius:12px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+nav{display:flex;background:var(--panel);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav a{flex:1 1 auto;display:grid;place-items:center;min-height:52px;text-decoration:none;color:var(--soft);font-weight:600;font-size:13px;border-radius:12px;padding:0 4px}
 nav a.on{color:var(--on);background:var(--hot)}
 .av{border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:800;color:#1c1119;width:44px;height:44px}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0;font-weight:400}
 .row>div{flex:1}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .av{width:56px;height:56px}
+.row .av{width:56px;height:56px}.row .av.sq{border-radius:12px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .card{position:relative;aspect-ratio:3/4;padding:0;overflow:hidden;border-radius:18px;text-align:left}
 .card .av{position:absolute;inset:0;width:100%;height:100%;border-radius:0;font-size:64px}
-.card span.t{position:absolute;inset:auto 0 0;background:#1c1119e6;padding:10px 12px}
+.card span.t{position:absolute;inset:auto 0 0;background:var(--panel);padding:10px 12px}
 .card b,.card small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.empty{background:var(--panel);border-radius:18px;padding:28px 20px;text-align:center}
+.empty{background:var(--panel);border-radius:18px;padding:24px 20px;text-align:center}
 .note{background:var(--hot);color:var(--on);border-radius:14px;padding:12px 16px;margin-bottom:16px}
-.note button{background:var(--on);color:var(--ink);margin-top:8px}
-/* gesprek */
+.note button{background:var(--on);color:var(--hot);margin-top:8px}
+/* chat */
 #chat{flex:1;display:flex;flex-direction:column;min-height:0}
-#chat header{display:flex;align-items:center;gap:4px;background:var(--panel);padding:calc(6px + env(safe-area-inset-top)) 8px 6px}
-#chat header .av{width:36px;height:36px;margin-right:4px}#chat header button{padding:8px 9px;font-size:14px}#chat header button.bare{padding:8px 6px}
-#chat header div{flex:1}#chat header b,#chat header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
-#log{flex:1;overflow-y:auto;padding:16px 12px}
-.msg{display:flex;gap:8px;margin-bottom:14px;align-items:flex-end}
+#chat header{display:flex;align-items:center;gap:4px;background:var(--panel);padding:calc(6px + env(safe-area-inset-top)) 6px 6px;font-size:16px}
+#chat header .av{width:36px;height:36px;margin-right:4px}
+#chat header button{padding:8px 9px;font-size:14px}#chat header button.bare{padding:8px 5px}
+#chat header div{flex:1}#chat header b,#chat header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;font-size:16px}#chat header small{font-size:13px}
+.log{overflow-y:auto;padding:16px 12px;background-size:cover;background-position:center}
+#log{flex:1}
+.msg{display:flex;gap:8px;margin-bottom:12px;align-items:flex-end}
 .msg .av{width:36px;height:36px}
-.bub{background:var(--panel);border-radius:18px 18px 18px 5px;padding:10px 14px;max-width:min(82%,560px);white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
-.me{flex-direction:row-reverse}.me .bub{background:var(--hot);color:var(--on);border-radius:18px 18px 5px 18px}
-.bub em{color:#e9b9c4}.me .bub em{color:#5c2118}
-.acts{display:flex;flex-wrap:wrap;gap:6px;margin:-6px 0 14px 44px}.acts.r{justify-content:flex-end;margin-left:0}
-.acts button{min-height:44px;padding:4px 12px;font-size:14px}
-.err{background:#5a1f24;border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.bub{background:var(--theirs);color:var(--theirsink);border-radius:var(--r) var(--r) var(--r) 4px;padding:10px 14px;max-width:min(82%,560px);white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
+.bub .n{display:block;font-weight:800;font-size:.875em}
+.me{flex-direction:row-reverse}.me .bub{background:var(--mine);color:var(--mineink);border-radius:var(--r) var(--r) 4px var(--r)}
+.bub em{opacity:.86}.bub .th{font-size:.9em;font-style:italic;opacity:.8}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px 44px}.acts.r{justify-content:flex-end;margin-left:0}
+.acts button{padding:4px 12px;font-size:14px}.acts .risk{background:var(--raise)}
+.acts button[aria-pressed=true]{background:var(--hot);color:var(--on)}.acts svg{display:block}
+.acts span{align-self:center;background:var(--raise);border-radius:12px;padding:4px 10px;font-size:14px}
+.err{background:#5a1f24;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 14px}
+.err button{background:#fff;color:#5a1f24;margin-top:8px}
 #bar{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel)}
 #bar textarea{min-height:46px;max-height:35dvh;resize:none;border-radius:22px}
 #bar button{border-radius:22px;flex:none}
-/* vensters */
-dialog{border:0;background:var(--panel);color:var(--ink);padding:0;width:min(600px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
-dialog::backdrop{background:#0b0509b8}
+/* dialogs */
+dialog{border:0;background:var(--panel);color:var(--ink);padding:0;width:min(600px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
+dialog::backdrop{background:#0009}
 @media(min-width:700px){dialog{margin:auto;border-radius:22px}}
-dialog form{padding:20px 18px calc(18px + env(safe-area-inset-bottom))}
-dialog h3{font-size:24px;margin:0 0 8px;line-height:1.1}
-.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:20px}
-.pic{display:flex;align-items:center;gap:14px;margin-top:10px}.pic .av{width:84px;height:84px;font-size:32px}
+dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+dialog h3{font-size:24px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
+.foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
+.foot .left{margin-right:auto}
+.pic{display:flex;align-items:center;gap:14px;margin-top:12px}.pic .av{width:84px;height:84px;font-size:32px}.pic .av.sq{border-radius:14px}
 .mem{display:flex;gap:4px;align-items:flex-start;border-bottom:1px solid var(--line);padding:8px 0}.mem div{flex:1;overflow-wrap:anywhere;padding-top:8px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button{font-size:14px;padding:4px 14px}
-#toast{position:fixed;inset:auto auto 90px 50%;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:600;z-index:9;max-width:90%;margin:0;border:0}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.chips button[aria-pressed=true]{background:var(--hot);color:var(--on)}.chips button{font-size:14px;padding:4px 14px;font-weight:400}
+.wtop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-6px 0 6px}.wtop b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prog{height:6px;border-radius:3px;background:var(--raise);margin-bottom:16px;overflow:hidden}.prog i{display:block;height:100%;background:var(--hot)}
+.step h3{margin-bottom:4px}
+.item{border-bottom:1px solid var(--line);padding:6px 0}.item .av{width:36px;height:36px}.item .av.sq{border-radius:8px}
+.item button{font-size:14px;padding:4px 12px}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.themes button{display:grid;gap:6px;padding:10px;text-align:left;font-size:14px;border:2px solid transparent}
+.themes button.on{border-color:var(--hot)}
+.themes i{display:flex;gap:4px}.themes i s{width:18px;height:18px;border-radius:50%}
+#demo{height:230px;border-radius:18px;border:1px solid var(--line)}
+#toast{position:fixed;inset:auto auto 90px 50%;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:600;max-width:90%;margin:0;border:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -86,7 +109,7 @@ dialog h3{font-size:24px;margin:0 0 8px;line-height:1.1}
 <div id="app">
   <main id="page"></main>
   <section id="chat" hidden></section>
-  <nav id="nav"><a href="#chats">Chats</a><a href="#karakters">Karakters</a><a href="#personas">Persona's</a><a href="#instellingen">Instellingen</a></nav>
+  <nav id="nav"><a href="#chats">Chats</a><a href="#characters">Characters</a><a href="#personas">Personas</a><a href="#worlds">Worlds</a><a href="#settings">Settings</a></nav>
 </div>
 <dialog id="dlg"></dialog>
 <div id="toast" popover="manual" role="status"></div>
@@ -96,61 +119,160 @@ dialog h3{font-size:24px;margin:0 0 8px;line-height:1.1}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
-const D={chars:new Map(),personas:new Map(),chats:new Map()};
-const S={base:'https://openrouter.ai/api/v1',key:'',model:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:''};
+const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
+const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:true};
+const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',voice:'',rate:1,autoRead:false,lessons:[],look:{...LOOK0}};
+const NUM=new Set(['temp','every','ctx','rate']);
+let wall='',wip={}; // own background photo, unfinished questionnaires
 
-/* ---------- opslag ---------- */
+/* ---------- storage (the database name stays "nachtpraat" so existing data keeps working) ---------- */
 let idb=null;
 const openDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('nachtpraat',1);
   r.onupgradeneeded=()=>{for(const n of ['chars','personas','chats','kv'])r.result.createObjectStore(n)};
   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=(store,mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction(store,mode),q=fn(t.objectStore(store));
   t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)});
-const put=async(store,o,key=o.id)=>{if(!idb)return;try{await tx(store,'readwrite',s=>s.put(o,key))}catch(e){toast('Opslaan mislukt: '+(e?.message||'onbekende fout'))}};
-const del=async(store,id)=>{if(idb)try{await tx(store,'readwrite',s=>s.delete(id))}catch(e){toast('Verwijderen mislukt')}};
+const put=async(store,o,key=o.id)=>{if(!idb)return;try{await tx(store,'readwrite',s=>s.put(o,key))}catch(e){toast('Saving failed: '+(e?.message||'unknown error'))}};
+const del=async(store,id)=>{if(idb)try{await tx(store,'readwrite',s=>s.delete(id))}catch(e){toast('Deleting failed')}};
 const saveS=()=>put('kv',{...S},'settings');
 const saveChat=c=>{c.at=Date.now();return put('chats',c)};
+const saveWorld=w=>put('kv',w,'world:'+w.id);
+const dropWorld=w=>{D.worlds.delete(w.id);del('kv','world:'+w.id);for(const c of D.chars.values())if(c.world===w.id){c.world='';put('chars',c)}};
+const saveWip=()=>put('kv',wip,'wip');
 
-/* ---------- kleine hulpen ---------- */
-let tt;const toast=m=>{const t=$('#toast');t.textContent=m;try{t.hidePopover()}catch{}try{t.showPopover()}catch{}clearTimeout(tt);tt=setTimeout(()=>{try{t.hidePopover()}catch{}},3200)};
+/* ---------- small helpers ---------- */
+let tt;const toast=m=>{const t=$('#toast');t.textContent=m;try{t.hidePopover()}catch{}try{t.showPopover()}catch{}clearTimeout(tt);tt=setTimeout(()=>{try{t.hidePopover()}catch{}},3400)};
 const tint=n=>{let h=0;for(const c of n||'?')h=(h*31+c.charCodeAt(0))%997;return ['#ff7a66','#f3b66b','#e58fa6','#9fc3d9','#d7a6e0','#f0d2a8'][h%6]};
-const okPic=p=>typeof p==='string'&&/^data:image\/(webp|jpeg|png);base64,/.test(p);
-const av=o=>okPic(o?.pic)?`<img class="av" alt="" src="${esc(o.pic)}">`:`<span class="av" aria-hidden="true" style="background:${tint(o?.name)}">${esc((o?.name||'?').trim()[0]?.toUpperCase())}</span>`;
-const fmt=s=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<em>$1</em>');
+const okPic=p=>typeof p==='string'&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p);
+const av=(o,sq)=>okPic(o?.pic)?`<img class="av ${sq?'sq':''}" alt="" src="${o.pic}">`:`<span class="av ${sq?'sq':''}" aria-hidden="true" style="background:${tint(o?.name)}">${esc((o?.name||'?').trim()[0]?.toUpperCase())}</span>`;
+const fmt=s=>String(s).split('\n').map(l=>{const h=esc(l).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<em>$1</em>');return /^\s*\(.*\)\s*$/.test(l)?`<span class="th">${h}</span>`:h}).join('\n');
+const brief=s=>String(s||'').replace(/^[A-Z][A-Z' ]{2,40}(?:\{\{user\}\})?:\s*/gm,'').replace(/\{\{(?:user|char)\}\}/g,'…').slice(0,200);
 const sorted=(m,f)=>[...m.values()].sort(f||((a,b)=>a.name.localeCompare(b.name)));
 const txt=m=>m.alts[m.sel]??'';
-const fill=(s,c,p)=>String(s||'').replace(/\{\{char\}\}/gi,()=>c.name).replace(/\{\{user\}\}/gi,()=>p?.name||'Jij');
+const fill=(s,c,p)=>String(s||'').replace(/\{\{char\}\}/gi,()=>c.name).replace(/\{\{user\}\}/gi,()=>p?.name||'You');
 const personaOf=ch=>D.personas.get(ch.persona)||null;
-const shrink=file=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);
-  i.onload=()=>{const m=Math.min(1,768/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*m);c.height=Math.round(i.height*m);
+const worldOf=c=>D.worlds.get(c?.world)||null;
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+const stamp=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+const saveFile=(name,text,type)=>{const u=URL.createObjectURL(new Blob([text],{type})),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)};
+const shrink=(file,max=768)=>new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);
+  i.onload=()=>{const m=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*m);c.height=Math.round(i.height*m);
     const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.85))};
   i.onerror=()=>{URL.revokeObjectURL(u);no()};i.src=u});
+// first tap asks "Sure?", second tap does it
+const sure=b=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sure?';return false};
 
-/* ---------- vensters ---------- */
+/* ---------- look ---------- */
+const THEMES={rose:['Night rose','#1c1119','#ff7a66','#ff7a66','#2a1a26'],sea:['Deep sea','#0d1b2a','#5cc8ff','#1f6f9f','#1b2f45'],forest:['Forest','#14201a','#9ed36a','#3f7d4e','#22342a'],velvet:['Velvet','#1f1030','#d9a6ff','#7a45b0','#301d47'],black:['Black','#000000','#f2c14e','#3f3f43','#1c1c1f'],ember:['Ember','#1d1310','#ffab5c','#9c3f1d','#30201a'],paper:['Paper','#faf6ee','#8a3b2a','#8a3b2a','#ffffff'],sky:['Daylight','#e9f3ff','#0a5cc2','#0a5cc2','#ffffff'],blossom:['Blossom','#fff0f4','#b8185a','#b8185a','#ffffff']};
+const FONTS={'Figtree':'ital,wght@0,400;0,600;0,800;1,400','Lexend':'wght@400;600;800','Atkinson Hyperlegible':'ital,wght@0,400;0,700;1,400','Nunito':'ital,wght@0,400;0,600;0,800;1,400','Lora':'ital,wght@0,400;0,600;0,700;1,400','EB Garamond':'ital,wght@0,400;0,600;0,800;1,400','Special Elite':'','Caveat':'wght@400;600;700'};
+const FONTNAME={'Figtree':'Figtree (standard)','Lexend':'Lexend (easy to read)','Atkinson Hyperlegible':'Atkinson (very clear letters)','Nunito':'Nunito (round)','Lora':'Lora (book)','EB Garamond':'Garamond (classic book)','Special Elite':'Special Elite (typewriter)','Caveat':'Caveat (handwriting)'};
+const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const lum=h=>{const [r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
+const inkOn=h=>1.05/(lum(h)+.05)>(lum(h)+.05)/(lum('#1b1013')+.05)?'#ffffff':'#1b1013';
+const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
+const okHex=(h,d)=>/^#[0-9a-f]{6}$/i.test(h)?h:d;
+const applyLook=()=>{const L=S.look,r=document.documentElement.style,v=(k,x)=>r.setProperty('--'+k,x);
+  const bg=okHex(L.bg,LOOK0.bg),hot=okHex(L.accent,LOOK0.accent),mine=okHex(L.mine,LOOK0.mine),th=okHex(L.theirs,LOOK0.theirs),ink=inkOn(bg)==='#ffffff'?'#fbf2ee':'#1b1013',dark=ink!=='#1b1013';
+  v('bg',bg);v('ink',ink);v('panel',mix(bg,ink,.07));v('raise',mix(bg,ink,.15));v('line',mix(bg,ink,.25));v('soft',mix(bg,ink,.74));v('hot',hot);v('on',inkOn(hot));
+  v('mine',mine);v('mineink',inkOn(mine));v('theirs',th);v('theirsink',inkOn(th));v('risk',dark?'#ffabab':'#a3151f');v('fs',(+L.size||16)+'px');v('r',L.shape==='square'?'6px':L.shape==='soft'?'12px':'18px');
+  r.colorScheme=dark?'dark':'light';$('meta[name=theme-color]').content=bg;
+  const f=FONTS[L.font]!==undefined?L.font:'Figtree';v('font',`"${f}"`);
+  if(![...document.querySelectorAll('link[data-f]')].some(l=>l.dataset.f===f)){const l=document.createElement('link');l.rel='stylesheet';l.dataset.f=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(FONTS[f]?':'+FONTS[f]:'')+'&display=swap';document.head.append(l)}};
+const backdrop=(el,ch)=>{if(!el)return;const L=S.look,pl=ch&&L.placeBg?itemsOf(D.chars.get(ch.char)).find(x=>x.id===ch.place):null,p=okPic(pl?.pic)?pl.pic:okPic(wall)?wall:'';
+  const [r,g,b]=rgb(okHex(L.bg,LOOK0.bg)),a=Math.min(95,Math.max(0,+L.dim))/100;
+  el.style.backgroundImage=p?`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${p})`:''};
+
+/* ---------- dialogs ---------- */
 const dlg=$('#dlg');let onClose=null;
-const open=(html,wire)=>{if(dlg.open)shut();dlg.innerHTML=`<form>${html}</form>`;onClose=null;
-  dlg.firstChild.onsubmit=e=>e.preventDefault();dlg.showModal();dlg.scrollTop=0;wire?.(dlg.firstChild)};
-const shut=()=>{const f=onClose;onClose=null;f?.();if(dlg.open)dlg.close()};
-dlg.addEventListener('close',()=>{const f=onClose;onClose=null;f?.()});
+const leave=()=>{const f=onClose;onClose=null;f?.()};
+const open=(html,wire)=>{leave();dlg.innerHTML=`<form>${html}</form>`;
+  dlg.firstChild.onsubmit=e=>e.preventDefault();if(!dlg.open)dlg.showModal();dlg.scrollTop=0;wire?.(dlg.firstChild)};
+const shut=()=>{leave();if(dlg.open)dlg.close()};
+dlg.addEventListener('close',()=>{if(!dlg.open)leave()});
 dlg.addEventListener('click',e=>{if(e.target===dlg)shut()});
-const ask=(title,body,yes,fn)=>open(`<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="foot"><button type="button" id="no">Annuleren</button><button type="button" class="main" id="yes">${esc(yes)}</button></div>`,f=>{
+const ask=(title,body,yes,fn)=>open(`<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="foot"><button type="button" id="no">Cancel</button><button type="button" class="main" id="yes">${esc(yes)}</button></div>`,f=>{
   f.querySelector('#no').onclick=shut;f.querySelector('#yes').onclick=()=>{shut();fn()}});
+const tell=(title,body)=>open(`<h3>${esc(title)}</h3><p>${esc(body)}</p><div class="foot"><button class="main">Close</button></div>`,f=>f.onsubmit=e=>{e.preventDefault();shut()});
 
-/* ---------- prompt en geheugen ---------- */
+/* ---------- worlds: people, places, things, facts ---------- */
+const KIND={person:['People','person'],place:['Places','place'],thing:['Things','thing'],lore:['World info','fact']};
+const itemsOf=(c,k)=>(worldOf(c)?.items||[]).filter(x=>!k||x.kind===k);
+const needWorld=c=>{let w=worldOf(c);if(!w){w={id:uid(),name:c.name+"'s world",items:[]};D.worlds.set(w.id,w);c.world=w.id;saveWorld(w);put('chars',c)}return w};
+const rxe=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const mentions=(x,t)=>{const ks=[x.name.replace(/^(the|a|an) /i,''),...(x.kind==='person'?[x.name.split(/\s+/)[0]]:[]),...String(x.words||'').split(',')].map(s=>s.trim()).filter(Boolean);
+  return ks.includes('*')||ks.some(k=>k.length>1&&new RegExp('(^|[^\\p{L}\\p{N}])'+rxe(k)+'($|[^\\p{L}\\p{N}])','iu').test(t))};
+// split one reply into parts per speaker: **Phoebe:** ...
+const segs=(m,c,p)=>{if(m.role==='user')return [{who:p||{name:'You'},text:txt(m)}];
+  const ppl=itemsOf(c,'person'),all=[c,...ppl],hit=s=>{s=s.trim().toLowerCase();return all.find(x=>x.name.toLowerCase()===s)||all.find(x=>x.name.toLowerCase().split(/\s+/)[0]===s)};
+  const out=[{who:ppl.find(x=>x.id===m.by)||c,text:''}];
+  for(const l of txt(m).split('\n')){const h=l.match(/^\s*(?:\*\*)?([^*":\n]{1,40}?)\s*(?::\s*\*\*|\*\*\s*:|:)\s*(.*)$/),w=h&&hit(h[1]);
+    if(w){if(out.at(-1).text.trim())out.push({who:w,text:h[2]});else out[out.length-1]={who:w,text:h[2]}}else out.at(-1).text+=(out.at(-1).text?'\n':'')+l}
+  const r=out.map(s=>({...s,text:s.text.trim()})).filter(s=>s.text);return r.length?r:[{who:out[0].who,text:''}]};
+
+/* ---------- feedback: what the AI should keep doing or stop doing ---------- */
+const WHY={repeat:['Repetitive','Do not repeat yourself. Use new gestures, new sentence openings and new ideas in every reply.'],ooc:['Out of character','Stay true to the personality, background and way of talking in the profile, also when the scene changes.'],puppet:['Speaks for me','Never write what {{user}} says, does, thinks or feels. Stop as soon as it is up to {{user}}.'],fast:['Goes too fast','Slow down. Take one small step per reply and let trust, secrets and romance build up over time.'],odd:['Makes no sense','Keep it logical. Remember what was just said and done, avoid riddles, and never contradict earlier events.'],long:['Too long','Keep replies shorter than you are inclined to.'],short:['Too short','Write fuller replies, with more detail and more to respond to.']};
+const rules=c=>[...(S.lessons||[]).map(x=>({...x,all:1})),...(c?.lessons||[])];
+// word groups that keep coming back in the last replies
+const worn=(ch,upto,skip)=>{const n=new Map();for(const m of ch.msgs.slice(0,upto).filter(m=>m.role!=='user').slice(-12)){const own=new Set();
+    for(const part of txt(m).toLowerCase().split(/[.!?…:;()"“”*\n]+/)){const w=part.match(/[\p{L}\p{N}]+(?:['’]\p{L}+)?/gu)||[];
+      for(let k=3;k<=7;k++)for(let i=0;i+k<=w.length;i++){const g=w.slice(i,i+k);if(g.some(x=>x.length>4&&!skip.includes(x)))own.add(g.join(' '))}}
+    for(const g of own)n.set(g,(n.get(g)||0)+1)}
+  const out=[];for(const [g] of [...n].filter(x=>x[1]>2).sort((a,b)=>b[0].length-a[0].length||b[1]-a[1])){const w=g.split(' ');if(!out.some(o=>w.filter(x=>o.split(' ').includes(x)).length>2))out.push(g)}
+  return out.slice(0,10)};
+const feedback=(c,p,ch,upto,minor)=>{const F=s=>fill(s,c,p),l=rules(c),L=[],love=minor?[]:(c.loved||[]).filter(x=>S.adult||!x.adult).slice(-3);
+  if(love.length)L.push('# Replies the user loved\nWrite with the same energy, rhythm and level of detail. Do not copy the words or the events.\n\n'+love.map(x=>'<<<\n'+x.text+'\n>>>').join('\n\n'));
+  if(l.length)L.push('# Feedback from the user on earlier replies. Follow this closely.\n'+l.map(x=>'- '+F(x.text)).join('\n'));
+  if(l.some(x=>x.k==='repeat')){const w=worn(ch,upto,[c.name,p?.name||''].join(' ').toLowerCase().split(/\s+/));if(w.length)L.push('These word groups are used up. Do not use them again: '+w.map(x=>`"${x}"`).join(', ')+'.')}
+  return L};
+const teach=(list,k,text,from)=>{const x=k&&list.find(x=>x.k===k);if(x)x.from=[...new Set([...(x.from||[]),from])];else list.push({id:uid(),k,text,from:[from]});
+  const no={long:'short',short:'long'}[k];if(no){const i=list.findIndex(x=>x.k===no);if(i>=0)list.splice(i,1)}while(list.length>20)list.shift()};
+const forget=(c,m)=>{const key=m.id+':'+m.sel;for(const l of [S.lessons,c.lessons||[]])for(let i=l.length-1;i>=0;i--)if(l[i].from?.includes(key)){l[i].from=l[i].from.filter(x=>x!==key);if(!l[i].from.length)l.splice(i,1)}
+  c.loved=(c.loved||[]).filter(x=>x.from!==key)};
+const like=(ch,m)=>{const c=D.chars.get(ch.char);if(!c)return;const v=m.votes||={},was=v[m.sel];forget(c,m);delete v[m.sel];
+  if(was!==1){v[m.sel]=1;const t=txt(m);c.loved.push({id:uid(),from:m.id+':'+m.sel,adult:S.adult,text:t.length>500?t.slice(0,500).replace(/\s+\S*$/,'')+' …':t});c.loved=c.loved.slice(-10);toast('Noted: more like this')}
+  saveS();put('chars',c);saveChat(ch);drawChat()};
+const dislike=(ch,m)=>{const c=D.chars.get(ch.char);if(!c)return;const v=m.votes||={};
+  if(v[m.sel]===-1){forget(c,m);delete v[m.sel];saveS();put('chars',c);saveChat(ch);drawChat();return toast('Feedback taken back')}
+  const last=m===ch.msgs.at(-1),on=new Set();
+  open(`<h3>What was wrong?</h3><p class="soft">The AI gets this with every next reply.</p><div class="chips" id="why">${Object.entries(WHY).map(([k,[t]])=>`<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
+  <label for="fx">In your own words<br><small>Optional. For example: Diego would never beg.</small></label><textarea id="fx" rows="3"></textarea>
+  <label class="tick" style="margin-top:8px"><input type="checkbox" id="fa"> <span>For all characters, not only ${esc(c.name)}</span></label>
+  <div class="foot"><button type="button" class="left" id="no">Cancel</button><button type="button" id="fs">Save</button>${last?'<button class="main">Save and try again</button>':''}</div>`,f=>{const q=s=>f.querySelector(s);
+    q('#why').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.dataset.k;on.has(k)?on.delete(k):on.add(k);b.setAttribute('aria-pressed',on.has(k))};
+    const save=()=>{const t=q('#fx').value.trim();if(!on.size&&!t){toast('Pick a reason or write one.');return null}
+      const all=q('#fa').checked,l=all?S.lessons:(c.lessons||=[]),key=m.id+':'+m.sel,p=personaOf(ch);forget(c,m);for(const k of on)teach(l,k,WHY[k][1],key);if(t)teach(l,'',t,key);v[m.sel]=-1;saveS();put('chars',c);saveChat(ch);
+      return [...on].map(k=>WHY[k][0].toLowerCase()).concat(t?[fill(t,c,p)]:[]).join('; ')};
+    q('#no').onclick=shut;q('#fs').onclick=()=>{if(save()===null)return;shut();drawChat();toast('Noted: less like this')};
+    f.onsubmit=e=>{e.preventDefault();if(!last)return;if(job)return toast('Wait until the current answer is done.');if(!ready())return needKey();const n=save();if(n===null)return;shut();generate(ch,'again','',n)}})};
+const rulesDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;c.lessons||=[];c.loved||=[];
+  open(`<h3>Your feedback</h3><p class="soft">This goes along with every reply from ${esc(c.name)}. Delete what no longer fits.</p><h2>Do this differently</h2><div id="rl"></div><label for="rt">Add a rule yourself</label><textarea id="rt" rows="2"></textarea><p><button type="button" id="ra">Add</button></p><h2>More like this</h2><div id="rv"></div><div class="foot"><button class="main">Done</button></div>`,f=>{const q=s=>f.querySelector(s);
+    const row=(t,x,k,sub)=>`<div class="mem"><div>${esc(t)}${sub?`<br><small>${sub}</small>`:''}</div><button type="button" class="risk bare" data-${k}="${esc(x.id)}">Delete</button></div>`;
+    const list=()=>{q('#rl').innerHTML=rules(c).map(x=>row(x.k?WHY[x.k][0]:x.text,x,'r',x.all?'All characters':'')).join('')||'<p>Nothing yet. Tap the thumb down under a reply.</p>';q('#rv').innerHTML=c.loved.map(x=>row(x.text.replace(/\*/g,'').slice(0,140)+(x.text.length>140?'…':''),x,'v')).reverse().join('')||'<p>Nothing yet. Tap the thumb up under a reply.</p>'};list();
+    const add=()=>{const t=q('#rt').value.trim();if(!t)return;teach(c.lessons,'',t,'own');put('chars',c);q('#rt').value='';list()};q('#ra').onclick=add;
+    f.onclick=e=>{const d=e.target.closest('button')?.dataset||{};if(d.r){c.lessons=c.lessons.filter(x=>x.id!==d.r);S.lessons=S.lessons.filter(x=>x.id!==d.r)}else if(d.v)c.loved=c.loved.filter(x=>x.id!==d.v);else return;saveS();put('chars',c);list()};
+    f.onsubmit=e=>{e.preventDefault();add();shut()}})};
+
+/* ---------- prompt and memory ---------- */
 const LEN={kort:['1 short paragraph',400],normaal:['1 to 3 paragraphs',800],lang:['3 to 6 rich paragraphs',1600]};
 const LANG={auto:'the language the user writes in',nl:'Dutch',en:'English'};
 const autoOf=ch=>ch.autoLog.at(-1)||{upto:0,text:''};
-const castOf=(c,ch)=>({here:(c.cast||[]).filter(x=>(ch.scene||[]).includes(x.id)),away:(c.cast||[]).filter(x=>!(ch.scene||[]).includes(x.id)&&x.age>=18)});
-const system=(c,p,ch)=>{
-  const F=s=>fill(s,c,p),{here,away}=castOf(c,ch),minor=!(c.age>=18)||(p&&!(p.age>=18))||here.some(x=>!(x.age>=18)),L=[];
+const system=(c,p,ch,upto=ch.msgs.length)=>{
+  const F=s=>fill(s,c,p),it=itemsOf(c),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
+  const here=it.filter(x=>x.kind==='person'&&on(x)),away=it.filter(x=>x.kind==='person'&&!on(x)&&x.age>=18).slice(0,25),place=it.find(x=>x.kind==='place'&&x.id===ch.place);
+  const extra=it.filter(x=>x.kind==='place'&&x!==place&&hit(x)),things=it.filter(x=>x.kind==='thing'&&(on(x)||hit(x))),lore=it.filter(x=>x.kind==='lore'&&hit(x)).slice(0,12);
+  const minor=!(c.age>=18)||(p&&!(p.age>=18))||here.some(x=>!(x.age>=18)),L=[];
   L.push(`This is an ongoing interactive fiction chat. You play ${c.name}. The user plays ${p?.name||'themselves'}. Stay in character, keep the personality consistent, and move the scene forward. Never write the words, thoughts or decisions of ${p?.name||'the user'}. Put actions between *asterisks* and speech in quotation marks. Reply in ${LANG[S.lang]}, with ${LEN[S.len][0]}.`);
   if(minor)L.push('At least one of the main characters is under 18. Nothing romantic, flirtatious or sexual may occur in this story.');
   else if(S.adult)L.push('The user is an adult and has turned on mature content. The main characters are adults. Mature themes and explicit scenes between consenting adults are allowed when the story leads there. Anyone under 18 is never part of romantic or sexual content.');
   else L.push('Keep romance non-explicit: fade to black before sexual scenes.');
   L.push(`# ${c.name}\nAge: ${c.age}\n${F(c.desc)}`);
   L.push('Text the user writes in (parentheses) is a stage direction about what happens next. Act on it without repeating it.');
-  if(here.length)L.push(`# Side characters in the scene\nYou also play these people. They have their own goals and opinions, and they act and speak when it makes sense; not all of them in every reply. ${c.name} stays the main character. Start each side character's part on a new paragraph with their name in bold, like **Name:**, and let them follow the same writing style as ${c.name}, speaking only for themselves.\n\n`+here.map(x=>`## ${x.name} (age ${x.age})\n${F(x.desc)}`).join('\n\n'));
-  if(away.length)L.push('# Others in this world\nNot present now. They may be mentioned, call or arrive when the story gives a good reason. If one does, start their part with their name in bold.\n'+away.map(x=>`- ${x.name}: ${F(x.desc).slice(0,240)}`).join('\n'));
+  if(here.length)L.push(`# Side characters in the scene\nYou also play these people. They have their own goals and opinions, and they act and speak when it makes sense; not all of them in every reply. ${c.name} stays the main character. Start each side character's part on a new paragraph with their name in bold, like **Name:**. When ${c.name} continues after someone else, start with **${c.name}:**. Everyone follows the same writing style as ${c.name} and speaks only for themselves.\n\n`+here.map(x=>`## ${x.name} (age ${x.age})\n${F(x.desc)}`).join('\n\n'));
+  if(away.length)L.push('# Others in this world\nNot present now. They may be mentioned, call or arrive when the story gives a good reason. If one does, start their part with their name in bold.\n'+away.map(x=>`- ${x.name}: ${hit(x)?F(x.desc):F(x.desc).slice(0,240)}`).join('\n'));
+  if(place)L.push(`# Where the scene is now: ${place.name}\n${F(place.desc)}`);
+  if(extra.length)L.push('# Other places\n'+extra.map(x=>`- ${x.name}: ${F(x.desc)}`).join('\n'));
+  if(things.length)L.push('# Things in the story\n'+things.map(x=>`- ${x.name}${on(x)?' (at hand in this scene)':''}: ${F(x.desc)}`).join('\n'));
+  if(lore.length)L.push('# Facts about this world\n'+lore.map(x=>`- ${x.name}: ${F(x.desc)}`).join('\n'));
   if(c.scen)L.push('# Scenario\n'+F(c.scen));
   if(c.ex)L.push(`# Example of how ${c.name} talks\n`+F(c.ex));
   if(p)L.push(`# ${p.name} (played by the user)\nAge: ${p.age}\n${F(p.desc)}`);
@@ -158,15 +280,17 @@ const system=(c,p,ch)=>{
   if(keys.length)L.push('# Key memories (always true, never contradict)\n'+keys.map(k=>'- '+F(k)).join('\n'));
   if(S.auto&&autoOf(ch).text)L.push('# What happened earlier\n'+autoOf(ch).text);
   if(S.extra)L.push('# Extra instructions from the user\n'+F(S.extra));
+  L.push(...feedback(c,p,ch,upto,minor));
   return L.join('\n\n')};
 const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[];
-  for(let i=upto-1;i>=0;i--){const t=txt(ch.msgs[i]);if(!t)continue;room-=t.length;if(room<0&&out.length>=4)break;out.unshift({role:ch.msgs[i].role,content:t})}
+  for(let i=upto-1,n=0;i>=0;i--){const t=txt(ch.msgs[i]),role=ch.msgs[i].role;if(!t)continue;room-=t.length;if(room<0&&n>=4)break;n++;
+    if(out[0]?.role===role)out[0].content=t+'\n\n'+out[0].content;else out.unshift({role,content:t})}
   return out};
 const explain=(st,b)=>{const m=b?.error?.message||b?.message||'';
-  return ({401:'De API-sleutel klopt niet. Controleer hem bij Instellingen.',402:'Er staat niet genoeg tegoed op je account bij de AI-dienst.',404:'Dit model is niet beschikbaar voor jouw account. Kies een ander model, of controleer de privacy-instellingen bij de AI-dienst.',429:'Te veel verzoeken. Wacht even of kies een ander model.'}[st]||`De AI-dienst gaf een fout (${st}).`)+(m?' Melding: '+m:'')};
-const call=async(messages,{signal,onText,max,temp})=>{
-  let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:S.model,messages,stream:!!onText,max_tokens:max,temperature:temp??S.temp})})}
-  catch(e){if(e.name==='AbortError')throw e;throw Error('Geen verbinding met de AI-dienst. Controleer je internet en het adres bij Instellingen.')}
+  return ({401:'The API key is not correct. Check it in Settings.',402:'You are out of credits at the AI service.',403:'The AI service refused this request.',404:'This model is not available for your account. Pick another model, or check the privacy settings at the AI service.',429:'Too many requests. Wait a moment or pick another model.'}[st]||`The AI service gave an error (${st}).`)+(m?' Message: '+m:'')};
+const call=async(messages,{signal,onText,max,temp,model})=>{
+  let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:model||S.model,messages,stream:!!onText,max_tokens:max,temperature:temp??S.temp})})}
+  catch(e){if(e.name==='AbortError')throw e;throw Error('No connection to the AI service. Check your internet and the address in Settings.')}
   if(!r.ok)throw Error(explain(r.status,await r.json().catch(()=>null)));
   if(!onText){const j=await r.json();if(j.error)throw Error(explain(j.error.code,j));return j.choices?.[0]?.message?.content||''}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='';
@@ -174,13 +298,14 @@ const call=async(messages,{signal,onText,max,temp})=>{
     if(j.error)throw Error(explain(j.error.code,j));const t=j.choices?.[0]?.delta?.content;if(t){all+=t;onText(all)}};
   for(;;){const {done,value}=await rd.read();buf+=done?dec.decode():dec.decode(value,{stream:true});const ls=buf.split('\n');buf=done?'':ls.pop();ls.forEach(l=>line(l.trim()));if(done)break}
   return all};
+const ready=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
 const busyMem=new Set();
-const remember=async(ch,force)=>{
-  if(busyMem.has(ch.id)||!ready())return;
-  if(!force&&!S.auto)return;
+// returns true when a piece was added to the memory
+const remember=async(ch,force,quiet)=>{
+  if(busyMem.has(ch.id)||!ready())return false;
+  if(!force&&!S.auto)return false;
   const c=D.chars.get(ch.char),p=personaOf(ch),cur=autoOf(ch),end=ch.msgs.length-(force?0:4);
-  if(!c||end-cur.upto<(force?1:S.every))return force&&toast('Er is niets nieuws om te onthouden.');
-  // hooguit een behapbaar stuk per keer
+  if(!c||end-cur.upto<(force?1:S.every)){if(force&&!quiet)toast('There is nothing new to remember.');return false}
   let upto=cur.upto,size=0;while(upto<end&&(size<S.ctx*2||upto===cur.upto)){size+=txt(ch.msgs[upto]).length;upto++}
   const anchor=ch.msgs[upto-1].id,base=cur.text,who=m=>m.role==='user'?(p?.name||'User'):c.name;
   busyMem.add(ch.id);
@@ -188,240 +313,458 @@ const remember=async(ch,force)=>{
     const out=(await call([{role:'system',content:`You maintain the memory of an ongoing story between ${c.name} and ${p?.name||'the user'}. Merge the current memory with the new messages. Return only a bulleted list (lines starting with "- "), at most 30 bullets, in the language of the story. Keep facts, names, promises, places, relationship changes and unresolved plot points. Drop small talk. Describe intimate moments only briefly and neutrally. Add nothing that did not happen.`},
       {role:'user',content:`CURRENT MEMORY:\n${base||'(empty)'}\n\nNEW MESSAGES:\n${ch.msgs.slice(cur.upto,upto).map(m=>who(m)+': '+txt(m)).join('\n\n')}`}],{max:1500,temp:.3})).trim();
     const lines=out.split('\n').filter(l=>/^\s*[-*•]\s/.test(l)).map(l=>l.replace(/^\s*[-*•]\s+/,'- '));
-    if(ch.msgs[upto-1]?.id!==anchor||autoOf(ch).text!==base)return;
-    if(!lines.length)throw Error('Het model gaf geen bruikbare samenvatting.');
+    if(ch.msgs[upto-1]?.id!==anchor||autoOf(ch).text!==base)return false;
+    if(!lines.length)throw Error('The model did not give a usable summary.');
     ch.autoLog.push({upto,text:lines.join('\n')});ch.autoLog=ch.autoLog.slice(-12);await saveChat(ch);
-    toast('Geheugen bijgewerkt');
-  }catch(e){if(force)toast(e.message)}finally{busyMem.delete(ch.id)}};
-// na terugdraaien: vergeet samenvattingen van wat niet meer gebeurd is
+    if(!quiet)toast('Memory updated');return true;
+  }catch(e){if(quiet)throw e;if(force)toast(e.message);return false}finally{busyMem.delete(ch.id)}};
+// after rewinding: forget summaries of things that no longer happened
 const trimAuto=(ch,n)=>{ch.autoLog=ch.autoLog.filter(a=>a.upto<=n)};
-const ready=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
 
-/* ---------- gesprek ---------- */
-let cur=null,job=null,sel=null,edit=null;const errs=new Map(),drafts={};
+/* ---------- photos to text ---------- */
+let models=null;
+const loadModels=async()=>{if(models)return models;const r=await fetch(S.base.replace(/\/+$/,'')+'/models',S.key?{headers:{Authorization:'Bearer '+S.key}}:{});if(!r.ok)throw Error('The list of models could not be loaded.');return models=(await r.json()).data||[]};
+const sees=m=>(m.architecture?.input_modalities||[]).includes('image')&&(m.architecture?.output_modalities||['text']).includes('text');
+const eyes=async()=>{if(S.vision)return S.vision;const l=(await loadModels()).filter(sees);
+  const m=l.find(m=>m.id==='google/gemini-3.5-flash-lite')||l.filter(m=>+m.pricing?.prompt>0).sort((a,b)=>a.pricing.prompt-b.pricing.prompt)[0];
+  if(!m)throw Error('No model found that can look at photos. Pick one in Settings.');return m.id};
+const describe=async(pic,kind,name)=>{const what={person:'the person or fictional character: build, hair, face, clothes, striking details',place:'the place: layout, colors, light, furniture, atmosphere',thing:'the object: shape, color, material, symbols, condition, striking details'}[kind];
+  const t=(await call([{role:'user',content:[{type:'text',text:`This picture is a reference for an interactive story. Describe ${what}. ${name?`It is called "${name}".`:''} Write 3 to 5 plain sentences in ${S.lang==='nl'?'Dutch':'English'}, without introduction, headings or guesses about who it is.`},{type:'image_url',image_url:{url:pic}}]}],{model:await eyes(),max:1200,temp:.3})).trim();
+  if(!t)throw Error('The model gave no description. Try again or describe it yourself.');return t};
+
+/* ---------- questionnaire ---------- */
+const HEAD={gender:'GENDER',looks:'APPEARANCE',person:'PERSONALITY',voice:'SPEECH',job:'JOB',past:'BACKGROUND',bonds:'RELATIONSHIPS',you:'RELATIONSHIP WITH {{user}}',powers:'POWERS',likes:'LIKES AND SECRETS',love:'ROMANCE',mood:'MOOD',use:'USE',extra:'NOTES'};
+const ALIAS={LOOKS:'looks',CHARACTER:'person',HISTORY:'past',LIMITS:'powers',BOND:'bonds',BONDS:'bonds',LOVE:'love',VOICE:'voice',WORK:'job',SECRETS:'likes',LIKES:'likes'};
+const byHead=Object.fromEntries(Object.entries(HEAD).map(([k,h])=>[h.toUpperCase(),k]));
+const build=q=>[q.intro,...Object.keys(HEAD).map(k=>q[k]?.trim()?HEAD[k]+': '+q[k].trim():'')].filter(s=>s?.trim()).map(s=>s.trim()).join('\n\n');
+const split=d=>{const q={},rx=/^([A-Z][A-Z' ]{2,40}(?:\{\{user\}\})?):[ \t]*/gm;let k='intro',pre='',i=0,m;
+  const add=t=>{t=t.trim();if(!t)return;q[k]=(q[k]?q[k]+'\n':'')+pre+t};
+  while(m=rx.exec(d)){add(d.slice(i,m.index));i=rx.lastIndex;const h=m[1].trim().toUpperCase();k=byHead[h]||ALIAS[h]||'extra';pre=byHead[h]?'':k==='extra'||h==='LIMITS'?h[0]+h.slice(1).toLowerCase()+': ':''}
+  add(d.slice(i));return q};
+const ROOT=new Set(['name','age','pic','scen','hello','ex','world','words']);
+const STEPS={chars:['name','age','gender','intro','looks','person','voice','job','past','bonds','powers','likes','love','you','scen','hello','ex','world','extra'],
+  personas:['name','age','gender','intro','looks','person','job','past','bonds','powers','likes','extra'],
+  person:['name','age','gender','intro','looks','person','voice','job','bonds','powers','extra'],place:['name','looks','mood','use','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
+const WHAT={chars:'character',personas:'persona',person:'person',place:'place',thing:'thing',lore:'fact'};
+// short label, question, tip, quick picks
+const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='personas'?'your persona':'this character');return ({
+  name:['Name',{chars:'Who is your character?',personas:'Who are you in the story?',person:'Who is it?',place:'What is this place called?',thing:'What is this thing called?',lore:'What is this fact about?'}[k],{place:'For example: Halliwell Manor',thing:'For example: the Book of Shadows, or my car',lore:'For example: how witches and warlocks differ'}[k]||''],
+  age:['Age',`How old is ${N}?`,'Romance and 18+ scenes only work when everyone is 18 or older.'],
+  gender:['Gender',`Is ${N} a man, a woman or something else?`,'This stops the AI from mixing up he and she.',['Man (he/him)','Woman (she/her)','Non-binary (they/them)']],
+  intro:k==='lore'?['The fact','What should the AI know?','Write it as plain facts, as if you explain it to a new reader.']:['In short',`Who is ${N} in one or two sentences?`,'For example: a warlock who turned against his own family.'],
+  looks:['Looks',k==='place'?`What does ${N} look like?`:k==='thing'?`What does ${N} look like?`:`What does ${N} look like?`,k==='place'?'Rooms, colors, light, furniture.':k==='thing'?'Shape, color, material, details.':'Height, build, hair, eyes, clothes, tattoos.',k==='place'||k==='thing'?null:['tall','short','muscular','slim','broad shoulders','long hair','short hair','blue eyes','brown eyes','beard','tattoos','glasses']],
+  person:['Personality',`How does ${N} act and feel?`,'Good and bad sides make someone real.',['calm','charming','playful','stubborn','protective','shy','confident','sarcastic','jealous','loyal','mysterious','hot-tempered','gentle','dominant']],
+  voice:['Way of talking',`How does ${N} talk?`,'Accent, favorite words, short or long sentences.',['short sentences','dry humor','formal','lots of slang','flirty','soft-spoken','light accent']],
+  job:['Job',`What does ${N} do for a living?`,'Or how are the days filled?'],
+  past:['Past',`What happened in the past of ${N}?`,'Family, youth, the event that changed everything.'],
+  bonds:['Other people',`Who matters to ${N}?`,'Family, friends, exes, enemies, and how they get along.'],
+  powers:['Powers and skills',`What can ${N} do that others can't?`,'Also write down the limits. Skip this if there is nothing special.'],
+  likes:['Likes and secrets',`What does ${N} like, hate, fear or hide?`,'One secret gives the AI something to play with.'],
+  love:['Romance',`How is ${N} in love?`,'Attracted to whom, fast or slow, what makes it hard?',['attracted to men','attracted to women','attracted to everyone','slow burn','flirts easily','afraid of intimacy','possessive','romantic']],
+  you:['You two',`How does ${N} know you?`,'Strangers, enemies, colleagues, exes? What does he or she think of you?',['strangers','friends','enemies','colleagues','exes','childhood friends']],
+  scen:['Start of the story','Where and how does the story begin?','Place, time, and what is going on.'],
+  hello:['First message',`What does ${N} say first?`,'This opens every new chat and sets the style. "Speech" in quotes, *actions* between stars.'],
+  ex:['Example lines',`What would ${N} typically say?`,'Two or three lines are enough.'],
+  world:['World',`Which world does ${N} live in?`,'A world holds the people, places, things and facts of a story. Characters can share one.'],
+  mood:['Mood','What does it feel like there?','Sounds, smells, light, danger or comfort.',['cozy','dark','busy','silent','luxurious','run-down','magical','dangerous']],
+  use:['What it is for',k==='place'?'What happens there, and who do you meet?':'What does it do, and whose is it?',''],
+  words:['Other names','Which words should make the AI think of this?','The app sends this to the AI when the name comes up in the chat. Add other words, with commas between them.',[['Always send this','*']]],
+  extra:['Extra','Anything else the AI should know?','You can skip this.']}[s])};
+const HELP={hello:'Write the opening message of the chat, spoken and acted by the character, in first person, present tense, with "speech" in quotation marks and *actions* between asterisks. Leave room for the user to respond.',ex:'Write three short example lines, each on a new line, with "speech" in quotation marks and *actions* between asterisks.',scen:'Describe the starting situation in 2 to 4 sentences.',words:'Give only 2 to 6 other names or related words, separated by commas.'};
+const profile=(kind,v)=>`Name: ${v.name||'(unknown)'}${v.age!==''&&v.age!=null?`\nAge: ${v.age}`:''}\n${build(v.q)}${v.scen?`\nSCENARIO: ${v.scen}`:''}`;
+const wizard=(kind,o,{world,done,pre,back}={})=>{
+  const isItem=!!KIND[kind],k=kind+':'+(o?.id||'new')+(world&&!o?':'+world.id:''),sq=kind==='place'||kind==='thing';
+  const q0=!o?{}:kind==='lore'?{intro:o.desc||''}:o.q&&build(o.q)===o.desc?{...o.q}:split(o.desc||'');
+  const fresh={name:o?.name||'',age:o?.age??'',pic:o?.pic||'',scen:o?.scen||'',hello:o?.hello||'',ex:o?.ex||'',world:o?.world||'',words:o?.words||'',q:q0},base=JSON.stringify(fresh);
+  const kept=wip[k];let v=structuredClone(kept?kept.v:fresh),at=kept?kept.at:o||pre?'review':0,saved=false,undo=null,busy='',msg='',fromReview=false;
+  if(pre){v.q={...v.q,...pre};at='review'}
+  const steps=()=>STEPS[kind].filter(s=>s!=='love'||v.age===''||+v.age>=18);
+  const get=s=>ROOT.has(s)?v[s]:v.q[s]||'',set=(s,x)=>{if(ROOT.has(s))v[s]=x;else v.q[s]=x};
+  const wname=id=>id==='new'?'New world':D.worlds.get(id)?.name||'No world';
+  open('<div id="w"></div>',f=>{
+    const box=f.firstChild,read=()=>{const e=box.querySelector('[data-s]');if(e)set(e.dataset.s,e.value.trim())};
+    const stash=()=>{read();if(JSON.stringify(v)!==base)wip[k]={v,at};else delete wip[k];saveWip()};
+    onClose=()=>{if(saved)return;const had=JSON.stringify(v);stash();if(wip[k]&&had)toast('Kept as a draft')};
+    const missing=()=>!v.name?'name':STEPS[kind].includes('age')&&(v.age===''||!(+v.age>=0))?'age':'';
+    const draw=()=>{const L=steps(),title=o?o.name:'New '+WHAT[kind];
+      const top=`<div class="wtop"><b class="soft">${esc(title)}</b><button type="button" class="bare" data-w="x" aria-label="Close"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
+      if(at==='review'){
+        box.innerHTML=top+`<h3>${esc(v.name||'Overview')}</h3><p class="soft">Tap a line to change it.${kept?' You had an unfinished draft; this is it.':''}</p>`+L.map((s,i)=>{const t=s==='world'?wname(v.world):String(get(s)).replace(/\s+/g,' ');return `<button type="button" class="row" data-go="${i}">${s==='name'&&kind!=='lore'?av(v,sq):''}<div><b>${Q(s,kind,v.name)[0]}</b><small>${t?esc(t.slice(0,160)):'Not filled in'}</small></div></button>`}).join('')
+        +`<div class="foot">${o?'<button type="button" class="risk left" data-w="del">Delete</button>':''}${kept||!o?`<button type="button" class="risk" data-w="toss">Throw away ${o?'changes':'draft'}</button>`:''}<button type="button" class="main" data-w="save">Save</button></div>`}
+      else{at=Math.min(at,L.length-1);const s=L[at],[,qu,tip,chips]=Q(s,kind,v.name),val=get(s),long=!['name','age','words','world'].includes(s),ai=(long&&s!=='gender')||s==='words';
+        box.innerHTML=top+`<div class="prog" role="img" aria-label="Question ${at+1} of ${L.length}"><i style="width:${(at+1)/L.length*100}%"></i></div><div class="step"><h3><label for="w-in" style="margin:0;font-weight:800">${esc(qu)}</label></h3>${tip?`<p class="soft">${esc(tip)}</p>`:''}
+        ${s==='name'?`<input id="w-in" data-s="name" autocomplete="off" value="${esc(val)}" placeholder="Name">${kind==='lore'?'':`<div class="pic"><span id="pv">${av(v,sq)}</span><div><button type="button" data-w="pic">Choose a photo</button> ${v.pic?'<button type="button" class="risk" data-w="nopic">Remove</button>':''}<input type="file" id="pf" accept="image/*" hidden></div></div>`}`
+        :s==='age'?`<input id="w-in" data-s="age" type="number" inputmode="numeric" min="0" value="${esc(val)}" placeholder="Age in years">`
+        :s==='world'?`<select id="w-in" data-s="world"><option value="">No world</option>${sorted(D.worlds).map(w=>`<option value="${esc(w.id)}" ${w.id===val?'selected':''}>${esc(w.name)}</option>`).join('')}<option value="new" ${val==='new'?'selected':''}>Make a new world</option></select>`
+        :s==='words'?`<input id="w-in" data-s="words" autocomplete="off" value="${esc(val)}">`
+        :`<textarea id="w-in" data-s="${s}" rows="${s==='gender'?2:6}">${esc(val)}</textarea>`}</div>
+        ${chips?`<div class="chips">${chips.map(c=>Array.isArray(c)?`<button type="button" data-c="${esc(c[1])}">${esc(c[0])}</button>`:`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
+        ${ai||s==='looks'?`<div class="chips">${ai?`<button type="button" data-w="ai" ${busy?'disabled':''}>${busy==='ai'?'Writing…':'Help me write'}</button>`:''}${s==='looks'&&v.pic?`<button type="button" data-w="see" ${busy?'disabled':''}>${busy==='see'?'Looking…':'Describe the photo'}</button>`:''}${undo!=null?'<button type="button" data-w="undo">Undo</button>':''}</div>`:''}
+        ${msg?`<p role="alert">${esc(msg)}</p>`:''}
+        <div class="foot">${fromReview?'<button class="main">Done</button>':`${at?'<button type="button" class="left" data-w="back">Back</button>':''}<button type="button" data-w="end">Finish now</button><button class="main">${at===L.length-1?'To the overview':'Next'}</button>`}</div>`}
+      const pf=box.querySelector('#pf');if(pf)pf.onchange=async e=>{const x=e.target.files[0];if(!x)return;read();try{v.pic=await shrink(x)}catch{toast('This picture cannot be opened.')}if(box.isConnected)draw()}};
+    const go=n=>{at=n;undo=null;msg='';draw();dlg.scrollTop=0;stash()};
+    const next=()=>{read();const s=steps()[at];if(s==='name'&&!v.name)return toast('Fill in a name first.');if(s==='age'&&missing()==='age')return toast('Fill in an age first.');
+      if(fromReview||at>=steps().length-1){fromReview=false;go('review')}else go(at+1)};
+    // run something with the AI for the question on screen
+    const run=async(kindOf,fn)=>{if(busy)return;read();if(!ready())return toast('Connect an AI in Settings first.');const s=steps()[at],old=get(s);busy=kindOf;msg='';draw();
+      try{const t=await fn(s,old);set(s,t);if(steps()[at]===s)undo=old}catch(e){msg=e.message}busy='';if(saved||!box.isConnected){if(!saved)stash();return}if(at!=='review'){const e=box.querySelector('[data-s]');if(e&&e.dataset.s!==s)set(e.dataset.s,e.value.trim())}draw()};
+    f.onsubmit=e=>{e.preventDefault();if(at==='review')return;next()};
+    f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const w=b.dataset.w;
+      if(b.dataset.go!==undefined){fromReview=true;return go(+b.dataset.go)}
+      if(b.dataset.c!==undefined){const i=box.querySelector('[data-s]'),t=i.value.trim();i.value=steps()[at]==='gender'?b.dataset.c:t?t.replace(/,$/,'')+', '+b.dataset.c:b.dataset.c;return}
+      if(w==='x'){shut();back?.()}
+      if(w==='back'){read();go(at-1)}
+      if(w==='end'){read();go('review')}
+      if(w==='pic')box.querySelector('#pf').click();
+      if(w==='nopic'){read();v.pic='';draw()}
+      if(w==='undo'){set(steps()[at],undo);undo=null;draw()}
+      if(w==='see')run('see',async(s,old)=>{const t=await describe(v.pic,sq?kind:'person',v.name);return old?old+'\n'+t:t});
+      if(w==='ai')run('ai',async(s,old)=>{const [,qu]=Q(s,kind,v.name),young=v.age!==''&&+v.age<18;
+        const t=(await call([{role:'system',content:`You help someone fill in a questionnaire about a ${kind==='personas'?'character that they play themselves':WHAT[kind]} for an interactive story. Answer only the one question that is asked. ${HELP[s]||'Write 2 to 5 clear sentences in third person, with concrete details.'} Keep everything the user wrote, build on it, and never contradict the profile. Give only the answer: no headings, no introduction, no comments. Write in ${S.lang==='nl'?'Dutch':S.lang==='en'?'English':'the language of the profile, or English if that is unclear'}.${young?' This character is under 18: keep everything free of romance and sexuality.':''}`},
+          {role:'user',content:`PROFILE SO FAR\n${profile(kind,v)}\n\nQUESTION\n${qu}\n\nWHAT THE USER ALREADY WROTE\n${old||'(nothing yet, suggest something that fits)'}`}],{max:500,temp:.8})).trim().replace(/^\s*(answer|antwoord)\s*:\s*/i,'');
+        if(!t)throw Error('The model gave an empty answer. Try again.');return t});
+      if(w==='toss'){if(!sure(b))return;saved=true;delete wip[k];saveWip();shut();back?.()}
+      if(w==='del'){if(!sure(b))return;saved=true;delete wip[k];saveWip();shut();
+        if(isItem){world.items=world.items.filter(x=>x.id!==o.id);saveWorld(world)}
+        else{D[kind].delete(o.id);del(kind,o.id);
+          if(kind==='chars')for(const ch of [...D.chats.values()])if(ch.char===o.id)killChat(ch)}
+        if(kind==='chars'&&cur?.char===o.id){cur=null;location.hash='characters'}else if(back)back();else route()}
+      if(w==='save'){const m=missing();if(m){fromReview=true;go(steps().indexOf(m));return toast(m==='name'?'Fill in a name first.':'Fill in an age first.')}
+        if(+v.age<18&&v.age!=='')delete v.q.love;
+        const n=o||{id:uid()};n.name=v.name;n.q=v.q;n.desc=build(v.q);if(kind!=='lore')n.pic=v.pic;if(STEPS[kind].includes('age'))n.age=+v.age;
+        if(isItem){n.kind=kind;n.words=v.words;if(!o)world.items.push(n);saveWorld(world)}
+        else{if(kind==='chars'){n.keys||=[];n.scen=v.scen;n.hello=v.hello;n.ex=v.ex;n.world=v.world;if(v.world==='new'){n.world='';needWorld(n)}}
+          D[kind].set(n.id,n);put(kind,n);if(kind==='personas'&&D.personas.size===1){S.persona=n.id;saveS()}}
+        saved=true;delete wip[k];saveWip();shut();done?done(n):route()}};
+    draw()})};
+
+/* ---------- chat ---------- */
+let cur=null,job=null,sel=null;const errs=new Map(),drafts={};
 const near=()=>{const l=$('#log');return !l||l.scrollHeight-l.scrollTop-l.clientHeight<120};
 const down=()=>{const l=$('#log');if(l)l.scrollTop=l.scrollHeight};
-const generate=async(ch,mode='new',by='')=>{
+const killChat=ch=>{if(job?.ch===ch)job.ctl.abort();D.chats.delete(ch.id);del('chats',ch.id);if(cur===ch)cur=null};
+const bubbles=(m,c,p)=>segs(m,c,p).map(s=>`<div class="msg ${m.role==='user'?'me':''}">${av(s.who)}<div class="bub">${s.who!==c&&m.role!=='user'?`<span class="n">${esc(s.who.name)}</span>`:''}${s.text?fmt(s.text):'<span class="soft">writing…</span>'}</div></div>`).join('');
+const generate=async(ch,mode='new',by='',wrong='')=>{
   if(job)return;if(!ready())return needKey();
-  const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;
+  const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;hush();
   errs.delete(ch.id);let m,upto=ch.msgs.length;
-  if(mode==='again'){m=ch.msgs.at(-1);by=m.by||'';upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}
+  if(mode==='again'){m=ch.msgs.at(-1);upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}
   else{m={id:uid(),role:'assistant',alts:[''],sel:0,by};ch.msgs.push(m)}
-  const slot=m.sel,sys=system(c,p,ch),msgs=[{role:'system',content:sys},...history(ch,sys,upto)];
-  if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)'});
-  const who=(c.cast||[]).find(x=>x.id===m.by);
-  if(who){const n=`(${who.name} reacts now. Write only ${who.name}'s part, starting with **${who.name}:**. Do not write for ${c.name} or ${p?.name||'the user'}.)`,end=msgs.at(-1);if(msgs.length>1&&end.content.startsWith('('))end.content=n;else end.content+='\n\n'+n}
+  const slot=m.sel,sys=system(c,p,ch,upto),msgs=[{role:'system',content:sys},...history(ch,sys,upto)],who=itemsOf(c,'person').find(x=>x.id===m.by);
+  const note=who?`(${who.name} reacts now. Write only ${who.name}'s part, starting with **${who.name}:**. Do not write for ${c.name} or ${p?.name||'the user'}.)`:'';
+  if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:note||(msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)')});else if(note)msgs.at(-1).content+='\n\n'+note;
+  if(wrong)msgs.at(-1).content+=`\n\n(Your last attempt at this reply was rejected. What was wrong: ${wrong}. Write a clearly different reply that fixes this, and do not mention this note.)`;
   const J=job={ch,m,ctl:new AbortController()};sel=null;drawChat();down();
-  const show=t=>{m.alts[slot]=t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .bub`);if(b)b.innerHTML=fmt(t);if(stick)down()}};
+  const show=t=>{m.alts[slot]=t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .body`);if(b)b.innerHTML=bubbles(m,c,p);if(stick)down()}};
   try{const t=await call(msgs,{signal:J.ctl.signal,onText:show,max:LEN[S.len][1]});
-    if(!t.trim())throw Error('Het model gaf een leeg antwoord. Probeer opnieuw of kies een ander model.')}
+    if(!t.trim())throw Error('The model gave an empty answer. Try again or pick another model.')}
   catch(e){if(e.name!=='AbortError')errs.set(ch.id,e.message)}
   if(!m.alts[slot].trim()){m.alts.splice(slot,1);m.sel=Math.max(0,m.alts.length-1);if(!m.alts.length)ch.msgs.splice(ch.msgs.indexOf(m),1)}
-  job=null;await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down()}
+  job=null;if(!D.chats.has(ch.id))return;
+  await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m)}
   if(!errs.has(ch.id))remember(ch)};
-const needKey=()=>open(`<h3>Koppel eerst een AI</h3><p>De app heeft een API-sleutel en een model nodig om te kunnen antwoorden. Dat stel je één keer in.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">Naar instellingen</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='instellingen'}});
+const needKey=()=>open(`<h3>Connect an AI first</h3><p>The app needs an API key and a model before anyone can answer. You only do this once.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">To settings</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='settings'}});
 const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready())return needKey();
-  if(t){cur.msgs.push({id:uid(),role:'user',alts:[t],sel:0});i.value='';drafts[cur.id]='';saveChat(cur)}
+  if(t){cur.msgs.push({id:uid(),role:'user',alts:[t],sel:0});i.value='';i.style.height='';drafts[cur.id]='';saveChat(cur)}
   generate(cur)};
+const thumb=(m,v)=>`<button data-a="${v>0?'like':'dislike'}" aria-label="${v>0?'Good reply':'Bad reply'}" aria-pressed="${m.votes?.[m.sel]===v}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ${v<0?'style="transform:rotate(180deg)"':''}><path d="M2 21h4V9H2v12zM22 10a2 2 0 0 0-2-2h-6l1-4.600a1.500 1.500 0 0 0-.4-1.400L13.500 1 7.600 7a2 2 0 0 0-.6 1.400V19a2 2 0 0 0 2 2h8.500a2 2 0 0 0 1.900-1.200l2.500-6.300c.1-.2.1-.5.1-.8V10z"/></svg></button>`;
 const drawChat=()=>{
-  const ch=cur,c=D.chars.get(ch.char)||{name:'Verwijderd karakter'},p=personaOf(ch),mine=job?.ch===ch,last=ch.msgs.at(-1);
+  const ch=cur,c=D.chars.get(ch.char)||{name:'Deleted character'},p=personaOf(ch),mine=job?.ch===ch,last=ch.msgs.at(-1),place=itemsOf(c,'place').find(x=>x.id===ch.place);
   if($('#chat').dataset.id!==ch.id){$('#chat').dataset.id=ch.id;
-    $('#chat').innerHTML=`<header></header><div id="log"></div><div id="bar"><textarea id="say" rows="1" aria-label="Bericht"></textarea><button id="go" class="main"></button></div>`;
+    $('#chat').innerHTML=`<header></header><div id="log" class="log"></div><div id="bar"><textarea id="say" rows="1" aria-label="Message"></textarea><button id="go" class="main"></button></div>`;
     const s=$('#say');s.value=drafts[ch.id]||'';
     const size=()=>{s.style.height='auto';s.style.height=s.scrollHeight+2+'px';drafts[cur.id]=s.value;label()};
     s.oninput=size;s.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();send()}};
     $('#go').onclick=()=>job?.ch===cur?job.ctl.abort():send();$('#log').onclick=logClick}
-  const old=$('#log').scrollTop;
-  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Terug"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>Jij bent ${esc(p?.name||'jezelf')}</small></div><button class="bare" data-h="cast">Cast</button><button data-h="mem">Geheugen</button><button class="bare" data-h="menu" aria-label="Chatopties"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
-  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mem')memDlg(ch);if(h==='cast')castDlg(ch);if(h==='menu')menuDlg(ch)};
-  $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Stuur het eerste bericht, of tik op Verder om ${esc(c.name)} te laten beginnen.</div>`)+ch.msgs.map(m=>{
+  const old=$('#log').scrollTop;backdrop($('#log'),ch);
+  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div><button data-h="scene">Scene</button><button data-h="mem">Memory</button><button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
+  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mem')memDlg(ch);if(h==='scene')sceneDlg(ch);if(h==='menu')menuDlg(ch)};
+  $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Send the first message, or tap Continue to let ${esc(c.name)} start.</div>`)+ch.msgs.map(m=>{
     const u=m.role==='user',isLast=m===last;
-    let a='';if(sel===m.id&&!mine)a+=`<button data-a="edit">Bewerken</button><button data-a="copy">Kopiëren</button><button data-a="key">Onthouden</button>${isLast?'':'<button data-a="back">Terug tot hier</button>'}<button data-a="del" class="risk">Verwijderen</button>`;
-    if(isLast&&!u&&!mine&&ch.msgs.length>1)a=`${m.alts.length>1?`<button data-a="prev" aria-label="Vorige versie" ${m.sel?'':'disabled'}>‹</button><span class="soft" style="align-self:center">${m.sel+1} van ${m.alts.length}</span><button data-a="next" aria-label="Volgende versie" ${m.sel<m.alts.length-1?'':'disabled'}>›</button>`:''}<button data-a="again">Opnieuw</button>`+a;
-    return `<div data-m="${esc(m.id)}"><div class="msg ${u?'me':''}">${av(u?(p||{name:'Jij'}):c)}<div class="bub">${txt(m)?fmt(txt(m)):'<span class="soft">schrijft…</span>'}</div></div>${a?`<div class="acts ${u?'r':''}">${a}</div>`:''}</div>`}).join('')
-    +(errs.has(ch.id)?`<div class="err" role="alert">${esc(errs.get(ch.id))}<br><button data-a="retry" style="margin-top:8px">Probeer opnieuw</button></div>`:'');
+    let a='';if(sel===m.id&&!mine)a+=`${!u&&!(isLast&&ch.msgs.length>1)?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="read">${talking===m.id?'Stop reading':'Read aloud'}</button><button data-a="copy">Copy</button><button data-a="key">Remember</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
+    if(isLast&&!u&&!mine&&ch.msgs.length>1)a=`${m.alts.length>1?`<button data-a="prev" aria-label="Previous version" ${m.sel?'':'disabled'}>‹</button><span>${m.sel+1} of ${m.alts.length}</span><button data-a="next" aria-label="Next version" ${m.sel<m.alts.length-1?'':'disabled'}>›</button>`:''}<button data-a="again">Try again</button>${thumb(m,1)}${thumb(m,-1)}`+(talking===m.id&&sel!==m.id?'<button data-a="read">Stop reading</button>':'')+a;
+    return `<div data-m="${esc(m.id)}"><div class="body">${bubbles(m,c,p)}</div>${a?`<div class="acts ${u?'r':''}">${a}</div>`:''}</div>`}).join('')
+    +(errs.has(ch.id)?`<div class="err" role="alert">${esc(errs.get(ch.id))}<br><button data-a="retry">Try again</button></div>`:'');
   $('#log').scrollTop=old;label()};
-const label=()=>{const b=$('#go');if(b)b.textContent=job?.ch===cur?'Stop':$('#say').value.trim()?'Stuur':'Verder';if(b)b.disabled=!!job&&job.ch!==cur;const s=$('#say');if(s)s.placeholder='Typ een bericht'};
+const label=()=>{const b=$('#go');if(b)b.textContent=job?.ch===cur?'Stop':$('#say').value.trim()?'Send':'Continue';if(b)b.disabled=!!job&&job.ch!==cur;const s=$('#say');if(s)s.placeholder='Type a message'};
 const logClick=async e=>{
   const a=e.target.closest('[data-a]')?.dataset.a,id=e.target.closest('[data-m]')?.dataset.m,ch=cur,i=ch.msgs.findIndex(m=>m.id===id),m=ch.msgs[i];
   if(a==='retry'){if(!job)generate(ch);return}
   if(!m||job?.ch===ch)return;
   if(!a){if(e.target.closest('.bub')&&!String(getSelection())){sel=sel===id?null:id;drawChat()}return}
   if(a==='again')return generate(ch,'again');
+  if(a==='read')return speak(m);
+  if(a==='like')return like(ch,m);
+  if(a==='dislike')return dislike(ch,m);
   if(a==='prev'||a==='next'){m.sel+=a==='next'?1:-1;trimAuto(ch,i)}
-  if(a==='copy'){try{await navigator.clipboard.writeText(txt(m));toast('Gekopieerd')}catch{toast('Kopiëren lukte niet')}return}
+  if(a==='copy'){try{await navigator.clipboard.writeText(txt(m));toast('Copied')}catch{toast('Copying did not work')}return}
   if(a==='key')return memDlg(ch,txt(m));
-  if(a==='edit')return open(`<h3>Bericht bewerken</h3><label for="ed">Tekst</label><textarea id="ed" rows="10">${esc(txt(m))}</textarea><div class="foot"><button type="button" id="no">Annuleren</button><button class="main">Opslaan</button></div>`,f=>{
+  if(a==='edit')return open(`<h3>Edit message</h3><label for="ed">Text</label><textarea id="ed" rows="10">${esc(txt(m))}</textarea><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{
     f.querySelector('#no').onclick=shut;f.onsubmit=ev=>{ev.preventDefault();const v=f.querySelector('#ed').value.trim();if(!v)return;m.alts[m.sel]=v;trimAuto(ch,i);saveChat(ch);shut();drawChat()}});
-  if(a==='back')return ask('Terug tot hier?',`De ${ch.msgs.length-1-i} berichten hierna verdwijnen, en het automatische geheugen gaat mee terug.`,'Terugdraaien',()=>{ch.msgs.length=i+1;trimAuto(ch,i+1);sel=null;errs.delete(ch.id);saveChat(ch);drawChat()});
-  if(a==='del'){return ask('Bericht verwijderen?','Alleen dit bericht verdwijnt uit het gesprek.','Verwijderen',()=>{ch.msgs.splice(i,1);trimAuto(ch,i);sel=null;saveChat(ch);drawChat()})}
+  if(a==='back')return ask('Back to here?',`The ${plural(ch.msgs.length-1-i,'message')} after this one will disappear, and the automatic memory goes back too.`,'Go back',()=>{ch.msgs.length=i+1;trimAuto(ch,i+1);sel=null;errs.delete(ch.id);saveChat(ch);drawChat()});
+  if(a==='del')return ask('Delete message?','Only this message disappears from the chat.','Delete',()=>{ch.msgs.splice(i,1);trimAuto(ch,i);sel=null;saveChat(ch);drawChat()});
   saveChat(ch);drawChat()};
 
+/* ---------- read aloud ---------- */
+let talking=null,turn=0;const synth=window.speechSynthesis;
+const hush=()=>{turn++;const was=talking;talking=null;try{synth?.cancel()}catch{}return was};
+const say=(text,end)=>{const my=turn,parts=[];for(const s of text.replace(/[*_#]/g,'').match(/[^.!?…\n]+[.!?…]*["”’)]*\s*/g)||[]){if(parts.length&&(parts.at(-1)+s).length<200)parts[parts.length-1]+=s;else parts.push(s)}
+  const v=synth.getVoices().find(v=>v.voiceURI===S.voice);let i=0;
+  const step=()=>{if(my!==turn)return;if(i>=parts.length)return end?.();const u=new SpeechSynthesisUtterance(parts[i++]);if(v){u.voice=v;u.lang=v.lang}else if(S.lang!=='auto')u.lang=S.lang==='nl'?'nl-NL':'en-US';u.rate=+S.rate||1;u.onend=step;u.onerror=ev=>{if(my===turn){end?.();if(ev.error!=='canceled'&&ev.error!=='interrupted')toast('Reading aloud did not work: '+ev.error)}};synth.speak(u)};
+  step()};
+const speak=m=>{if(!synth)return toast('This browser cannot read aloud.');const was=hush();if(was!==m.id){talking=m.id;say(txt(m),()=>{talking=null;if(cur)drawChat()})}if(cur)drawChat()};
+
+/* ---------- memory and scene ---------- */
 const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||=[];
-  open(`<h3>Geheugen</h3><p class="soft">Key memories gaan bij elk antwoord mee.</p><div id="ml"></div>
-  <label for="mt" id="mh">Nieuwe key memory</label><textarea id="mt" rows="3" placeholder="Bijvoorbeeld: we hebben elkaar ontmoet op de boot naar Texel">${esc(preset)}</textarea>
-  <label class="tick"><input type="checkbox" id="mg"> Geldt voor alle chats met ${esc(c.name)}</label>
-  <button type="button" class="main" id="ma">Toevoegen</button>
-  <h2>Automatisch geheugen</h2><p class="soft">${S.auto?`Wordt na ongeveer elke ${S.every} berichten bijgewerkt. Je kunt het zelf aanpassen.`:'Staat uit bij Instellingen.'}</p>
-  <textarea id="mz" rows="8" aria-label="Automatisch geheugen" placeholder="Nog leeg">${esc(autoOf(ch).text)}</textarea>
-  <div class="foot"><button type="button" id="mu">Nu bijwerken</button><button class="main">Klaar</button></div>`,f=>{
+  open(`<h3>Memory</h3><p class="soft">Key memories go along with every answer.</p><div id="ml"></div>
+  <label for="mt" id="mh">New key memory</label><textarea id="mt" rows="3" placeholder="For example: we met on the boat to Texel">${esc(preset)}</textarea>
+  <label class="tick"><input type="checkbox" id="mg"> <span>For all chats with ${esc(c.name)}</span></label>
+  <button type="button" class="main" id="ma">Add</button>
+  <h2>Your feedback</h2><p class="soft">What you liked and did not like about the replies.</p><button type="button" id="mf">See your feedback</button>
+  <h2>Automatic memory</h2><p class="soft">${S.auto?`Updated after about every ${S.every} messages. You can change it yourself.`:'Turned off in Settings.'}</p>
+  <textarea id="mz" rows="8" aria-label="Automatic memory" placeholder="Still empty">${esc(autoOf(ch).text)}</textarea>
+  <div class="foot"><button type="button" id="mu">Update now</button><button class="main">Done</button></div>`,f=>{
     const q=s=>f.querySelector(s);let ed=null;
     const list=()=>{const all=[...c.keys.map((t,i)=>[t,i,1]),...ch.keys.map((t,i)=>[t,i,0])];
-      q('#ml').innerHTML=all.map(([t,i,g])=>`<div class="mem"><div>${esc(t)}${g?`<br><small>Alle chats met ${esc(c.name)}</small>`:''}</div><button type="button" class="bare" data-e="${i}" data-g="${g}">Wijzig</button><button type="button" class="risk bare" data-x="${i}" data-g="${g}">Wis</button></div>`).join('')||'<p>Nog geen key memories.</p>'};
-    const store=g=>g?put('chars',c):saveChat(ch),arr=g=>g?c.keys:ch.keys;list();
+      q('#ml').innerHTML=all.map(([t,i,g])=>`<div class="mem"><div>${esc(t)}${g?`<br><small>All chats with ${esc(c.name)}</small>`:''}</div><button type="button" class="bare" data-e="${i}" data-g="${g}">Edit</button><button type="button" class="risk bare" data-x="${i}" data-g="${g}">Delete</button></div>`).join('')||'<p>No key memories yet.</p>'};
+    const store=g=>g?put('chars',c):saveChat(ch),arr=g=>g?c.keys:ch.keys,clear=()=>{ed=null;q('#ma').textContent='Add';q('#mh').textContent='New key memory'};list();
     q('#ml').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=+b.dataset.g;
-      if(b.dataset.x!==undefined){arr(g).splice(+b.dataset.x,1);ed=null;q('#ma').textContent='Toevoegen';q('#mh').textContent='Nieuwe key memory';store(g);list()}
-      else{ed=[+b.dataset.e,g];q('#mt').value=arr(g)[ed[0]];q('#mg').checked=!!g;q('#ma').textContent='Wijziging opslaan';q('#mh').textContent='Key memory wijzigen';q('#mt').focus()}};
+      if(b.dataset.x!==undefined){arr(g).splice(+b.dataset.x,1);clear();store(g);list()}
+      else{ed=[+b.dataset.e,g];q('#mt').value=arr(g)[ed[0]];q('#mg').checked=!!g;q('#ma').textContent='Save change';q('#mh').textContent='Change key memory';q('#mt').focus()}};
     const add=()=>{const v=q('#mt').value.trim(),g=q('#mg').checked?1:0;if(!v)return;
       if(ed&&ed[1]===g)arr(g)[ed[0]]=v;else{if(ed){arr(ed[1]).splice(ed[0],1);store(ed[1])}arr(g).push(v)}
-      ed=null;store(g);q('#mt').value='';q('#mg').checked=false;q('#ma').textContent='Toevoegen';q('#mh').textContent='Nieuwe key memory';list()};
+      store(g);q('#mt').value='';q('#mg').checked=false;clear();list()};
     q('#ma').onclick=add;
     let base=autoOf(ch).text;
     const keep=()=>{const v=q('#mz').value.trim();if(v!==base&&v!==autoOf(ch).text){ch.autoLog.push({upto:autoOf(ch).upto,text:v});saveChat(ch)}base=v};
     onClose=()=>{if(q('#mt').value.trim()&&q('#mt').value.trim()!==preset.trim())add();keep()};
     f.onsubmit=e=>{e.preventDefault();if(q('#mt').value.trim())add();shut()};
-    q('#mu').onclick=async()=>{if(!ready())return needKey();keep();const b=q('#mu');b.disabled=true;b.textContent='Bezig…';await remember(ch,true);b.disabled=false;b.textContent='Nu bijwerken';q('#mz').value=autoOf(ch).text;base=autoOf(ch).text};
+    q('#mf').onclick=()=>{if(q('#mt').value.trim()&&!preset)add();rulesDlg(ch)};
+    q('#mu').onclick=async()=>{if(!ready())return needKey();keep();const b=q('#mu');b.disabled=true;b.textContent='Working…';await remember(ch,true);b.disabled=false;b.textContent='Update now';q('#mz').value=autoOf(ch).text;base=autoOf(ch).text};
   })};
-const castDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;c.cast||=[];ch.scene||=[];
-  open(`<h3>Bijrollen</h3><p class="soft">Vink aan wie er in de scène is. Met “Laat reageren” is die persoon meteen aan het woord.</p><div id="cl"></div>
-  <h2 id="ch">Nieuwe bijrol</h2><label for="bn">Naam</label><input id="bn" autocomplete="off"><label for="ba">Leeftijd</label><input id="ba" type="number" inputmode="numeric" min="0">
-  <label for="bd">Wie is het?<br><small>Rol, karakter, band met jou en met ${esc(c.name)}, krachten</small></label><textarea id="bd" rows="5"></textarea>
-  <p><button type="button" id="bs">Toevoegen</button></p><div class="foot"><button class="main">Klaar</button></div>`,f=>{
-    const q=s=>f.querySelector(s);let ed=null;
-    const list=()=>{q('#cl').innerHTML=c.cast.map(x=>`<div style="border-bottom:1px solid var(--line);padding:6px 0"><label class="tick" style="margin:0"><input type="checkbox" data-on="${esc(x.id)}" ${ch.scene.includes(x.id)?'checked':''}> <span>${esc(x.name)} <small>${esc(x.age)} jaar</small></span></label><button type="button" data-say="${esc(x.id)}">Laat reageren</button> <button type="button" class="bare" data-ed="${esc(x.id)}">Wijzig</button> <button type="button" class="bare risk" data-rm="${esc(x.id)}">Wis</button></div>`).join('')||'<p>Nog geen bijrollen.</p>'};
-    const clear=()=>{ed=null;q('#bn').value=q('#ba').value=q('#bd').value='';q('#ch').textContent='Nieuwe bijrol';q('#bs').textContent='Toevoegen'};
-    const save=()=>{const n=q('#bn').value.trim(),a=q('#ba').value.trim(),d=q('#bd').value.trim();if(!n&&!d)return true;if(!n||a===''){toast('Vul een naam en leeftijd in.');return false}
-      if(ed)Object.assign(ed,{name:n,age:+a,desc:d});else{const x={id:uid(),name:n,age:+a,desc:d};c.cast.push(x);ch.scene.push(x.id);saveChat(ch)}
-      put('chars',c);clear();list();return true};
-    list();q('#bs').onclick=save;
-    f.onsubmit=e=>{e.preventDefault();if(save())shut()};
-    q('#cl').onchange=e=>{const id=e.target.dataset.on;if(!id)return;ch.scene=ch.scene.filter(i=>i!==id);if(e.target.checked)ch.scene.push(id);saveChat(ch)};
-    q('#cl').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
-      if(d.say){if(job)return toast('Wacht tot het huidige antwoord klaar is.');if(!ready())return needKey();if(!ch.scene.includes(d.say))ch.scene.push(d.say);shut();generate(ch,'new',d.say)}
-      if(d.ed){ed=c.cast.find(x=>x.id===d.ed);q('#bn').value=ed.name;q('#ba').value=ed.age;q('#bd').value=ed.desc;q('#ch').textContent='Bijrol wijzigen';q('#bs').textContent='Wijziging opslaan';q('#bn').focus()}
-      if(d.rm){const b=e.target.closest('button');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Zeker?';return}c.cast=c.cast.filter(x=>x.id!==d.rm);ch.scene=ch.scene.filter(i=>i!==d.rm);put('chars',c);saveChat(ch);clear();list()}};
-  })};
-const personaOpts=v=>`<option value="">Geen persona</option>`+sorted(D.personas).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
-const menuDlg=ch=>open(`<h3>Chatopties</h3><label for="cn">Naam van deze chat</label><input id="cn" value="${esc(ch.title||'')}" placeholder="Bijvoorbeeld: Avond in de haven"><label for="cp">Jouw persona</label><select id="cp">${personaOpts(ch.persona)}</select><div class="foot"><button type="button" class="risk" id="cd">Chat verwijderen</button><button type="button" id="cc">Karakter bewerken</button><button class="main">Opslaan</button></div>`,f=>{
+const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];const w=worldOf(c),again=()=>sceneDlg(ch);
+  const tick=x=>`<div class="item"><label class="tick"><input type="checkbox" data-on="${esc(x.id)}" ${ch.scene.includes(x.id)?'checked':''}>${av(x,x.kind!=='person')}<span>${esc(x.name)}</span></label><div style="padding-left:34px">${x.kind==='person'?`<button type="button" data-say="${esc(x.id)}">Let react</button> `:''}<button type="button" class="bare" data-ed="${esc(x.id)}">Edit</button></div></div>`;
+  const P=itemsOf(c,'person'),L=itemsOf(c,'place'),T=itemsOf(c,'thing');
+  open(`<h3>Scene</h3><p class="soft">Tell the AI where you are and who is there.</p>
+  ${!w&&D.worlds.size?`<label for="sw">Use a world you already have</label><select id="sw"><option value="">Start a new one</option>${sorted(D.worlds).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>`:''}
+  <h2>Where are you?</h2>${L.length?`<div class="item"><label class="tick"><input type="radio" name="pl" value="" ${ch.place&&L.some(x=>x.id===ch.place)?'':'checked'}><span>Nowhere in particular</span></label></div>`+L.map(x=>`<div class="item"><label class="tick"><input type="radio" name="pl" value="${esc(x.id)}" ${x.id===ch.place?'checked':''}>${av(x,1)}<span>${esc(x.name)}</span></label><div style="padding-left:34px"><button type="button" class="bare" data-ed="${esc(x.id)}">Edit</button></div></div>`).join(''):''}
+  <p><button type="button" data-add="place">Add a place</button></p>
+  <h2>Who is there?</h2>${P.map(tick).join('')}<p><button type="button" data-add="person">Add a person</button></p>
+  <h2>What is at hand?</h2>${T.map(tick).join('')}<p><button type="button" data-add="thing">Add a thing</button></p>
+  <div class="foot">${w?'<button type="button" class="left" data-world>Whole world</button>':''}<button class="main">Done</button></div>`,f=>{
+    f.onsubmit=e=>{e.preventDefault();shut();drawChat()};onClose=()=>{if(cur===ch)drawChat()};
+    f.onchange=e=>{const t=e.target;if(t.id==='sw'&&t.value){c.world=t.value;put('chars',c);return again()}
+      if(t.name==='pl'){ch.place=t.value;saveChat(ch)}
+      if(t.dataset.on){ch.scene=ch.scene.filter(i=>i!==t.dataset.on);if(t.checked)ch.scene.push(t.dataset.on);saveChat(ch)}};
+    f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+      if(d.say){if(job)return toast('Wait until the current answer is done.');if(!ready())return needKey();if(!ch.scene.includes(d.say))ch.scene.push(d.say);shut();generate(ch,'new',d.say)}
+      if(d.ed){const x=w.items.find(x=>x.id===d.ed);wizard(x.kind,x,{world:w,done:again,back:again})}
+      if(d.add)wizard(d.add,null,{world:needWorld(c),back:again,done:n=>{if(n.kind==='place')ch.place=n.id;else ch.scene.push(n.id);saveChat(ch);again()}});
+      if(d.world!==undefined){shut();location.hash='world-'+w.id}}})};
+const personaOpts=v=>`<option value="">No persona</option>`+sorted(D.personas).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
+const menuDlg=ch=>open(`<h3>Chat options</h3><label for="cn">Name of this chat</label><input id="cn" value="${esc(ch.title||'')}" placeholder="For example: Evening at the harbor"><label for="cp">Your persona</label><select id="cp">${personaOpts(ch.persona)}</select>
+  <h2>This chat</h2><div class="chips"><button type="button" id="ce">Export as text</button><button type="button" id="cc">Edit character</button><button type="button" id="cl">Change the look</button><button type="button" class="risk" id="cd">Delete chat</button></div><div class="foot"><button class="main">Save</button></div>`,f=>{
   f.onsubmit=e=>{e.preventDefault();ch.title=f.querySelector('#cn').value.trim();ch.persona=f.querySelector('#cp').value;saveChat(ch);shut();drawChat()};
-  f.querySelector('#cc').onclick=()=>{const c=D.chars.get(ch.char);if(c)editor('chars',c)};
-  f.querySelector('#cd').onclick=()=>ask('Chat verwijderen?','Alle berichten en het geheugen van deze chat verdwijnen. Dit kan niet ongedaan worden.','Verwijderen',()=>{if(job?.ch===ch)job.ctl.abort();D.chats.delete(ch.id);del('chats',ch.id);cur=null;location.hash='chats'})});
+  f.querySelector('#ce').onclick=()=>{exportChat(ch);toast('The chat is saved in your downloads.')};
+  f.querySelector('#cl').onclick=()=>{shut();location.hash='look'};
+  f.querySelector('#cc').onclick=()=>{const c=D.chars.get(ch.char);if(c)wizard('chars',c)};
+  f.querySelector('#cd').onclick=()=>ask('Delete chat?','All messages and the memory of this chat disappear. This cannot be undone.','Delete',()=>{killChat(ch);location.hash='chats'})});
 
-/* ---------- karakters en persona's ---------- */
-const unsaved={};
-const editor=(kind,o,done)=>{const isC=kind==='chars',k=kind+(o?.id||'new'),v={name:'',age:'',desc:'',scen:'',hello:'',ex:'',pic:'',...o,...unsaved[k]};
-  const area=(id,l,h,r=4)=>`<label for="f-${id}">${l}<br><small>${h}</small></label><textarea id="f-${id}" name="${id}" rows="${r}">${esc(v[id])}</textarea>`;
-  open(`<h3>${o?esc(o.name)+' bewerken':isC?'Nieuw karakter':'Nieuwe persona'}</h3>
-  <div class="pic"><span id="pv">${av(v)}</span><div><button type="button" id="pb">Foto kiezen</button> <button type="button" class="risk" id="px">Foto weg</button><input type="file" id="pf" accept="image/*" hidden></div></div>
-  <label for="f-name">Naam</label><input id="f-name" name="name" required value="${esc(v.name)}" autocomplete="off">
-  <label for="f-age">Leeftijd</label><input id="f-age" name="age" type="number" inputmode="numeric" min="0" max="99999" required value="${esc(v.age)}">
-  ${area('desc',isC?'Persoonlijkheid en uiterlijk':'Over jou',isC?'Karakter, achtergrond, manier van praten':'Hoe zie je eruit, wie ben je in het verhaal',6)}
-  ${isC?area('scen','Scenario','Waar en hoe begint het verhaal?')+area('hello','Openingsbericht','Het eerste bericht dat het karakter stuurt')+area('ex','Voorbeeldzinnen','Optioneel, helpt om de stem te treffen'):''}
-  <p class="soft">Schrijf {{user}} voor je persona en {{char}} voor het karakter.</p>
-  <div class="foot">${o?'<button type="button" class="risk" id="fd">Verwijderen</button>':''}<button type="button" id="no">Annuleren</button><button class="main">Opslaan</button></div>`,f=>{
-    const q=s=>f.querySelector(s);let pic=v.pic,saved=false;
-    const read=()=>{const r={pic};for(const e of f.elements)if(e.name)r[e.name]=e.value.trim();return r};
-    const pv=()=>q('#pv').innerHTML=av({name:q('#f-name').value,pic});
-    onClose=()=>{if(!saved)unsaved[k]=read()};
-    q('#pb').onclick=()=>q('#pf').click();q('#px').onclick=()=>{pic='';pv()};
-    q('#pf').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{pic=await shrink(x);pv()}catch{toast('Deze afbeelding kan niet worden geopend.')}};
-    q('#no').onclick=()=>{saved=true;delete unsaved[k];shut()};
-    if(o)q('#fd').onclick=()=>{saved=true;ask(`${o.name} verwijderen?`,isC?'Alle chats met dit karakter verdwijnen ook. Dit kan niet ongedaan worden.':'Je chats blijven bestaan, maar zonder deze persona.','Verwijderen',()=>{
-      D[kind].delete(o.id);del(kind,o.id);delete unsaved[k];
-      if(isC)for(const ch of [...D.chats.values()])if(ch.char===o.id){if(job?.ch===ch)job.ctl.abort();D.chats.delete(ch.id);del('chats',ch.id)}
-      if(isC&&cur?.char===o.id){cur=null;location.hash='karakters'}else route()})};
-    f.onsubmit=e=>{e.preventDefault();const r=read();if(!r.name)return toast('Vul een naam in.');r.age=+r.age;saved=true;delete unsaved[k];
-      const n=o?Object.assign(o,r):{id:uid(),keys:[],...r};D[kind].set(n.id,n);put(kind,n);
-      if(!isC&&D.personas.size===1){S.persona=n.id;saveS()}
-      shut();done?done(n):route()}})};
-const startChat=(c,persona)=>{const p=D.personas.get(persona),ch={id:uid(),char:c.id,persona,title:'',keys:[],autoLog:[],msgs:[],scene:[],at:Date.now()};
+/* ---------- export and import ---------- */
+const exportChat=ch=>{const c=D.chars.get(ch.char)||{name:'Character'},p=personaOf(ch);
+  saveFile(`${(c.name+(ch.title?' '+ch.title:'')).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_|_$/g,'')}_chat_export_${stamp()}.txt`,ch.msgs.map(m=>`${m.role==='user'?p?.name||'You':c.name}: ${txt(m)}`).join('\n')+'\n','text/plain')};
+const parseChat=(t,file)=>{const rx=/^([^\s"“*(\[][^:"“*\n]{0,39}?):(?:\s|$)/,n=new Map(),lines=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
+  for(const l of lines){const m=l.match(rx);if(m)n.set(m[1],(n.get(m[1])||0)+1)}
+  const names=[...n].sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);if(names.length<2)return null;
+  const out=[];let twice=0;
+  for(const l of lines){const m=l.match(rx);if(m&&names.includes(m[1]))out.push({who:m[1],text:l.slice(m[0].length)});else if(out.length)out.at(-1).text+='\n'+l}
+  const msgs=[];for(const x of out){x.text=x.text.trim().replace(/^Me:\s*/,'').replace(/\n{3,}/g,'\n\n');if(!x.text)continue;const b=msgs.at(-1);if(b&&b.who===x.who&&b.text===x.text){twice++;continue}msgs.push(x)}
+  const flat=s=>s.toLowerCase().replace(/[^\p{L}\p{N}]/gu,''),known=x=>[...D.chars.values()].some(c=>flat(c.name)===flat(x)),me=x=>[...D.personas.values()].some(c=>flat(c.name)===flat(x));
+  const char=names.find(known)||names.find(x=>me(names.find(y=>y!==x)))||names.find(x=>flat(file).startsWith(flat(x))||flat(file).includes(flat(x)+'chat'))||msgs[0].who;
+  return {msgs,twice,char,user:names.find(x=>x!==char)}};
+const importChat=async file=>{let r;try{r=parseChat(await file.text(),file.name)}catch{}
+  if(!r)return tell('This file does not look like a chat','The app looks for lines that start with a name and a colon, such as “Luca: Hello”.');
+  const same=(m,n)=>[...m.values()].find(x=>x.name.trim().toLowerCase()===n.trim().toLowerCase());
+  const draw=()=>{const c=same(D.chars,r.char),p=same(D.personas,r.user),pick=(id,m,hit,n)=>`<select id="${id}"><option value="">New: ${esc(n)}</option>${sorted(m).map(x=>`<option value="${esc(x.id)}" ${x===hit?'selected':''}>${esc(x.name)}</option>`).join('')}</select><div id="${id}w"><label for="${id}a">How old is ${esc(n)}?</label><input id="${id}a" type="number" inputmode="numeric" min="0"></div>`;
+    open(`<h3>Import chat</h3><p>${plural(r.msgs.length,'message')} between ${esc(r.char)} and ${esc(r.user)}.${r.twice?` ${plural(r.twice,'double message')} left out.`:''}</p><p><button type="button" id="sw">I am ${esc(r.char)} instead</button></p>
+    <label for="ic">Character (played by the AI)</label>${pick('ic',D.chars,c,r.char)}<label for="ip">Persona (you)</label>${pick('ip',D.personas,p,r.user)}
+    <label for="it">Name of this chat</label><input id="it" placeholder="Optional"><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Import</button></div>`,f=>{const q=s=>f.querySelector(s);
+      const vis=()=>{for(const i of ['ic','ip'])q('#'+i+'w').hidden=!!q('#'+i).value};vis();q('#ic').onchange=q('#ip').onchange=vis;q('#no').onclick=shut;
+      q('#sw').onclick=()=>{[r.char,r.user]=[r.user,r.char];draw()};
+      f.onsubmit=async e=>{e.preventDefault();const old={c:D.chars.get(q('#ic').value),p:D.personas.get(q('#ip').value)};
+        if(!old.c&&q('#ica').value===''||!old.p&&q('#ipa').value==='')return toast('Fill in the age first.');
+        const mk=(kind,name,age,more)=>{const n={id:uid(),name,age:+age,pic:'',q:{},desc:'',...more};D[kind].set(n.id,n);put(kind,n);return n};
+        const c=old.c||mk('chars',r.char,q('#ica').value,{keys:[],scen:'',ex:'',world:'',hello:r.msgs[0].who===r.char?r.msgs[0].text:''}),p=old.p||mk('personas',r.user,q('#ipa').value);
+        const ch={id:uid(),char:c.id,persona:p.id,title:q('#it').value.trim(),keys:[],scene:[],place:'',autoLog:[],msgs:r.msgs.map(m=>({id:uid(),role:m.who===r.char?'assistant':'user',alts:[m.text],sel:0}))};
+        D.chats.set(ch.id,ch);await saveChat(ch);shut();route();afterImport(ch,!old.c,!old.p)}})};
+  draw()};
+const profileFrom=async(ch,o,kind)=>{const c=D.chars.get(ch.char),p=personaOf(ch),all=ch.msgs.map(m=>`${m.role==='user'?p?.name||'User':c.name}: ${txt(m)}`).join('\n\n'),t=all.length<26000?all:all.slice(0,13000)+'\n\n[...]\n\n'+all.slice(-13000);
+  const heads=['gender','looks','person','voice','job','past','bonds','powers','likes',...(o.age>=18?['love']:[])].map(k=>HEAD[k]);
+  const out=await call([{role:'system',content:`Read the story and write a profile of ${o.name}. Start with one or two sentences that say who ${o.name} is. Then use only these headings, each at the start of a new line and followed by a colon: ${heads.join(', ')}. Leave out a heading if the story says nothing about it. Use only what the story shows. Keep it to short, concrete sentences, without sexual details. Write in the language of the story.`},{role:'user',content:t}],{max:1500,temp:.4});
+  let s=out.replace(/\*\*/g,'').replace(/^#+\s*/gm,'').trim();for(const h of heads)s=s.replace(new RegExp('^'+h+'[ \\t]*(?::[ \\t]*|$)','gim'),h+': ');
+  const q=split(s);if(!Object.keys(q).length)throw Error('The model gave no usable profile. Try again.');return q};
+const afterImport=(ch,newC,newP,note='')=>{const c=D.chars.get(ch.char),p=personaOf(ch),again=n=>afterImport(ch,newC,newP,n);
+  open(`<h3>The chat is in</h3><p>These steps help the AI pick up the story. Each one costs less than a cent with a cheap model.</p>${note?`<p role="status"><b>${esc(note)}</b></p>`:''}
+  <div class="item"><p><b>Memory</b><br><small>${autoOf(ch).upto?`The AI has read ${autoOf(ch).upto} of ${plural(ch.msgs.length,'message')}.`:'The AI reads the whole story and writes down what matters.'}</small></p>${autoOf(ch).upto<ch.msgs.length?`<button type="button" data-d="mem">${autoOf(ch).upto?'Read the rest':'Build the memory'}</button>`:''}</div>
+  ${newC?`<div class="item"><p><b>${esc(c.name)}</b><br><small>${c.desc?'The profile is filled in.':'The export holds no profile. The AI can write one from the story.'}</small></p><button type="button" data-d="c">Write the profile</button></div>`:''}
+  ${newP?`<div class="item"><p><b>${esc(p.name)}</b><br><small>${p.desc?'The profile is filled in.':'The same for you.'}</small></p><button type="button" data-d="p">Write the profile</button></div>`:''}
+  <div class="foot"><button class="main">Open the chat</button></div>`,f=>{
+    f.onsubmit=e=>{e.preventDefault();shut();location.hash='chat-'+ch.id};
+    f.onclick=async e=>{const b=e.target.closest('[data-d]');if(!b)return;if(!ready())return toast('Connect an AI in Settings first.');const d=b.dataset.d;f.querySelectorAll('[data-d]').forEach(x=>x.disabled=true);b.textContent='Reading…';
+      try{if(d==='mem'){while(autoOf(ch).upto<ch.msgs.length&&f.isConnected){if(!await remember(ch,true,true))break;if(f.isConnected)b.textContent=`Read ${autoOf(ch).upto} of ${ch.msgs.length}…`}if(f.isConnected)again('The memory is ready.')}
+        else{const o=d==='c'?c:p,kind=d==='c'?'chars':'personas',pre=await profileFrom(ch,o,kind);if(f.isConnected)wizard(kind,o,{pre,done:()=>again('The profile is saved.'),back:again})}}
+      catch(x){if(f.isConnected)again(x.message)}}})};
+
+const startChat=(c,persona)=>{const p=D.personas.get(persona),ch={id:uid(),char:c.id,persona,title:'',keys:[],autoLog:[],msgs:[],scene:[],place:'',at:Date.now()};
   if(c.hello)ch.msgs.push({id:uid(),role:'assistant',alts:[fill(c.hello,c,p)],sel:0});
   D.chats.set(ch.id,ch);saveChat(ch);S.persona=persona;saveS();location.hash='chat-'+ch.id};
 const charDlg=c=>{const chats=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>x.char===c.id);
-  open(`<div class="pic">${av(c)}<div><h3>${esc(c.name)}</h3><p class="soft">${esc(c.age)} jaar</p></div></div><p style="white-space:pre-wrap">${esc(fill(c.desc,c,null).slice(0,400))}</p>
-  <label for="sp">Praat als</label><select id="sp">${personaOpts(S.persona)}</select>
-  <div class="foot"><button type="button" id="se">Bewerken</button><button type="button" id="sd">Dupliceren</button><button class="main">Nieuwe chat</button></div>
-  ${chats.length?`<h2>Verder praten</h2>${chats.slice(0,8).map(x=>chatRow(x)).join('')}`:''}`,f=>{
+  open(`<div class="pic">${av(c)}<div><h3>${esc(c.name)}</h3><p class="soft">${esc(c.age)} years old</p></div></div><p style="white-space:pre-wrap">${esc(fill(c.desc,c,null).slice(0,400))}</p>
+  <label for="sp">Chat as</label><select id="sp">${personaOpts(S.persona)}</select>
+  <div class="foot"><button type="button" id="se">Edit</button><button type="button" id="sd">Duplicate</button><button class="main">New chat</button></div>
+  ${chats.length?`<h2>Continue</h2>${chats.slice(0,8).map(x=>chatRow(x)).join('')}`:''}`,f=>{
     f.onsubmit=e=>{e.preventDefault();const p=f.querySelector('#sp').value;shut();startChat(c,p)};
-    f.querySelector('#se').onclick=()=>editor('chars',c);
-    f.querySelector('#sd').onclick=()=>{const n={...c,id:uid(),name:c.name+' (kopie)',keys:[...(c.keys||[])],cast:(c.cast||[]).map(x=>({...x}))};D.chars.set(n.id,n);put('chars',n);shut();route();toast('Kopie gemaakt')};
+    f.querySelector('#se').onclick=()=>wizard('chars',c);
+    f.querySelector('#sd').onclick=()=>{const n={...structuredClone(c),id:uid(),name:c.name+' (copy)'};D.chars.set(n.id,n);put('chars',n);shut();route();toast('Copy made')};
     f.onclick=e=>{const b=e.target.closest('[data-chat]');if(b){shut();location.hash='chat-'+b.dataset.chat}}})};
 
-/* ---------- pagina's ---------- */
-const chatRow=x=>{const c=D.chars.get(x.char)||{name:'?'},m=x.msgs.at(-1);
-  return `<button type="button" class="row" data-chat="${esc(x.id)}">${av(c)}<div><b>${esc(c.name)}${x.title?' – '+esc(x.title):''}</b><small>${esc(m?txt(m).replace(/\*/g,''):'Nog geen berichten')}</small></div><small>${new Date(x.at).toLocaleDateString('nl-NL',{day:'numeric',month:'short'})}</small></button>`};
-const setupNote=()=>ready()?'':`<div class="note"><b>Nog één stap: koppel een AI.</b><br>Zonder API-sleutel kunnen je karakters niet antwoorden.<br><button data-go="instellingen">Instellen</button></div>`;
+/* ---------- pages ---------- */
+let picked=null; // set of chat ids while selecting
+const chatRow=(x,box)=>{const c=D.chars.get(x.char)||{name:'?'},m=x.msgs.at(-1);
+  return `<button type="button" class="row" data-chat="${esc(x.id)}" ${box?`aria-pressed="${picked.has(x.id)}"`:''}>${box?`<input type="checkbox" tabindex="-1" style="pointer-events:none" ${picked.has(x.id)?'checked':''}>`:''}${av(c)}<div><b>${esc(c.name)}${x.title?' – '+esc(x.title):''}</b><small>${esc(m?txt(m).replace(/\*/g,''):'No messages yet')}</small></div><small>${new Date(x.at).toLocaleDateString('en-GB',{day:'numeric',month:'short'})}</small></button>`};
+const setupNote=()=>ready()?'':`<div class="note"><b>One more step: connect an AI.</b><br>Without an API key your characters cannot answer.<br><button data-go="settings">Set up</button></div>`;
+const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('');
 const pages={
   chats(){const l=sorted(D.chats,(a,b)=>b.at-a.at);
-    return `<div class="top"><h1>Chats</h1><button class="main" data-go="karakters">Nieuwe chat</button></div>${setupNote()}${l.length?l.map(chatRow).join(''):'<div class="empty"><p>Je hebt nog geen chats.</p><p class="soft">Kies een karakter om te beginnen.</p></div>'}`},
-  karakters(){const l=sorted(D.chars);
-    return `<div class="top"><h1>Karakters</h1><button class="main" data-new="chars">Nieuw karakter</button></div>${l.length>5?'<input id="find" type="search" placeholder="Zoek een karakter" aria-label="Zoek een karakter" style="margin-bottom:16px">':''}
-    <div class="grid">${l.map(c=>`<button class="card" data-char="${esc(c.id)}" data-n="${esc(c.name.toLowerCase())}">${av(c)}<span class="t"><b>${esc(c.name)}</b><small>${esc(c.age)} jaar</small></span></button>`).join('')}</div>${l.length?'':'<div class="empty">Maak je eerste karakter.</div>'}`},
+    return `<div class="top"><h1>Chats</h1><button class="main" data-go="characters">New chat</button></div>${setupNote()}
+    <div class="bar">${picked?`<button data-p="all">Select all</button><button data-p="del" class="risk" ${picked.size?'':'disabled'}>Delete ${picked.size||''}</button><button data-p="stop">Cancel</button>`:`<button data-p="import">Import a chat</button>${l.length?'<button data-p="pick">Select</button>':''}`}<input type="file" id="ifile" accept=".txt,text/plain" hidden></div>
+    ${l.length?l.map(x=>chatRow(x,!!picked)).join(''):'<div class="empty"><p>You have no chats yet.</p><p class="soft">Pick a character to start, or import a chat from another app.</p></div>'}`},
+  characters(){const l=sorted(D.chars);
+    return `<div class="top"><h1>Characters</h1><button class="main" data-new="chars">New</button></div>${l.length>5?'<input id="find" type="search" placeholder="Search" aria-label="Search characters" style="margin-bottom:16px">':''}
+    <div class="grid">${l.map(c=>`<button class="card" data-char="${esc(c.id)}" data-n="${esc(c.name.toLowerCase())}">${av(c)}<span class="t"><b>${esc(c.name)}</b><small>${esc(c.age)} years old</small></span></button>`).join('')}</div>${l.length?'':'<div class="empty">Make your first character.</div>'}`},
   personas(){const l=sorted(D.personas);
-    return `<div class="top"><h1>Persona's</h1><button class="main" data-new="personas">Nieuwe persona</button></div><p class="soft">Een persona is wie jij bent in het verhaal.</p>${l.map(p=>`<button class="row" data-persona="${esc(p.id)}">${av(p)}<div><b>${esc(p.name)}</b><small>${esc(p.desc)}</small></div></button>`).join('')||'<div class="empty">Maak een persona met een naam en een foto.</div>'}`},
-  instellingen(){const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${k}" ${k==v?'selected':''}>${t}</option>`).join('');
-    return `<div class="top"><h1>Instellingen</h1></div>
-    <h2 style="margin-top:0">AI koppelen</h2><p class="soft">Maak een account en een sleutel op <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai</a>. De sleutel blijft in deze browser en gaat alleen naar de AI-dienst.</p>
-    <label for="s-key">API-sleutel</label><input id="s-key" type="password" autocomplete="off" data-s="key" value="${esc(S.key)}">
-    <label for="s-pick">Model</label><button id="s-pick" style="width:100%;text-align:left">${esc(S.model||'Kies een model')}</button>
-    <p style="margin-top:12px"><button id="s-test">Verbinding testen</button></p>
-    <h2>Inhoud</h2><label class="tick"><input type="checkbox" id="s-adult" ${S.adult?'checked':''}> 18+ modus</label><p class="soft">Staat expliciete scènes tussen volwassenen toe. Werkt alleen als karakter en persona 18 of ouder zijn, en als het gekozen model het toelaat.</p>
-    <label for="s-lang">Taal van de antwoorden</label><select id="s-lang" data-s="lang">${opt({auto:'Zelfde taal als ik',nl:'Nederlands',en:'Engels'},S.lang)}</select>
-    <label for="s-len">Lengte van de antwoorden</label><select id="s-len" data-s="len">${opt({kort:'Kort',normaal:'Normaal',lang:'Lang'},S.len)}</select>
-    <label for="s-temp">Creativiteit</label><select id="s-temp" data-s="temp">${opt({'0.6':'Rustig','0.9':'Normaal','1.1':'Wild'},S.temp)}</select>
-    <label for="s-extra">Extra instructies<br><small>Gelden voor alle chats, bijvoorbeeld een schrijfstijl</small></label><textarea id="s-extra" data-s="extra">${esc(S.extra)}</textarea>
-    <h2>Geheugen</h2><label class="tick"><input type="checkbox" id="s-auto" data-s="auto" ${S.auto?'checked':''}> Automatisch geheugen</label><p class="soft">De AI vat oudere berichten samen. Dat kost af en toe een extra verzoek.</p>
-    <label for="s-every">Bijwerken na</label><select id="s-every" data-s="every">${opt({8:'8 berichten',12:'12 berichten',20:'20 berichten',40:'40 berichten'},S.every)}</select>
-    <label for="s-ctx">Hoeveel van het gesprek gaat mee</label><select id="s-ctx" data-s="ctx">${opt({6000:'Weinig (goedkoopst)',12000:'Normaal',24000:'Veel',60000:'Heel veel (duurst)'},S.ctx)}</select>
-    <h2>Reservekopie</h2><p class="soft">Alles staat alleen in deze browser. Wis je de browsergegevens, dan ben je het kwijt. Maak dus af en toe een kopie. Je API-sleutel zit er niet in.</p>
-    <div class="chips"><button id="s-out">Kopie opslaan</button><button id="s-in">Kopie terugzetten</button><input type="file" id="s-file" accept=".json,application/json" hidden></div>
-    <h2>Andere AI-dienst</h2><label for="s-base">Adres<br><small>Elke dienst met een OpenAI-compatibele API die browsers toelaat</small></label><input id="s-base" data-s="base" type="url" value="${esc(S.base)}">`}};
+    return `<div class="top"><h1>Personas</h1><button class="main" data-new="personas">New</button></div><p class="soft">A persona is who you are in the story.</p>${l.map(p=>`<button class="row" data-persona="${esc(p.id)}">${av(p)}<div><b>${esc(p.name)}</b><small>${esc(brief(fill(p.desc,p,p)))}</small></div></button>`).join('')||'<div class="empty">Make a persona with a name and a photo.</div>'}`},
+  worlds(){const l=sorted(D.worlds);
+    return `<div class="top"><h1>Worlds</h1><button class="main" data-neww>New</button></div><p class="soft">A world holds the people, places, things and facts of a story. Several characters can share one.</p>${l.map(w=>`<button class="row" data-world="${esc(w.id)}">${av(w.items.find(x=>x.kind==='place'&&x.pic)?{name:w.name,pic:w.items.find(x=>x.kind==='place'&&x.pic).pic}:w,1)}<div><b>${esc(w.name)}</b><small>${Object.keys(KIND).map(k=>[w.items.filter(x=>x.kind===k).length,KIND[k][1]]).filter(x=>x[0]).map(([n,t])=>t==='person'&&n>1?n+' people':plural(n,t)).join(', ')||'Still empty'}</small></div></button>`).join('')||'<div class="empty">Make a world, for example Charmed.</div>'}`},
+  look(){const L=S.look;return `<div class="top"><h1>Look</h1><button data-go="settings">Back</button></div>
+    <div id="demo" class="log"><div class="msg">${av({name:'Diego'})}<div class="bub">${fmt('*I lean against the door and smile.* "Do you like it?"')}</div></div><div class="msg me">${av({name:'You'})}<div class="bub">${fmt('"Give me a second." *I take a good look.*')}</div></div></div>
+    <h2>Theme</h2><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button data-theme-id="${k}" class="${L.theme===k?'on':''}" style="background:${t[1]};color:${inkOn(t[1])}"><i>${t.slice(2).map(c=>`<s style="background:${c}"></s>`).join('')}</i>${t[0]}</button>`).join('')}</div>
+    <h2>Your own colors</h2>${[['bg','Background'],['accent','Buttons'],['mine','Your messages'],['theirs','Their messages']].map(([k,t])=>`<label class="col" for="l-${k}">${t}<input type="color" id="l-${k}" data-l="${k}" value="${esc(L[k])}"></label>`).join('')}
+    <h2>Letters</h2><label for="l-font">Font</label><select id="l-font" data-l="font">${opt(FONTNAME,L.font)}</select><label for="l-size">Text size</label><input type="range" id="l-size" data-l="size" min="13" max="24" step="1" value="${esc(L.size)}">
+    <label for="l-shape">Shape of the messages</label><select id="l-shape" data-l="shape">${opt({round:'Round',soft:'A little round',square:'Square'},L.shape)}</select>
+    <h2>Chat background</h2><div class="chips"><button id="bgpick">Choose a photo</button>${wall?'<button id="bgno" class="risk">Remove photo</button>':''}<input type="file" id="bgf" accept="image/*" hidden></div>
+    <label for="l-dim">How strongly the photo is covered</label><input type="range" id="l-dim" data-l="dim" min="0" max="95" step="5" value="${esc(L.dim)}">
+    <label class="tick"><input type="checkbox" id="l-placeBg" data-l="placeBg" ${L.placeBg?'checked':''}> <span>Show the photo of the place you are in</span></label>
+    <p style="margin-top:20px"><button id="l0">Back to standard</button></p>`},
+  settings(){
+    return `<div class="top"><h1>Settings</h1></div>
+    <button class="row" data-go="look" style="border-top:1px solid var(--line)"><div><b>Look</b><small>Colors, font, text size and background</small></div></button>
+    <h2>Connect an AI</h2><p class="soft">Make an account and a key at <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai</a>. The key stays in this browser and only goes to the AI service.</p>
+    <label for="s-key">API key</label><input id="s-key" type="password" autocomplete="off" data-s="key" value="${esc(S.key)}">
+    <label for="s-pick">Model for chatting</label><button id="s-pick" style="width:100%;text-align:left">${esc(S.model||'Pick a model')}</button>
+    <label for="s-eyes">Model that looks at photos<br><small>Only used when you tap “Describe the photo”. The photo goes to that model.</small></label><button id="s-eyes" style="width:100%;text-align:left">${esc(S.vision||'Automatic (a cheap one)')}</button>
+    <p style="margin-top:12px"><button id="s-test">Test the connection</button></p>
+    <h2>Content</h2><label class="tick"><input type="checkbox" id="s-adult" ${S.adult?'checked':''}> <span>18+ mode</span></label><p class="soft">Allows explicit scenes between adults. Only works when everyone in the scene is 18 or older, and when the model allows it.</p>
+    <label for="s-lang">Language of the answers</label><select id="s-lang" data-s="lang">${opt({auto:'Same language as me',nl:'Dutch',en:'English'},S.lang)}</select>
+    <label for="s-len">Length of the answers</label><select id="s-len" data-s="len">${opt({kort:'Short',normaal:'Normal',lang:'Long'},S.len)}</select>
+    <label for="s-temp">Creativity</label><select id="s-temp" data-s="temp">${opt({'0.6':'Calm','0.9':'Normal','1.1':'Wild'},S.temp)}</select>
+    <label for="s-extra">Extra instructions<br><small>For all chats, such as a writing style</small></label><textarea id="s-extra" data-s="extra" rows="6">${esc(S.extra)}</textarea>
+    <h2>Memory</h2><label class="tick"><input type="checkbox" id="s-auto" data-s="auto" ${S.auto?'checked':''}> <span>Automatic memory</span></label><p class="soft">The AI sums up older messages. That costs an extra request now and then.</p>
+    <label for="s-every">Update after</label><select id="s-every" data-s="every">${opt({8:'8 messages',12:'12 messages',20:'20 messages',40:'40 messages'},S.every)}</select>
+    <label for="s-ctx">How much of the chat goes along</label><select id="s-ctx" data-s="ctx">${opt({6000:'A little (cheapest)',12000:'Normal',24000:'A lot',60000:'Very much (most expensive)'},S.ctx)}</select>
+    <h2>Read aloud</h2><p class="soft">Uses the voices of your phone. Tap a message and choose “Read aloud”.</p>
+    <label for="s-voice">Voice</label><select id="s-voice" data-s="voice"></select>
+    <label for="s-rate">Speed</label><select id="s-rate" data-s="rate">${opt({'0.8':'Slow','1':'Normal','1.2':'Fast'},S.rate)}</select>
+    <label class="tick" style="margin-top:8px"><input type="checkbox" id="s-autoRead" data-s="autoRead" ${S.autoRead?'checked':''}> <span>Read new answers by itself</span></label><p><button id="s-hear">Listen to the voice</button></p>
+    <h2>Backup</h2><p class="soft">Everything is only in this browser. If you clear the browser data, it is gone, so save a copy now and then. Your API key is not in it.</p>
+    <div class="chips"><button id="s-out">Save a copy</button><button id="s-in">Put a copy back</button><input type="file" id="s-file" accept=".json,application/json" hidden></div>
+    <h2>Other AI service</h2><label for="s-base">Address<br><small>Any service with an OpenAI-compatible API that allows browsers</small></label><input id="s-base" data-s="base" type="url" value="${esc(S.base)}">`}};
+const worldPage=w=>`<div class="top"><h1>${esc(w.name)}</h1><button data-go="worlds">Back</button></div>
+  <div class="bar"><button data-w="name">Rename</button><button data-w="link">Characters</button><button data-w="del" class="risk">Delete world</button></div>
+  ${Object.entries(KIND).map(([k,[t,one]])=>`<h2>${t}</h2>${k==='lore'?'<p class="soft">The AI gets a fact when it comes up in the chat.</p>':''}${w.items.filter(x=>x.kind===k).map(x=>`<button class="row" data-item="${esc(x.id)}">${k==='lore'?'':av(x,k!=='person')}<div><b>${esc(x.name)}</b><small>${esc(brief(x.desc)||'No description yet')}</small></div></button>`).join('')}<p><button data-additem="${k}">Add a ${one}</button></p>`).join('')}`;
+const wireLook=()=>{const again=()=>{const p=$('#page'),t=p.scrollTop;applyLook();saveS();route();p.scrollTop=t};backdrop($('#demo'));
+  document.querySelectorAll('[data-l]').forEach(e=>e.oninput=()=>{const k=e.dataset.l;S.look[k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;if(e.type==='color')S.look.theme='own';applyLook();backdrop($('#demo'));saveS();if(e.type==='color')document.querySelectorAll('.themes .on').forEach(b=>b.classList.remove('on'))});
+  document.querySelectorAll('[data-theme-id]').forEach(b=>b.onclick=()=>{const t=THEMES[b.dataset.themeId];Object.assign(S.look,{theme:b.dataset.themeId,bg:t[1],accent:t[2],mine:t[3],theirs:t[4]});again()});
+  $('#bgpick').onclick=()=>$('#bgf').click();$('#bgf').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{wall=await shrink(x,1280);put('kv',wall,'wall');again()}catch{toast('This picture cannot be opened.')}};
+  const no=$('#bgno');if(no)no.onclick=()=>{wall='';del('kv','wall');again()};
+  $('#l0').onclick=()=>{S.look={...LOOK0};again()}};
 const wireSettings=()=>{
-  const num=new Set(['temp','every','ctx']);
-  document.querySelectorAll('[data-s]').forEach(e=>e.oninput=()=>{const k=e.dataset.s;S[k]=e.type==='checkbox'?e.checked:num.has(k)?+e.value:e.value.trim();saveS()});
+  document.querySelectorAll('[data-s]').forEach(e=>e.oninput=()=>{const k=e.dataset.s;S[k]=e.type==='checkbox'?e.checked:NUM.has(k)?+e.value:e.value.trim();if(k==='base'||k==='key')models=null;saveS()});
+  const voices=()=>{const s=$('#s-voice');if(!s)return;const l=(synth?.getVoices()||[]).sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));s.innerHTML=`<option value="">Standard voice</option>`+l.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===S.voice?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')};
+  voices();if(synth)synth.onvoiceschanged=voices;
+  $('#s-hear').onclick=()=>{if(!synth)return toast('This browser cannot read aloud.');hush();say(S.lang==='nl'?'Hallo, zo klinkt mijn stem in je verhalen.':'Hello, this is how I sound in your stories.')};
   $('#s-adult').onchange=e=>{const t=e.target;if(!t.checked){S.adult=false;return saveS()}t.checked=false;
-    ask('18+ modus aanzetten?','Hiermee bevestig je dat je 18 jaar of ouder bent.','Ik ben 18 of ouder',()=>{S.adult=true;saveS();t.checked=true})};
-  $('#s-pick').onclick=modelDlg;
-  $('#s-test').onclick=async e=>{if(!ready())return toast('Vul eerst een sleutel in en kies een model.');const b=e.target;b.disabled=true;b.textContent='Bezig…';
-    try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('Het werkt. Je kunt gaan chatten.')}catch(x){open(`<h3>Verbinding mislukt</h3><p>${esc(x.message)}</p><div class="foot"><button class="main">Sluiten</button></div>`,f=>f.onsubmit=v=>{v.preventDefault();shut()})}
-    b.disabled=false;b.textContent='Verbinding testen'};
-  $('#s-out').onclick=()=>{const {key,...s}=S,u=URL.createObjectURL(new Blob([JSON.stringify({app:'nachtpraat',v:1,settings:s,chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]})],{type:'application/json'})),a=document.createElement('a'),d=new Date();
-    a.href=u;a.download=`bla-bla-chatbot-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)};
+    ask('Turn on 18+ mode?','With this you confirm that you are 18 or older.','I am 18 or older',()=>{S.adult=true;saveS();t.checked=true})};
+  $('#s-pick').onclick=()=>modelDlg('model');$('#s-eyes').onclick=()=>modelDlg('vision');
+  $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
+    try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
+    b.disabled=false;b.textContent='Test the connection'};
+  $('#s-out').onclick=()=>{const {key,...s}=S;saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
   $('#s-in').onclick=()=>$('#s-file').click();
-  $('#s-file').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let j;try{j=JSON.parse(await x.text());if(j.app!=='nachtpraat')throw 0}catch{return toast('Dit is geen reservekopie van deze app.')}
-    ask('Kopie terugzetten?','Alles uit de kopie wordt toegevoegd. Wat al bestaat, wordt vervangen door de versie uit de kopie.','Terugzetten',async()=>{
+  $('#s-file').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let j;try{j=JSON.parse(await x.text());if(j.app!=='nachtpraat')throw 0}catch{return toast('This is not a backup of this app.')}
+    ask('Put this copy back?','Everything in the copy is added. What you already have is replaced by the version in the copy.','Put back',async()=>{
+      for(const w of j.worlds||[])if(w?.id){w.items||=[];D.worlds.set(w.id,w);await saveWorld(w)}
       for(const k of ['chars','personas','chats'])for(const o of j[k]||[]){if(!o?.id)continue;if(k==='chats'){o.msgs||=[];o.keys||=[];o.autoLog||=[]}D[k].set(o.id,o);await put(k,o)}
-      if(j.settings){const {key,base,adult,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];saveS()}route();toast('Kopie teruggezet')})}};
-let models=null;
-const modelDlg=async()=>{open(`<h3>Kies een model</h3><input id="mq" type="search" placeholder="Zoek op naam" aria-label="Zoek een model"><div class="chips"><button type="button" data-q="uncensored">uncensored</button><button type="button" data-q="roleplay">roleplay</button><button type="button" data-q=":free">gratis</button></div><p class="soft">Prijs per miljoen tokens, voor invoer en uitvoer.</p><div id="mo"><p>Laden…</p></div>`,()=>{});
+      if(j.settings){const {key,base,adult,look,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];if(look)S.look={...LOOK0,...look};saveS()}
+      if(okPic(j.wall)){wall=j.wall;put('kv',wall,'wall')}
+      await upgrade();applyLook();route();toast('The copy is back')})}};
+const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3><input id="mq" type="search" placeholder="Search by name" aria-label="Search models">${eye?'':'<div class="chips"><button type="button" data-q="cydonia">cydonia</button><button type="button" data-q="uncensored">uncensored</button><button type="button" data-q="roleplay">roleplay</button><button type="button" data-q=":free">free</button></div>'}<p class="soft">Price per million tokens, for reading and writing.</p><div id="mo"><p>Loading…</p></div>`);
   const f=dlg.firstChild,q=f.querySelector('#mq'),box=f.querySelector('#mo');
-  const pick=id=>{S.model=id;saveS();shut();route()};
-  const draw=()=>{const s=q.value.trim().toLowerCase(),l=(models||[]).filter(m=>(m.id+' '+m.name+' '+(m.description||'')).toLowerCase().includes(s)).slice(0,60),pr=v=>v==null||+v<0?'?':'$'+(+v*1e6).toFixed(2);
-    box.innerHTML=l.map(m=>`<button type="button" class="row" data-id="${esc(m.id)}"><div><b>${esc(m.name||m.id)}</b><small>${m.pricing?`${pr(m.pricing.prompt)} / ${pr(m.pricing.completion)}`:esc(m.id)}</small></div></button>`).join('')||'<p>Niets gevonden.</p>';
-    if(s)box.innerHTML+=`<button type="button" class="row" data-id="${esc(q.value.trim())}"><div><b>Gebruik “${esc(q.value.trim())}”</b><small>Als je de exacte modelnaam weet</small></div></button>`};
-  q.oninput=draw;f.onsubmit=e=>e.preventDefault();
-  f.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){q.value=b.dataset.q;draw()}if(b.dataset.id)pick(b.dataset.id)};
-  try{const r=await fetch(S.base.replace(/\/+$/,'')+'/models',S.key?{headers:{Authorization:'Bearer '+S.key}}:{});if(!r.ok)throw 0;models=(await r.json()).data||[];if(f.isConnected)draw()}
-  catch{models=null;if(f.isConnected){draw();box.insertAdjacentHTML('afterbegin','<p>De modellenlijst kon niet worden geladen. Typ de exacte modelnaam in het zoekveld.</p>')}}};
-const route=()=>{const h=decodeURIComponent(location.hash.slice(1))||'chats',ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null;
-  if(ch){const fresh=cur!==ch;cur=ch;$('#page').hidden=$('#nav').hidden=true;$('#chat').hidden=false;if(fresh)sel=null;drawChat();if(fresh)down();return}
-  cur=null;delete $('#chat').dataset.id;$('#chat').hidden=true;$('#page').hidden=$('#nav').hidden=false;
-  const n=pages[h]?h:'chats';$('#page').innerHTML=(idb?'':'<div class="note">Deze browser bewaart hier niets. Open de app via een webadres (https), anders ben je alles kwijt na het sluiten.</div>')+pages[n]();
-  document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+n;a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(n==='instellingen')wireSettings();
+  const pick=id=>{S[what]=id;saveS();shut();route()};
+  const draw=()=>{const s=q.value.trim().toLowerCase(),l=(models||[]).filter(m=>(!eye||sees(m))&&(m.id+' '+m.name+' '+(m.description||'')).toLowerCase().includes(s)).slice(0,60),pr=v=>v==null||+v<0?'?':'$'+(+v*1e6).toFixed(2);
+    box.innerHTML=(eye?'<button type="button" class="row" data-id=""><div><b>Automatic</b><small>The app picks a cheap one</small></div></button>':'')+(l.map(m=>`<button type="button" class="row" data-id="${esc(m.id)}"><div><b>${esc(m.name||m.id)}</b><small>${m.pricing?`${pr(m.pricing.prompt)} / ${pr(m.pricing.completion)}`:esc(m.id)}</small></div></button>`).join('')||'<p>Nothing found.</p>');
+    if(s)box.innerHTML+=`<button type="button" class="row" data-id="${esc(q.value.trim())}"><div><b>Use “${esc(q.value.trim())}”</b><small>If you know the exact name of the model</small></div></button>`};
+  q.oninput=draw;f.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){q.value=b.dataset.q;draw()}if(b.dataset.id!==undefined)pick(b.dataset.id)};
+  try{await loadModels();if(f.isConnected)draw()}
+  catch{if(f.isConnected){draw();box.insertAdjacentHTML('afterbegin','<p>The list of models could not be loaded. Type the exact model name in the search box.</p>')}}};
+const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}h={karakters:'characters',"persona's":'personas',instellingen:'settings'}[h]||h||'chats';const ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null;
+  if(ch){const fresh=cur!==ch;cur=ch;picked=null;$('#page').hidden=$('#nav').hidden=true;$('#chat').hidden=false;if(fresh){sel=null;hush()}drawChat();if(fresh)down();return}
+  if(cur)hush();cur=null;delete $('#chat').dataset.id;$('#chat').hidden=true;$('#page').hidden=$('#nav').hidden=false;
+  const w=h.startsWith('world-')?D.worlds.get(h.slice(6)):null,n=w?'worlds':pages[h]?h:'chats';if(n!=='chats')picked=null;
+  $('#page').innerHTML=(idb?'':'<div class="note">This browser saves nothing here. Open the app through a web address (https), or everything is gone when you close it.</div>')+(w?worldPage(w):pages[n]());
+  document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+(n==='look'?'settings':n);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(n==='settings')wireSettings();if(n==='look')wireLook();
+  const inp=$('#ifile');if(inp)inp.onchange=e=>{const x=e.target.files[0];e.target.value='';if(x)importChat(x)};
   const fi=$('#find');if(fi)fi.oninput=()=>document.querySelectorAll('.card').forEach(c=>c.hidden=!c.dataset.n.includes(fi.value.toLowerCase().trim()))};
+const nameDlg=(title,val,fn)=>open(`<h3>${title}</h3><label for="nm">Name</label><input id="nm" autocomplete="off" value="${esc(val)}"><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('#nm').value.trim();if(!v)return toast('Fill in a name first.');shut();fn(v)}});
 $('#page').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.go)location.hash=d.go;if(d.chat)location.hash='chat-'+d.chat;if(d.char)charDlg(D.chars.get(d.char));if(d.persona)editor('personas',D.personas.get(d.persona));if(d.new)editor(d.new)};
+  if(d.go)location.hash=d.go;
+  if(d.p==='import')$('#ifile').click();
+  if(d.p==='pick'){picked=new Set();route()}if(d.p==='stop'){picked=null;route()}
+  if(d.p==='all'){picked=new Set(D.chats.keys());route()}
+  if(d.p==='del'){const n=picked.size;ask(`Delete ${plural(n,'chat')}?`,'The messages and memories disappear. Your characters stay. This cannot be undone.','Delete',()=>{for(const id of picked){const c=D.chats.get(id);if(c)killChat(c)}picked=null;route()})}
+  if(d.chat){if(picked){picked.has(d.chat)?picked.delete(d.chat):picked.add(d.chat);const t=$('#page').scrollTop;route();$('#page').scrollTop=t}else location.hash='chat-'+d.chat}
+  if(d.char)charDlg(D.chars.get(d.char));if(d.persona)wizard('personas',D.personas.get(d.persona));if(d.new)wizard(d.new);
+  if(d.world)location.hash='world-'+d.world;
+  if(d.neww!==undefined)nameDlg('New world','',v=>{const w={id:uid(),name:v,items:[]};D.worlds.set(w.id,w);saveWorld(w);location.hash='world-'+w.id});
+  const w=D.worlds.get(location.hash.slice(7));if(!w||!location.hash.startsWith('#world-'))return;
+  if(d.item){const x=w.items.find(x=>x.id===d.item);wizard(x.kind,x,{world:w})}
+  if(d.additem)wizard(d.additem,null,{world:w});
+  if(d.w==='name')nameDlg('Rename world',w.name,v=>{w.name=v;saveWorld(w);route()});
+  if(d.w==='del')ask(`Delete ${w.name}?`,'All people, places, things and facts in it disappear. Your characters and chats stay.','Delete',()=>{dropWorld(w);location.hash='worlds'});
+  if(d.w==='link')open(`<h3>Who lives in ${esc(w.name)}?</h3>${sorted(D.chars).map(c=>`<div class="item"><label class="tick"><input type="checkbox" data-c="${esc(c.id)}" ${c.world===w.id?'checked':''}>${av(c)}<span>${esc(c.name)}${c.world&&c.world!==w.id&&worldOf(c)?`<br><small>Now in ${esc(worldOf(c).name)}</small>`:''}</span></label></div>`).join('')||'<p>You have no characters yet.</p>'}<div class="foot"><button class="main">Done</button></div>`,f=>{
+    f.onchange=e=>{const c=D.chars.get(e.target.dataset.c);if(c){c.world=e.target.checked?w.id:'';put('chars',c)}};f.onsubmit=e=>{e.preventDefault();shut()}})};
 addEventListener('hashchange',()=>{if(dlg.open)shut();$('#page').scrollTop=0;route()});
+addEventListener('pagehide',hush);
 
 /* ---------- start ---------- */
+// side characters used to live inside a character; now they live in a world
+const upgrade=async()=>{for(const c of D.chars.values())if(c.cast?.length){let w=worldOf(c);if(!w){w={id:'w-'+c.id,name:c.name+"'s world",items:[]};D.worlds.set(w.id,w)}
+    for(const x of c.cast)if(!w.items.some(y=>y.id===x.id))w.items.push({...x,kind:'person',pic:x.pic||'',words:''});
+    c.world=w.id;await saveWorld(w);delete c.cast;await put('chars',c)}};
 (async()=>{
   try{idb=await openDb();
     for(const k of ['chars','personas','chats'])for(const o of await tx(k,'readonly',s=>s.getAll()))D[k].set(o.id,o);
-    Object.assign(S,await tx('kv','readonly',s=>s.get('settings'))||{});navigator.storage?.persist?.().catch(()=>{});
+    for(const w of await tx('kv','readonly',s=>s.getAll(IDBKeyRange.bound('world:','world:\uffff'))))D.worlds.set(w.id,w);
+    const s=await tx('kv','readonly',s=>s.get('settings'))||{};Object.assign(S,s,{look:{...LOOK0,...s.look}});
+    wall=await tx('kv','readonly',s=>s.get('wall'))||'';wip=await tx('kv','readonly',s=>s.get('wip'))||{};
+    navigator.storage?.persist?.().catch(()=>{});await upgrade();
   }catch(e){idb=null}
+  applyLook();
   if(!idb||!(await tx('kv','readonly',s=>s.get('seeded')))){
-    const c={id:'voorbeeld',name:'Elias Brandt',age:38,pic:'',keys:[],desc:'Voorbeeldkarakter, pas hem gerust aan. Elias is barman op de nachtboot. Rustig, droge humor, merkt alles op en vertelt weinig over zichzelf. Lang, grijs bij de slapen, opgerolde mouwen. Praat in korte zinnen en stelt liever een vraag dan dat hij er een beantwoordt.',scen:'{{user}} is de laatste gast aan de bar van de nachtboot. Buiten steekt de wind op.',hello:'*Elias zet een schoon glas neer en kijkt naar de deur, die net achter {{user}} dichtvalt.* "Je kunt niet slapen, of je wilt niet slapen. Dat zijn twee verschillende drankjes. Welke wordt het?"',ex:''};
+    const q={intro:'Elias is an example character, feel free to change him. He tends the bar on the night boat.',looks:'Tall, gray at the temples, rolled-up sleeves.',person:'Calm, dry humor, notices everything and says little about himself.',voice:'Short sentences. He would rather ask a question than answer one.'};
+    const c={id:'voorbeeld',name:'Elias Brandt',age:38,pic:'',keys:[],q,desc:build(q),scen:'{{user}} is the last guest at the bar of the night boat. Outside, the wind is picking up.',hello:'*I set down a clean glass and look at the door that just closed behind you.* "You can\'t sleep, or you don\'t want to sleep. Those are two different drinks. Which one will it be?"',ex:'',world:''};
     D.chars.set(c.id,c);put('chars',c);put('kv',1,'seeded')}
   route()})();
 }
