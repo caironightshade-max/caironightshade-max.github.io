@@ -169,7 +169,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false};
 const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=21; // goes up with every version: the app compares it with the one online
+const BUILD=22; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -196,6 +196,8 @@ const tint=n=>{let h=0;for(const c of n||'?')h=(h*31+c.charCodeAt(0))%997;return
 const okPic=p=>typeof p==='string'&&/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(p);
 const av=(o,sq)=>okPic(o?.pic)?`<img class="av ${sq?'sq':''}" alt="" src="${o.pic}">`:`<span class="av ${sq?'sq':''}" aria-hidden="true" style="background:${tint(o?.name)}">${esc((o?.name||'?').trim()[0]?.toUpperCase())}</span>`;
 const fmt=s=>String(s).split('\n').map(l=>{const h=esc(l).replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\*([^*]+)\*/g,'<em>$1</em>');return /^\s*\(.*\)\s*$/.test(l)?`<span class="th">${h}</span>`:h}).join('\n');
+// short texts in lists: with the first names in them, if the app knows who they are
+const named=(s,world)=>{const {p,c}=castOf('person',null,world),n=x=>x?first(x.name):'…';return String(s||'').replace(/\{\{user\}\}/gi,()=>n(p)).replace(/\{\{char\}\}/gi,()=>n(c))};
 const brief=s=>String(s||'').replace(/^[A-Z][A-Z' ]{2,40}(?:\{\{user\}\})?:\s*/gm,'').replace(/\{\{(?:user|char)\}\}/g,'…').slice(0,200);
 const sorted=(m,f)=>[...m.values()].sort(f||((a,b)=>a.name.localeCompare(b.name)));
 const txt=m=>m.alts[m.sel]??'';
@@ -948,9 +950,14 @@ const genderOf=o=>{const t=String(o.q?.gender||split(o.desc||'').gender||'');ret
 const speciesOf=o=>String(o.q?.species||split(o.desc||'').species||'').trim();
 const quoteOf=(o,p)=>{const own=String(o.quote||'').trim();if(own)return fill(own,o,p).replace(/^["“'\s]+|["”'\s]+$/g,'');for(const t of [o.ex,o.hello])for(const x of t?spokenIn(fill(t,o,p)):[]){const y=x.text.replace(/…$/,'');if(y.length>11&&y.length<95)return y}return ''};
 // who belongs to this person: what you filled in, otherwise everyone from the same world
+// who {{user}} and {{char}} are in the texts of a person: the pair from the latest story
+const first=s=>String(s||'').trim().split(/\s+/)[0];
+const castOf=(kind,o,world)=>{const ch=sorted(D.chats,(a,b)=>b.at-a.at).find(x=>kind==='chars'?x.char===o.id:kind==='personas'?x.persona===o.id:D.chars.get(x.char)?.world===world.id);
+  return {ch,p:kind==='personas'?o:(ch&&personaOf(ch))||D.personas.get(S.persona)||(D.personas.size===1?[...D.personas.values()][0]:null),c:kind==='chars'?o:(ch&&D.chars.get(ch.char))||[...D.chars.values()].find(x=>world?x.world===world.id:1)||o}};
+const nearMe=o=>[...new Set([...D.chats.values()].filter(x=>x.persona===o.id).map(x=>D.chars.get(x.char)).filter(Boolean))].flatMap(c=>[c,...itemsOf(c,'person')]);
 const tiesOf=w=>{const {o,kind,world}=w,me=D.personas.get(S.persona)||(D.personas.size===1?[...D.personas.values()][0]:null);
   if(o.ties)return o.ties.map(t=>({...t,who:whoIs(t.id)?.o})).filter(t=>t.who);
-  const l=kind==='chars'?[me,...itemsOf(o,'person')]:kind==='person'?[...[...D.chars.values()].filter(c=>c.world===world.id),...world.items.filter(x=>x.kind==='person')]:[...new Set([...D.chats.values()].filter(x=>x.persona===o.id).map(x=>D.chars.get(x.char)))];
+  const l=kind==='chars'?[me,...itemsOf(o,'person')]:kind==='person'?[...[...D.chars.values()].filter(c=>c.world===world.id),...world.items.filter(x=>x.kind==='person')]:nearMe(o);
   return [...new Set(l)].filter(x=>x&&x!==o).slice(0,8).map(x=>({id:x.id,label:kind!=='personas'&&x===me?'you':'',who:x}))};
 const picBlobs=new Map(),picBlob=async k=>{if(!picBlobs.has(k)){const b=await tx('kv','readonly',s=>s.get(k)).catch(()=>null);if(!b)return '';picBlobs.set(k,URL.createObjectURL(b))}return picBlobs.get(k)};
 const dropPhoto=k=>{if(!everybody().some(o=>o.photos?.includes(k)))del('kv',k)};
@@ -966,13 +973,27 @@ const whoPage=w=>{const {o,kind,world}=w,p=D.personas.get(S.persona)||null,him=g
     <details><summary>The whole profile</summary>${parts.intro?`<p style="white-space:pre-wrap">${esc(f(parts.intro))}</p>`:''}${more.map(k=>`<p style="white-space:pre-wrap"><b>${esc(Q(k,kind,o.name)?.[0]||k)}</b><br>${esc(f(parts[k]))}</p>`).join('')||(parts.intro?'':'<p class="soft">Nothing filled in yet.</p>')}</details>
     ${chats.length?`<div class="hd"><h2>Stories</h2></div>${chats.slice(0,20).map(x=>chatRow(x)).join('')}`:''}
     ${kind==='person'?'':`<div class="bar" style="margin-top:22px">${kind==='chars'?'<button data-copy>Duplicate</button>':''}<button class="risk" data-kill>Delete</button></div>`}</div></div>`};
-const tiesDlg=w=>{const {o,kind,world}=w,now=new Map(tiesOf(w).map(t=>[t.id,t.label||''])),near=kind==='chars'?worldOf(o):world,all=[...D.personas.values(),...[...D.chars.values()].filter(x=>near?x.world===near.id:true),...(near?near.items.filter(x=>x.kind==='person'):[]),...tiesOf(w).map(t=>t.who)].filter((x,i,l)=>x!==o&&l.indexOf(x)===i);
-  open(`<h3>Who is close to ${esc(o.name)}?</h3><p class="soft">Tick the people and write in a few words who they are, such as: twin sister, partner, best friend.</p><div id="tl"></div><div class="chips"><button type="button" id="ta">Fill in with AI</button></div><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{const q=x=>f.querySelector(x);
+// asks the AI who everybody is to this person. In the texts Leo is "the brother-in-law of Pandora", so on Diego's page the name has to stay with it
+const tiesAI=async(w,ask,now)=>{const {o,kind,world}=w,same=(s,x)=>!!x&&first(s).toLowerCase()===first(x.name).toLowerCase();
+  const {ch,p,c}=castOf(kind,o,world);
+  const text=x=>fill(x.desc,D.chars.has(x.id)?x:c,p),known=ch?[...(c.keys||[]),...(ch.keys||[])].map(k=>'- '+fill(k,c,p)).join('\n').slice(0,2500)+'\n'+fill(autoOf(ch).text,c,p).slice(-2500):'';
+  const t=await call([{role:'system',content:`You work out who people are to ${o.name}. Read the texts and write one line for every person in the list, with three parts:\nname | relation | of whom\nThe relation is 1 to 4 words, such as: twin sister, partner, best friend, old boss. "Of whom" is the name of the person they are that to. Use ${o.name} when the texts say what they are to ${o.name}. If the texts only say what they are to someone else, write that other name. Never guess.\nExample: "Anna | sister | Tom" means that Anna is the sister of Tom.\nIf the texts say nothing, write: name | - | -\nWrite only these lines.`},{role:'user',content:[o,...ask].map(x=>`# ${x.name}\n${text(x).slice(0,1500)}`).join('\n\n')+(known.trim()?'\n\n# What happened in the story\n'+known.trim():'')+`\n\nWho are these people to ${o.name}? `+ask.map(x=>x.name).join(', ')}],{max:600,temp:.2});
+  const all=[o,p,c,...ask,...everybody()].filter(Boolean);
+  let n=0;for(const l of t.replace(/[*`]/g,'').split('\n')){const s=l.replace(/^\s*(?:[-•]|\d+[.)])\s*/,''),m=s.split(/\s*\|\s*/).filter((y,i)=>i||y),a=m.length>1?m:s.split(/\s*:\s*/),x=ask.find(y=>y.name.toLowerCase()===String(a[0]).trim().toLowerCase())||ask.find(y=>same(a[0],y));if(!x||!a[1])continue;
+    let rel=a[1].trim().replace(/[.\s]+$/,''),of=String(a[2]||'').trim().replace(/[.\s]+$/,''),own=rel.match(/^(.{2,40}?)['’]s\s+(.+)$/)||null;if(own){of=own[1];rel=own[2]}else if(own=rel.match(/^(.+?)\s+(?:of|to)\s+(\p{Lu}.{1,40})$/u)){rel=own[1];of=own[2]}
+    rel=rel.replace(/^(?:the|an?|his|her|their)\s+/i,'').toLowerCase();if(!/\p{L}/u.test(rel)||/^(unknown|none|nothing|not mentioned|no relation)/.test(rel)){continue}
+    // what the text itself says goes first: "Pandora Halliwell's brother-in-law"
+    const said=[...(text(x)+'\n'+text(o)).matchAll(new RegExp(`(\\p{Lu}[\\p{L}-]+)(?: \\p{Lu}[\\p{L}-]+)?['’]s (?:[\\p{L}-]+ ){0,2}${rxe(rel)}(?![\\p{L}-])`,'gu'))].map(y=>y[1]).filter(n=>all.some(y=>same(n,y))&&!same(n,x));
+    if(said.length&&!said.some(n=>same(n,o)))of=said[0];
+    const who=/^(you|user)$/i.test(first(of))?p:all.find(y=>same(of,y));
+    now.set(x.id,(who&&who!==o&&who!==x&&!same(of,o)?first(who.name)+(/s$/i.test(first(who.name))?"' ":"'s "):'')+rel);n++}
+  for(const x of ask)now.set(x.id,String(now.get(x.id)||'').slice(0,40));return n};
+const tiesDlg=w=>{const {o,kind,world}=w,now=new Map(tiesOf(w).map(t=>[t.id,t.label||''])),near=kind==='chars'?worldOf(o):world,all=[...D.personas.values(),...[...D.chars.values()].filter(x=>near?x.world===near.id:true),...(near?near.items.filter(x=>x.kind==='person'):kind==='personas'?[...D.worlds.values()].flatMap(y=>y.items.filter(x=>x.kind==='person')):[]),...tiesOf(w).map(t=>t.who)].filter((x,i,l)=>x!==o&&l.indexOf(x)===i);
+  open(`<h3>Who is close to ${esc(o.name)}?</h3><p class="soft">Tick the people and write in a few words who they are, such as: twin sister, partner, best friend. You can always type over what the AI writes.</p><div id="tl"></div><div class="chips"><button type="button" id="ta">Fill in with AI</button></div><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{const q=x=>f.querySelector(x);
     const draw=()=>{q('#tl').innerHTML=all.map(x=>`<div class="item"><label class="tick"><input type="checkbox" data-t="${esc(x.id)}" ${now.has(x.id)?'checked':''}>${av(x)}<span>${esc(x.name)}</span></label><div style="padding-left:34px" ${now.has(x.id)?'':'hidden'}><input data-l="${esc(x.id)}" aria-label="Who is ${esc(x.name)}?" maxlength="40" placeholder="Who is this?" value="${esc(now.get(x.id)||'')}"></div></div>`).join('')||'<p>There is nobody else yet. Add people to the world first.</p>'};draw();
     f.onchange=e=>{const t=e.target.dataset.t;if(t){e.target.checked?now.set(t,''):now.delete(t);draw()}};f.oninput=e=>{const l=e.target.dataset.l;if(l)now.set(l,e.target.value)};
     q('#ta').onclick=async e=>{if(!ready())return toast('Connect an AI in Settings first.');const b=e.target,ask=all.filter(x=>now.has(x.id));if(!ask.length)return toast('Tick the people first.');b.disabled=true;b.textContent='Thinking…';
-      try{const t=await call([{role:'system',content:`Say in 1 to 4 words who each person is to ${o.name}, such as "twin sister", "partner" or "brother-in-law". Use only what the texts say; if they say nothing, write "-". One line per person, exactly like this: Name: relation. Nothing else.`},{role:'user',content:[o,...ask].map(x=>`# ${x.name}\n${fill(x.desc,o,null).slice(0,1500)}`).join('\n\n')+'\n\nPEOPLE: '+ask.map(x=>x.name).join(', ')}],{max:300,temp:.2});
-        for(const l of t.replace(/\*/g,'').split('\n')){const m=l.match(/^\s*[-•]?\s*([^:]{2,60}):\s*(.{2,60}?)[.\s]*$/),x=m&&ask.find(y=>y.name.toLowerCase()===m[1].trim().toLowerCase()||y.name.split(' ')[0].toLowerCase()===m[1].trim().split(' ')[0].toLowerCase());if(x)now.set(x.id,m[2].toLowerCase().slice(0,40))}if(f.isConnected)draw()}
+      try{const n=await tiesAI(w,ask,now);if(f.isConnected)draw();if(!n)toast('The texts say nothing about this. Write it yourself.')}
       catch(x){toast(x.message)}if(f.isConnected){b.disabled=false;b.textContent='Fill in with AI'}};
     q('#no').onclick=shut;f.onsubmit=e=>{e.preventDefault();o.ties=all.filter(x=>now.has(x.id)).map(x=>({id:x.id,label:now.get(x.id).trim()}));keepWho(w);shut();route()}})};
 const photoDlg=async(w,i)=>{const {o}=w,l=o.photos||[],k=l[i],u=k&&await picBlob(k);if(!u)return toast('This photo could not be opened.');
@@ -1166,7 +1187,7 @@ const pages={
     <h2>About the app</h2><p class="soft">Version ${BUILD}</p><p><button id="s-new">Look for a new version</button></p>`}};
 const worldPage=w=>`<div class="top"><h1>${esc(w.name)}</h1><button data-go="worlds">Back</button></div>
   <div class="bar"><button data-w="name">Rename</button><button data-w="link">Characters</button><button data-w="del" class="risk">Delete world</button></div>
-  ${Object.entries(KIND).map(([k,[t,one]])=>`<h2>${t}</h2>${k==='lore'?'<p class="soft">The AI gets a fact when it comes up in the chat.</p>':''}${w.items.filter(x=>x.kind===k).map(x=>`<button class="row" data-item="${esc(x.id)}">${k==='lore'?'':av(x,k!=='person')}<div><b>${esc(x.name)}</b><small>${esc(brief(x.desc)||'No description yet')}</small></div></button>`).join('')}<p><button data-additem="${k}">Add a ${one}</button></p>`).join('')}`;
+  ${Object.entries(KIND).map(([k,[t,one]])=>`<h2>${t}</h2>${k==='lore'?'<p class="soft">The AI gets a fact when it comes up in the chat.</p>':''}${w.items.filter(x=>x.kind===k).map(x=>`<button class="row" data-item="${esc(x.id)}">${k==='lore'?'':av(x,k!=='person')}<div><b>${esc(x.name)}</b><small>${esc(brief(named(x.desc,w))||'No description yet')}</small></div></button>`).join('')}<p><button data-additem="${k}">Add a ${one}</button></p>`).join('')}`;
 const wireLook=()=>{const again=()=>{const p=$('#page'),t=p.scrollTop;applyLook();saveS();route();p.scrollTop=t};backdrop($('#demo'));
   document.querySelectorAll('[data-l]').forEach(e=>e.oninput=()=>{const k=e.dataset.l;S.look[k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;if(e.type==='color')S.look.theme='own';applyLook();backdrop($('#demo'));saveS();if(e.type==='color')document.querySelectorAll('.themes .on').forEach(b=>b.classList.remove('on'))});
   document.querySelectorAll('[data-theme-id]').forEach(b=>b.onclick=()=>{const t=THEMES[b.dataset.themeId];Object.assign(S.look,{theme:b.dataset.themeId,bg:t[1],accent:t[2],mine:t[3],theirs:t[4]});again()});
