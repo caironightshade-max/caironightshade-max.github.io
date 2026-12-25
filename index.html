@@ -127,7 +127,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:true};
-const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',voice:'',rate:1,autoRead:false,lessons:[],look:{...LOOK0}};
+const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,lessons:[],look:{...LOOK0}};
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -402,7 +402,7 @@ const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='per
   looks:['Looks',k==='place'?`What does ${N} look like?`:k==='thing'?`What does ${N} look like?`:`What does ${N} look like?`,k==='place'?'Rooms, colors, light, furniture.':k==='thing'?'Shape, color, material, details.':'Height, build, hair, eyes, clothes, tattoos.',k==='place'||k==='thing'?null:['tall','short','muscular','slim','broad shoulders','long hair','short hair','blue eyes','brown eyes','beard','tattoos','glasses']],
   person:['Personality',`How does ${N} act and feel?`,'Good and bad sides make someone real.',['calm','charming','playful','stubborn','protective','shy','confident','sarcastic','jealous','loyal','mysterious','hot-tempered','gentle','dominant']],
   voice:['Way of talking',`How does ${N} talk?`,'Accent, favorite words, short or long sentences.',['short sentences','dry humor','formal','lots of slang','flirty','soft-spoken','light accent']],
-  sound:['Voice',`Which voice does ${N} have?`,'For reading aloud. “Automatic” picks a man or a woman based on the profile.'],
+  sound:['Voice',`Which voice does ${N} have?`,'“Automatic” picks a normal voice for a man or a woman. Acting voices follow the story: they whisper, laugh or sound angry when that fits. They cost more, roughly a quarter to half a cent per answer.'],
   job:['Job',`What does ${N} do for a living?`,'Or how are the days filled?'],
   past:['Past',`What happened in the past of ${N}?`,'Family, youth, the event that changed everything.'],
   bonds:['Other people',`Who matters to ${N}?`,'Family, friends, exes, enemies, and how they get along.'],
@@ -468,7 +468,7 @@ const wizard=(kind,o,{world,done,pre,back}={})=>{
       if(w==='end'){read();go('review')}
       if(w==='pic')box.querySelector('#pf').click();
       if(w==='nopic'){read();v.pic='';draw()}
-      if(w==='hear'){read();if(!natural())return toast(S.tts==='natural'?'Connect OpenRouter in Settings first.':'Turn on natural voices in Settings first.');hush();sing([{text:v.ex&&!/\{\{/.test(v.ex)?chunks(v.ex,160)[0]||'Hello there.':`Hello, my name is ${v.name||'a secret'}. It is good to finally meet you.`,v:soundOf({...v,id:o?.id,desc:build(v.q)})}])}
+      if(w==='hear'){read();if(!natural())return toast(S.tts==='natural'?'Connect OpenRouter in Settings first.':'Turn on natural voices in Settings first.');hush();const me={...v,id:o?.id,desc:build(v.q)},line=v.ex&&!/\{\{/.test(v.ex)&&spokenIn(v.ex)[0]||{text:`Hello, my name is ${v.name||'a secret'}. It is good to finally meet you.`,scene:''},x=soundOf(me);sing([{text:chunks(line.text,160)[0],v:x,how:x.startsWith('g:')?direct(me,line.scene):'',alt:autoSound(me)}])}
       if(w==='undo'){set(steps()[at],undo);undo=null;draw()}
       if(w==='see')run('see',async(s,old)=>{const t=await describe(v.pic,sq?kind:'person',v.name);return old?old+'\n'+t:t});
       if(w==='ai')run('ai',async(s,old)=>{const [,qu]=Q(s,kind,v.name),young=v.age!==''&&!grown(v);
@@ -525,7 +525,7 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   catch(e){if(e.name!=='AbortError')errs.set(ch.id,e.message)}
   if(!m.alts[slot].trim()){m.alts.splice(slot,1);m.sel=Math.max(0,m.alts.length-1);if(!m.alts.length)ch.msgs.splice(ch.msgs.indexOf(m),1)}
   job=null;if(!D.chats.has(ch.id))return;
-  await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m)}
+  await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m,true)}
   if(!errs.has(ch.id))remember(ch)};
 const needKey=()=>open(`<h3>Connect an AI first</h3><p>The app needs an API key and a model before anyone can answer. You only do this once.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">To settings</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='settings'}});
 const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready())return needKey();
@@ -579,11 +579,14 @@ const logClick=async e=>{
   saveChat(ch);drawChat()};
 
 /* ---------- read aloud ---------- */
-const SPEECH='hexgrad/kokoro-82m';
-const VOICES=[['Men, American',{am_michael:'Michael',am_fenrir:'Fenrir',am_puck:'Puck',am_adam:'Adam',am_eric:'Eric',am_liam:'Liam',am_onyx:'Onyx',am_echo:'Echo'}],['Men, British',{bm_george:'George',bm_fable:'Fable',bm_lewis:'Lewis',bm_daniel:'Daniel'}],
-  ['Women, American',{af_heart:'Heart',af_bella:'Bella',af_nicole:'Nicole',af_aoede:'Aoede',af_kore:'Kore',af_sarah:'Sarah',af_nova:'Nova',af_sky:'Sky'}],['Women, British',{bf_emma:'Emma',bf_isabella:'Isabella',bf_alice:'Alice',bf_lily:'Lily'}],
-  ['Made for another language, a heavy accent in English',{em_alex:'Alex (Spanish, man)',ef_dora:'Dora (Spanish, woman)',im_nicola:'Nicola (Italian, man)',if_sara:'Sara (Italian, woman)'}]];
-const soundName=id=>{for(const [g,l] of VOICES)if(l[id])return l[id]+(/another/.test(g)?'':', '+(g.includes('British')?'British':'American'));return 'Automatic'};
+const SPEECH='hexgrad/kokoro-82m',ACTING='google/gemini-3.8-flash-lite-tts';
+const cast=l=>Object.fromEntries(l.split(' ').map(x=>{const [n,h]=x.split(':');return ['g:'+n,n+' ('+h+')']}));
+const VOICES=[['Men, acting',cast('Algenib:gravelly Algieba:smooth Enceladus:breathy Orus:firm Alnilam:strong Charon:deep Fenrir:excitable Puck:upbeat Achird:friendly Umbriel:relaxed Zubenelgenubi:casual Sadachbia:lively Iapetus:clear Schedar:even Rasalgethi:informative Sadaltager:wise')],
+  ['Women, acting',cast('Sulafat:warm Despina:smooth Achernar:soft Vindemiatrix:gentle Kore:firm Gacrux:mature Pulcherrima:direct Aoede:breezy Callirrhoe:relaxed Zephyr:bright Autonoe:sunny Laomedeia:upbeat Erinome:clear Leda:youthful')],
+  ['Men, American',{am_michael:'Michael',am_fenrir:'Fenrir',am_puck:'Puck',am_adam:'Adam',am_eric:'Eric',am_liam:'Liam',am_onyx:'Onyx',am_echo:'Echo',am_santa:'Santa'}],['Men, British',{bm_george:'George',bm_fable:'Fable',bm_lewis:'Lewis',bm_daniel:'Daniel'}],
+  ['Women, American',{af_heart:'Heart',af_bella:'Bella',af_nicole:'Nicole',af_aoede:'Aoede',af_kore:'Kore',af_sarah:'Sarah',af_nova:'Nova',af_sky:'Sky',af_alloy:'Alloy',af_jessica:'Jessica',af_river:'River'}],['Women, British',{bf_emma:'Emma',bf_isabella:'Isabella',bf_alice:'Alice',bf_lily:'Lily'}],
+  ['Made for another language, a heavy accent in English',{em_alex:'Alex (Spanish, man)',em_santa:'Santa (Spanish, man)',ef_dora:'Dora (Spanish, woman)',im_nicola:'Nicola (Italian, man)',if_sara:'Sara (Italian, woman)',pm_alex:'Alex (Brazilian, man)',pm_santa:'Santa (Brazilian, man)',pf_dora:'Dora (Brazilian, woman)',ff_siwis:'Siwis (French, woman)',hm_omega:'Omega (Hindi, man)',hm_psi:'Psi (Hindi, man)',hf_alpha:'Alpha (Hindi, woman)',hf_beta:'Beta (Hindi, woman)'}]];
+const soundName=id=>{for(const [g,l] of VOICES)if(l[id])return l[id]+(/acting/.test(g)?', acting':/another/.test(g)?'':', '+(g.includes('British')?'British':'American'));return 'Automatic'};
 // no voice picked: go by the gender in the profile, or by he/she in the text
 const autoSound=o=>{const g=String(o?.q?.gender||''),t=' '+String(o?.desc||'').toLowerCase()+' ',n=x=>(t.match(x)||[]).length,her=/wom[ae]n|female|she|vrouw/i.test(g)||(!/\bman\b|male|\bhe\b/i.test(g)&&n(/\b(she|her|hers|zij|haar)\b/g)>n(/\b(he|him|his|hij|hem|zijn)\b/g));
   const l=her?['af_heart','af_bella','bf_emma','af_kore']:['am_michael','am_fenrir','bm_george','am_puck','bm_fable'];let h=0;for(const c of String(o?.id||o?.name||''))h=(h*31+c.charCodeAt(0))%9973;return l[h%l.length]};
@@ -592,23 +595,46 @@ const natural=()=>S.tts==='natural'&&S.key&&/openrouter\.ai/.test(S.base);
 let talking=null,turn=0,stopLoad=null;const synth=window.speechSynthesis,player=new Audio(),clips=new Map();
 const hush=()=>{turn++;const was=talking;talking=null;stopLoad?.abort();stopLoad=null;player.pause();try{synth?.cancel()}catch{}return was};
 const chunks=(text,max,first=max)=>{const out=[];for(const s of text.replace(/[*_#]/g,'').match(/[^.!?…\n]+[.!?…]*["”’)]*\s*/g)||[]){if(!/[\p{L}\p{N}]/u.test(s))continue;if(out.length&&(out.at(-1)+s).length<(out.length===1?first:max))out[out.length-1]+=s;else out.push(s)}return out.map(x=>x.replace(/\s+/g,' ').trim())};
-const clip=(t,v)=>{const k=v+S.rate+t;if(!clips.has(k)){const ctl=stopLoad||=new AbortController();
-    const q=(async()=>{let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/audio/speech',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:SPEECH,input:t,voice:v,response_format:'mp3',speed:+S.rate||1})})}catch(e){if(e.name==='AbortError')throw e;throw Error('The voice could not be loaded. Check your internet.')}
-      if(!r.ok)throw Error(explain(r.status,await r.json().catch(()=>null)));return URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'audio/mpeg'}))})();
-    q.catch(()=>clips.delete(k));clips.set(k,q);if(clips.size>60){const [a,b]=clips.entries().next().value;clips.delete(a);b.then(URL.revokeObjectURL,()=>{})}}
+// only the words between quotes, each with what happens around it: that tells an acting voice how to say it
+const spokenIn=(t,own)=>{const rx=/["“”„«]/.test(t)?/["“”„«]([^"“”»\n]+)(?:["“”»]|$)/gm:/(?<![\p{L}\p{N}])['‘](?=\S)((?:[^'’\n]|['’](?=[\p{L}\p{N}]))+)['’](?![\p{L}\p{N}])/gmu,plain=x=>x.replace(/[*_#"“”]/g,'').replace(/\s+/g,' ').trim();
+  const l=[...t.matchAll(rx)].filter(m=>/[\p{L}\p{N}]/u.test(m[1]));
+  if(l.length)return l.map((m,i)=>({text:m[1].replace(/\*/g,'').trim().replace(/([\p{L}\p{N}])$/u,'$1…'),scene:[plain(t.slice(i?l[i-1].index+l[i-1][0].length:0,m.index)).slice(-180),(t.slice(m.index+m[0].length).match(/^ ?[\p{L}][^.!?*\n"“]*/u)||[''])[0].trim().slice(0,100)].filter(Boolean).join(' … ')})); // after it only counts: "Hi," I whisper
+  if(!own&&!/\*[^*\n]+\*/.test(t))return [];
+  const rest=t.replace(/\*\*/g,'').replace(/\*[^*\n]*\*/g,' ').trim();return /[\p{L}\p{N}]/u.test(rest)?[{text:rest,scene:plain(t.replace(rest,' ')).slice(-180)}]:[]};
+const manner=o=>String(o?.q?.voice||split(o?.desc||'').voice||'').replace(/\s+/g,' ').slice(0,200);
+const direct=(o,scene)=>[manner(o)&&'Way of talking: '+manner(o),scene&&'Act the line out the way it sounds at this moment in the story: '+scene].filter(Boolean).join('\n')||'Natural and lively, like a real conversation.';
+// one message in pieces: who says what, with which voice
+const aloud=(m,c,p)=>{const out=[];for(const s of segs(m,c,p)){const v=soundOf(s.who),acts=v.startsWith('g:');
+    for(const x of S.aloud==='all'||s.sms||m.kind==='scene'?[{text:s.text,scene:''}]:spokenIn(s.text,m.role==='user')){const z=out.at(-1);
+      if(!acts&&z?.who===s.who)z.text+=' '+x.text;else out.push({who:s.who,text:x.text,v,alt:autoSound(s.who),how:acts?direct(s.who,x.scene):''})}}
+  return out.filter(x=>/[\p{L}\p{N}]/u.test(x.text))};
+// raw sound to a file that the browser can play
+const wav=(b,rate)=>{const h=new DataView(new ArrayBuffer(44)),w=(o,t)=>[...t].forEach((c,i)=>h.setUint8(o+i,c.charCodeAt(0)));w(0,'RIFF');h.setUint32(4,36+b.byteLength,true);w(8,'WAVEfmt ');h.setUint32(16,16,true);h.setUint16(20,1,true);h.setUint16(22,1,true);h.setUint32(24,rate,true);h.setUint32(28,rate*2,true);h.setUint16(32,2,true);h.setUint16(34,16,true);w(36,'data');h.setUint32(40,b.byteLength,true);return new Blob([h,b],{type:'audio/wav'})};
+let toldAlt=false;
+const clip=(t,v,how='',alt='')=>{const k=[v,S.rate,how,t].join('|');if(!clips.has(k)){const ctl=stopLoad||=new AbortController(),acts=v.startsWith('g:');
+    const get=async body=>{try{return await fetch(S.base.replace(/\/+$/,'')+'/audio/speech',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({input:t,...body})})}catch(e){if(e.name==='AbortError')throw e;throw Error('The voice could not be loaded. Check your internet.')}};
+    const q=(async()=>{
+      if(acts){const r=await get({model:ACTING,voice:v.slice(2),instructions:how,response_format:'pcm'});
+        if(r.ok){const b=await r.arrayBuffer(),type=r.headers.get('content-type')||'';if(b.byteLength>1000)return {u:URL.createObjectURL(/mpeg|wav/.test(type)?new Blob([b],{type}):wav(b.slice(0,b.byteLength&~1),+(type.match(/rate=(\d+)/)||[])[1]||24000)),rate:+S.rate||1}}
+        else if([401,402].includes(r.status))throw Error(explain(r.status,await r.json().catch(()=>null)));
+        if(!toldAlt){toldAlt=true;toast('The acting voice skipped a line, so a normal voice reads it.')}}
+      const r=await get({model:SPEECH,voice:acts?alt||'am_michael':v,response_format:'mp3',speed:+S.rate||1});
+      if(!r.ok)throw Error(explain(r.status,await r.json().catch(()=>null)));return {u:URL.createObjectURL(new Blob([await r.arrayBuffer()],{type:'audio/mpeg'})),rate:1}})();
+    q.catch(()=>clips.delete(k));clips.set(k,q);if(clips.size>60){const [a,b]=clips.entries().next().value;clips.delete(a);b.then(x=>URL.revokeObjectURL(x.u),()=>{})}}
   return clips.get(k)};
-// natural voices: parts = [{text, v}], the next piece loads while this one plays
-const sing=(parts,end)=>{const my=turn,l=parts.flatMap((p,i)=>chunks(p.text,300,i?300:150).map(t=>[t,p.v]));
+// natural voices: parts = [{text, v, how, alt}], the next pieces load while this one plays
+const sing=(parts,end)=>{const my=turn,l=parts.flatMap((p,i)=>chunks(p.text,300,i?300:150).map(t=>[t,p.v,p.how,p.alt]));
   const step=async i=>{if(my!==turn)return;if(i>=l.length)return end?.();
-    try{const u=await clip(...l[i]);if(my!==turn)return;if(l[i+1])clip(...l[i+1]).catch(()=>{});player.src=u;player.onended=()=>step(i+1);player.onerror=()=>{if(my===turn){end?.();toast('This sound could not be played.')}};await player.play()}
+    try{const x=await clip(...l[i]);if(my!==turn)return;for(const n of [1,2])if(l[i+n])clip(...l[i+n]).catch(()=>{});player.src=x.u;player.playbackRate=x.rate;player.onended=()=>step(i+1);player.onerror=()=>{if(my===turn){end?.();toast('This sound could not be played.')}};await player.play()}
     catch(e){if(my!==turn)return;turn++;end?.();toast(e.name==='NotAllowedError'?'Tap “Read aloud” to start the sound.':e.message)}};
   step(0)};
 // voices of the phone
 const say=(text,end)=>{const my=turn,parts=chunks(text,200),v=synth.getVoices().find(v=>v.voiceURI===S.voice);let i=0;
   const step=()=>{if(my!==turn)return;if(i>=parts.length)return end?.();const u=new SpeechSynthesisUtterance(parts[i++]);if(v){u.voice=v;u.lang=v.lang}else if(S.lang!=='auto')u.lang=S.lang==='nl'?'nl-NL':'en-US';u.rate=+S.rate||1;u.onend=step;u.onerror=ev=>{if(my===turn){end?.();if(ev.error!=='canceled'&&ev.error!=='interrupted')toast('Reading aloud did not work: '+ev.error)}};synth.speak(u)};
   step()};
-const speak=m=>{if(!natural()&&!synth)return toast('This browser cannot read aloud.');const was=hush();
-  if(was!==m.id&&cur){talking=m.id;const end=()=>{if(talking===m.id)talking=null;if(cur)drawChat()};if(natural())sing(segs(m,D.chars.get(cur.char)||{name:'?'},personaOf(cur)).map(s=>({text:s.text,v:soundOf(s.who)})),end);else say(segs(m,D.chars.get(cur.char)||{name:'?'},personaOf(cur)).map(s=>s.text).join('\n'),end)}
+const speak=(m,auto)=>{if(!natural()&&!synth)return toast('This browser cannot read aloud.');const was=hush();
+  if(was!==m.id&&cur){const l=aloud(m,D.chars.get(cur.char)||{name:'?'},personaOf(cur));if(!l.length){if(!auto)toast('Nobody says anything in this message.')}
+    else{talking=m.id;const end=()=>{if(talking===m.id)talking=null;if(cur)drawChat()};if(natural())sing(l,end);else say(l.map(x=>x.text).join('\n'),end)}}
   if(cur)drawChat()};
 
 /* ---------- memory and scene ---------- */
@@ -811,7 +837,8 @@ const pages={
     <label for="s-ctx">How much of the chat goes along</label><select id="s-ctx" data-s="ctx">${opt({6000:'A little (cheapest)',12000:'Normal',24000:'A lot',60000:'Very much (most expensive)'},S.ctx)}</select>
     <h2>Read aloud</h2><p class="soft">Tap a message and choose “Read aloud”. You pick the voice of a character in the character itself, under Voice.</p>
     <label for="s-tts">Voices</label><select id="s-tts">${opt({natural:'Natural voices, one per character',phone:'Voice of my phone (free)'},S.tts)}</select>
-    <p class="soft" ${S.tts==='natural'?'':'hidden'}>Goes through OpenRouter and costs about 1 cent per 10 to 20 replies. These voices do not speak Dutch; use the voice of your phone for that.</p>
+    <p class="soft" ${S.tts==='natural'?'':'hidden'}>Natural voices go through OpenRouter. A normal voice costs almost nothing. An acting voice costs roughly a quarter to half a cent per answer. Normal voices do not speak Dutch; acting voices do.</p>
+    <label for="s-aloud">What is read</label><select id="s-aloud" data-s="aloud">${opt({spoken:'Only what people say',all:'Everything, also the actions'},S.aloud)}</select>
     <div ${S.tts==='natural'?'hidden':''}><label for="s-voice">Voice</label><select id="s-voice" data-s="voice"></select></div>
     <label for="s-rate">Speed</label><select id="s-rate" data-s="rate">${opt({'0.8':'Slow','1':'Normal','1.2':'Fast'},S.rate)}</select>
     <label class="tick" style="margin-top:8px"><input type="checkbox" id="s-autoRead" data-s="autoRead" ${S.autoRead?'checked':''}> <span>Read new answers by itself</span></label><p><button id="s-hear">Listen to the voice</button></p>
