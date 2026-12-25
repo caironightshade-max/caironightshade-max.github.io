@@ -48,11 +48,29 @@ a{color:inherit}
 nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
 nav a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;text-decoration:none;color:var(--soft);font-size:13px;border-radius:12px;padding:0 2px}
 nav a svg{width:24px;height:24px}nav a.on{color:var(--ink);font-weight:700}nav a.on svg{color:var(--hot)}
+/* page of a character */
+.wp{margin:calc(-20px - env(safe-area-inset-top)) -16px 0;position:relative}.wp .ph{height:min(58dvh,560px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}.wp .ph .av{width:100%;height:100%;border-radius:0;font-size:150px;object-position:50% 18%}
+.wp .tb{position:absolute;z-index:1;inset:calc(14px + env(safe-area-inset-top)) 14px auto;display:flex;justify-content:space-between}.wp .tb button{border-radius:22px;background:color-mix(in srgb,var(--bg) 68%,transparent)}
+.wp .in{position:relative;padding:0 20px;margin-top:-92px}.wp h1{font-size:46px;text-shadow:0 0 22px var(--bg),0 0 6px var(--bg)}.wp .sub{margin:6px 0 0}.wp .q{font:italic 400 23px/1.35 var(--title),Georgia,serif;color:color-mix(in srgb,var(--hot) 55%,var(--ink));margin:14px 0 0;overflow-wrap:anywhere}
+.wp h2{font:500 26px/1.1 var(--title),Georgia,serif;margin:0}.wp .hd{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px}.wp .go{display:flex;gap:10px;margin-top:20px}.wp .go button{min-height:52px;border-radius:26px;padding:8px 20px}.wp .go .main{flex:1}.wp .go .line{background:none;border:1px solid var(--line)}
+.ties{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:14px 8px}.ties button{background:none;padding:0;font-weight:400;font-size:14px;line-height:1.3;color:var(--soft);display:flex;flex-direction:column;align-items:center;overflow-wrap:anywhere;text-align:center}.ties .av{width:68px;height:68px;font-size:26px;margin-bottom:6px}.ties b{color:var(--ink);font-weight:600}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.shots button{aspect-ratio:4/5;padding:0;overflow:hidden;border-radius:12px}.shots img{display:block;width:100%;height:100%;object-fit:cover}.shots .add{background:none;border:1.500px dashed var(--line);font-size:15px}
+.sw{display:flex;flex-wrap:wrap;gap:8px}.sw button{width:48px;height:48px;padding:0;border-radius:50%;border:3px solid transparent;display:grid;place-items:center}.sw button[aria-pressed=true]{border-color:var(--ink)}.sw i{width:36px;height:36px;border-radius:50%;border:1px solid var(--line)}.sw .own{width:auto;border-radius:24px;padding:0 16px;font-size:14px}
+.big{display:block;width:100%;max-height:68dvh;object-fit:contain;border-radius:12px;background:#0006}
+.wp details{margin-top:14px}.wp summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600}.wp summary::before{content:'›';margin-right:10px;font-size:22px;transition:transform .15s}.wp details[open] summary::before{transform:rotate(90deg)}
+/* book mode */
+#book{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--pg);color:var(--tx);--pg:#f3f2ee;--tx:#23211e;--dim:#5f594f;--nm:#7a2f2a;--ln:#cfc9bd;color-scheme:light}#book.dark{--pg:#15130f;--tx:#ddd6c8;--dim:#a39b8b;--nm:#d9a47c;--ln:#3b352b;color-scheme:dark}
+#book button{background:none;color:var(--tx)}#book .bt{display:flex;justify-content:space-between;padding:calc(6px + env(safe-area-inset-top)) 8px 0}#book .bt button{min-width:44px;display:grid;place-items:center}#book .aa{font:500 23px var(--serif)}#book{--serif:"EB Garamond",Georgia,serif}
+.bk{flex:1;min-height:0;margin:6px 0 0;overflow:hidden;position:relative;cursor:pointer;touch-action:pan-y pinch-zoom}.flow{height:100%;margin:0 30px;column-fill:auto;font:400 var(--bs,20px)/1.52 var(--serif);transition:transform .3s ease;will-change:transform}.flow.jump{transition:none}
+.flow p{margin:0 0 .8em;white-space:pre-wrap;overflow-wrap:anywhere;orphans:2;widows:2}.flow b{font-weight:500;color:var(--nm)}.flow .c{break-before:column}.flow .c>small{display:block;color:var(--dim);font-size:.9em;padding-top:1.200em}.flow h1{font:500 1.900em/1.08 var(--serif);margin:.2em 0 .5em}.flow .sub{font-style:italic;color:var(--dim)}
+.flow .pc{height:min(28dvh,230px);border-radius:10px;overflow:hidden;margin:0 0 1em;break-inside:avoid}.flow .pc>*{display:block;width:100%;height:100%;object-fit:cover}.flow .ms{margin:0 0 .9em 1em;padding:.1em 0 .1em .8em;border-left:2px solid var(--ln)}
+.flow .tp{height:100%;display:flex;flex-direction:column;justify-content:center;text-align:center}.flow .tp h1{font-size:2.300em}
+#book .bf{display:flex;align-items:center;gap:4px;padding:8px 14px calc(14px + env(safe-area-inset-bottom)) 8px;font-size:15px;color:var(--dim)}#book .bf span{flex:1;text-align:center}#book .bf button{min-width:44px;padding:8px}#book .bf .wd{border:1px solid var(--ln);border-radius:23px;padding:8px 16px;font-size:15px}
 /* start screen */
 .credit{background:none;padding:4px 0 4px 8px;text-align:right;line-height:1.3;font-weight:400;font-size:14px;color:var(--soft);flex:none;border-radius:8px}.credit b{display:block;font-size:16px;font-weight:600;color:var(--ink)}.credit.low b{color:var(--risk)}
 .news{display:flex;align-items:center;gap:12px;background:var(--raise);border-radius:16px;padding:8px 8px 8px 16px;margin-bottom:16px}.news span{flex:1}
 .hero{border-radius:22px;overflow:hidden;background:var(--panel);margin-bottom:18px}.hero .shot{position:relative;height:min(30dvh,240px);overflow:hidden}.hero .shot>svg,.hero .shot>img:not(.av){display:block;width:100%;height:100%;object-fit:cover}
-.hero .av{position:absolute;left:16px;bottom:12px;width:66px;height:66px;font-size:26px;border:3px solid var(--panel)}.hero .in{padding:16px 18px 18px}.hero h2{font:500 28px/1.1 var(--title),Georgia,serif;margin:0;overflow-wrap:anywhere}.hero p{margin:8px 0 14px;overflow-wrap:anywhere}.hero .main{width:100%;min-height:52px;border-radius:26px}
+.hero .av{position:absolute;left:16px;bottom:12px;width:66px;height:66px;font-size:26px;border:3px solid var(--panel)}.hero .in{padding:16px 18px 18px}.hero h2{font:500 28px/1.1 var(--title),Georgia,serif;margin:0;overflow-wrap:anywhere}.hero p{margin:8px 0 14px;overflow-wrap:anywhere}.hero .go{display:flex;gap:10px}.hero .main{flex:1;min-height:52px;border-radius:26px}.hero .go button:last-child:not(:first-child){width:52px;border-radius:26px;padding:0;display:grid;place-items:center}
 .av{border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:800;color:#1c1119;width:44px;height:44px}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0;font-weight:400}
 .row>div{flex:1}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -72,7 +90,7 @@ nav a svg{width:24px;height:24px}nav a.on{color:var(--ink);font-weight:700}nav a
 #chat header.over{background:linear-gradient(color-mix(in srgb,var(--bg) 78%,transparent),color-mix(in srgb,var(--bg) 62%,transparent) 60%,transparent)}
 #chat header .av{width:42px;height:42px;margin-right:8px}
 #chat header button{pointer-events:auto;padding:8px 9px;display:grid;place-items:center;min-width:44px}
-#chat header div{flex:1}#chat header b,#chat header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat header b{font:500 23px/1.15 var(--title),Georgia,serif}#chat header small{font-size:14px;line-height:1.3;color:color-mix(in srgb,var(--ink) 80%,var(--bg))}
+#chat header [data-h=who]{pointer-events:auto;cursor:pointer}#chat header div{flex:1}#chat header b,#chat header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat header b{font:500 23px/1.15 var(--title),Georgia,serif}#chat header small{font-size:14px;line-height:1.3;color:color-mix(in srgb,var(--ink) 80%,var(--bg))}
 .log{overflow-y:auto;padding:16px 12px;background-size:cover;background-position:center}
 #log{flex:1;padding-top:calc(76px + env(safe-area-inset-top))}
 .msg{display:flex;gap:8px;margin-bottom:12px;align-items:flex-end}
@@ -137,6 +155,7 @@ dialog h3{font-size:28px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
 <div id="app">
   <main id="page"></main>
   <section id="chat" hidden></section>
+  <section id="book" hidden></section>
   <nav id="nav"><a href="#chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4 3 4v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg>Stories</a><a href="#characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.800 3-6 6.500-6s5.900 2.200 6.500 6M16 5a3.300 3.300 0 0 1 0 6.300M18 14.500c2 .8 3.200 2.700 3.500 5.500"/></svg>Characters</a><a href="#personas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.7-4.200 3.500-6.500 7.500-6.500s6.800 2.300 7.500 6.500"/></svg>Personas</a><a href="#worlds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18"/></svg>Worlds</a><a href="#settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg>Settings</a></nav>
 </div>
 <dialog id="dlg"></dialog>
@@ -149,8 +168,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false};
-const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=20; // goes up with every version: the app compares it with the one online
+const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
+const BUILD=21; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -194,7 +213,10 @@ const shrink=(file,max=768)=>new Promise((ok,no)=>{const i=new Image(),u=URL.cre
 const sure=b=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sure?';return false};
 
 /* ---------- look ---------- */
-const THEMES={rose:['Night rose','#1c1119','#ff7a66','#ff7a66','#2a1a26'],sea:['Deep sea','#0d1b2a','#5cc8ff','#1f6f9f','#1b2f45'],forest:['Forest','#14201a','#9ed36a','#3f7d4e','#22342a'],velvet:['Velvet','#1f1030','#d9a6ff','#7a45b0','#301d47'],black:['Black','#000000','#f2c14e','#3f3f43','#1c1c1f'],ember:['Ember','#1d1310','#ffab5c','#9c3f1d','#30201a'],paper:['Paper','#faf6ee','#8a3b2a','#8a3b2a','#ffffff'],sky:['Daylight','#e9f3ff','#0a5cc2','#0a5cc2','#ffffff'],blossom:['Blossom','#fff0f4','#b8185a','#b8185a','#ffffff']};
+const THEMES={rose:['Night rose','#1c1119','#ff7a66','#ff7a66','#2a1a26'],sea:['Deep sea','#0d1b2a','#5cc8ff','#1f6f9f','#1b2f45'],forest:['Forest','#14201a','#9ed36a','#3f7d4e','#22342a'],velvet:['Velvet','#1f1030','#d9a6ff','#7a45b0','#301d47'],black:['Black','#000000','#f2c14e','#3f3f43','#1c1c1f'],ember:['Ember','#1d1310','#ffab5c','#9c3f1d','#30201a'],paper:['Paper','#faf6ee','#8a3b2a','#8a3b2a','#ffffff'],sky:['Daylight','#e9f3ff','#0a5cc2','#0a5cc2','#ffffff'],blossom:['Blossom','#fff0f4','#b8185a','#b8185a','#ffffff'],whisky:['Whisky','#10191a','#e3a65b','#2c4b4c','#1d2a2b'],moon:['Moonlight','#10141f','#b7c8ec','#38486b','#1c2333'],wine:['Red wine','#1c0e13','#eaa0a8','#7c2c3f','#2e1820']};
+let LK=null; // the look that is on the screen now
+const withTheme=k=>{const t=THEMES[k];return t?{...S.look,bg:t[1],accent:t[2],mine:t[3],theirs:t[4]}:S.look};
+const paint=L=>{const bg=okHex(L.bg,LOOK0.bg),hot=okHex(L.accent,LOOK0.accent),ink=inkOn(bg)==='#ffffff'?'#fbf2ee':'#1b1013',dark=ink!=='#1b1013';return {bg,ink,panel:mix(bg,ink,.07),raise:mix(bg,ink,.15),line:mix(bg,ink,.25),soft:mix(bg,ink,.74),hot,on:inkOn(hot),risk:dark?'#ffabab':'#a3151f'}};
 const FONTS={'Figtree':'ital,wght@0,400;0,600;0,800;1,400','Lexend':'wght@400;600;800','Atkinson Hyperlegible':'ital,wght@0,400;0,700;1,400','Nunito':'ital,wght@0,400;0,600;0,800;1,400','Lora':'ital,wght@0,400;0,600;0,700;1,400','EB Garamond':'ital,wght@0,400;0,500;0,600;0,800;1,400','Special Elite':'','Caveat':'wght@400;600;700'};
 const FONTNAME={'Figtree':'Figtree (standard)','Lexend':'Lexend (easy to read)','Atkinson Hyperlegible':'Atkinson (very clear letters)','Nunito':'Nunito (round)','Lora':'Lora (book)','EB Garamond':'Garamond (classic book)','Special Elite':'Special Elite (typewriter)','Caveat':'Caveat (handwriting)'};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
@@ -202,14 +224,14 @@ const lum=h=>{const [r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.
 const inkOn=h=>1.05/(lum(h)+.05)>(lum(h)+.05)/(lum('#1b1013')+.05)?'#ffffff':'#1b1013';
 const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const okHex=(h,d)=>/^#[0-9a-f]{6}$/i.test(h)?h:d;
-const applyLook=()=>{const L=S.look,r=document.documentElement.style,v=(k,x)=>r.setProperty('--'+k,x);
-  const bg=okHex(L.bg,LOOK0.bg),hot=okHex(L.accent,LOOK0.accent),mine=okHex(L.mine,LOOK0.mine),th=okHex(L.theirs,LOOK0.theirs),ink=inkOn(bg)==='#ffffff'?'#fbf2ee':'#1b1013',dark=ink!=='#1b1013';
-  v('bg',bg);v('ink',ink);v('panel',mix(bg,ink,.07));v('raise',mix(bg,ink,.15));v('line',mix(bg,ink,.25));v('soft',mix(bg,ink,.74));v('hot',hot);v('on',inkOn(hot));
-  v('mine',mine);v('mineink',inkOn(mine));v('theirs',th);v('theirsink',inkOn(th));v('risk',dark?'#ffabab':'#a3151f');v('fs',(+L.size||16)+'px');v('r',L.shape==='square'?'6px':L.shape==='soft'?'12px':'18px');
+let theme='';
+const applyLook=(k=theme)=>{theme=k||'';const L=LK=withTheme(theme),r=document.documentElement.style,v=(k,x)=>r.setProperty('--'+k,x);
+  const P=paint(L),bg=P.bg,mine=okHex(L.mine,LOOK0.mine),th=okHex(L.theirs,LOOK0.theirs),dark=P.ink!=='#1b1013';for(const k in P)v(k,P[k]);
+  v('mine',mine);v('mineink',inkOn(mine));v('theirs',th);v('theirsink',inkOn(th));v('fs',(+L.size||16)+'px');v('r',L.shape==='square'?'6px':L.shape==='soft'?'12px':'18px');
   r.colorScheme=dark?'dark':'light';$('meta[name=theme-color]').content=bg;
   const f=FONTS[L.font]!==undefined?L.font:'Figtree';v('font',`"${f}"`);const tf=['Figtree','Lora','EB Garamond'].includes(f)?'EB Garamond':f;v('title',`"${tf}"`);
   for(const f of new Set([S.look.font in FONTS?S.look.font:'Figtree',tf]))if(![...document.querySelectorAll('link[data-f]')].some(l=>l.dataset.f===f)){const l=document.createElement('link');l.rel='stylesheet';l.dataset.f=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(FONTS[f]?':'+FONTS[f]:'')+'&display=swap';document.head.append(l)}};
-const backdrop=(el,ch)=>{if(!el)return;const L=S.look,pl=ch&&L.placeBg?itemsOf(D.chars.get(ch.char)).find(x=>x.id===ch.place):null,p=okPic(pl?.pic)?pl.pic:okPic(wall)?wall:'';
+const backdrop=(el,ch)=>{if(!el)return;const L=LK||S.look,pl=ch&&L.placeBg?itemsOf(D.chars.get(ch.char)).find(x=>x.id===ch.place):null,p=okPic(pl?.pic)?pl.pic:okPic(wall)?wall:'';
   const [r,g,b]=rgb(okHex(L.bg,LOOK0.bg)),a=Math.min(95,Math.max(0,+L.dim))/100;
   el.style.backgroundImage=p?`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${p})`:'';el.classList.toggle('wall',!!p)};
 // a color as close as possible to the one you want, but always readable
@@ -438,10 +460,10 @@ const split=d=>{const q={},rx=/^([A-Z][A-Z' ]{2,40}(?:\{\{user\}\})?):[ \t]*/gm;
   const add=t=>{t=t.trim();if(!t)return;q[k]=(q[k]?q[k]+'\n':'')+pre+t};
   while(m=rx.exec(d)){add(d.slice(i,m.index));i=rx.lastIndex;const h=m[1].trim().toUpperCase();k=byHead[h]||ALIAS[h]||'extra';pre=byHead[h]?'':k==='extra'||h==='LIMITS'?h[0]+h.slice(1).toLowerCase()+': ':''}
   add(d.slice(i));return q};
-const ROOT=new Set(['name','age','seems','pic','scen','hello','ex','world','words','sound','noise']);
-const STEPS={chars:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','past','bonds','powers','likes','love','you','scen','hello','ex','world','extra'],
-  personas:['name','species','age','seems','gender','intro','looks','person','sound','job','past','bonds','powers','likes','extra'],
-  person:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','bonds','powers','extra'],place:['name','looks','mood','noise','use','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
+const ROOT=new Set(['name','age','seems','pic','scen','hello','ex','world','words','sound','noise','quote']);
+const STEPS={chars:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','past','bonds','powers','likes','love','you','scen','hello','ex','quote','world','extra'],
+  personas:['name','species','age','seems','gender','intro','looks','person','quote','sound','job','past','bonds','powers','likes','extra'],
+  person:['name','species','age','seems','gender','intro','looks','person','voice','quote','sound','job','bonds','powers','extra'],place:['name','looks','mood','noise','use','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
 const WHAT={chars:'character',personas:'persona',person:'person',place:'place',thing:'thing',lore:'fact'};
 // short label, question, tip, quick picks
 const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='personas'?'your persona':'this character');return ({
@@ -465,18 +487,19 @@ const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='per
   scen:['Start of the story','Where and how does the story begin?','Place, time, and what is going on.'],
   hello:['First message',`What does ${N} say first?`,'This opens every new chat and sets the style. "Speech" in quotes, *actions* between stars.'],
   ex:['Example lines',`What would ${N} typically say?`,'Two or three lines are enough.'],
+  quote:['Quote',`Which line fits ${N} best?`,'One short sentence for the page of this character. Leave it empty and the app takes one from the example lines or the first message.'],
   world:['World',`Which world does ${N} live in?`,'A world holds the people, places, things and facts of a story. Characters can share one.'],
   mood:['Mood','What does it feel like there?','Sounds, smells, light, danger or comfort.',['cozy','dark','busy','silent','luxurious','run-down','magical','dangerous']],
   noise:['Sound',`What do you hear at ${N}?`,'This sound plays softly while you are here. It fades when you go somewhere else, and gets softer when a voice is read aloud.'],
   use:['What it is for',k==='place'?'What happens there, and who do you meet?':'What does it do, and whose is it?',''],
   words:['Other names','Which words should make the AI think of this?','The app sends this to the AI when the name comes up in the chat. Add other words, with commas between them.',[['Always send this','*']]],
   extra:['Extra','Anything else the AI should know?','You can skip this.']}[s])};
-const HELP={hello:'Write the opening message of the chat, spoken and acted by the character, in first person, present tense, with "speech" in quotation marks and *actions* between asterisks. Leave room for the user to respond.',ex:'Write three short example lines, each on a new line, with "speech" in quotation marks and *actions* between asterisks.',scen:'Describe the starting situation in 2 to 4 sentences.',words:'Give only 2 to 6 other names or related words, separated by commas.'};
+const HELP={hello:'Write the opening message of the chat, spoken and acted by the character, in first person, present tense, with "speech" in quotation marks and *actions* between asterisks. Leave room for the user to respond.',ex:'Write three short example lines, each on a new line, with "speech" in quotation marks and *actions* between asterisks.',scen:'Describe the starting situation in 2 to 4 sentences.',quote:'Give one short line of at most 14 words that this character would say and that shows who he or she is. Only the line itself, in quotation marks.',words:'Give only 2 to 6 other names or related words, separated by commas.'};
 const profile=(kind,v)=>`Name: ${v.name||'(unknown)'}${has(v.age)?`\nAge: ${ageText(v)}`:''}\n${build(v.q)}${v.scen?`\nSCENARIO: ${v.scen}`:''}`;
 const wizard=(kind,o,{world,done,pre,back,start}={})=>{
   const isItem=!!KIND[kind],k=kind+':'+(o?.id||'new')+(world&&!o?':'+world.id:''),sq=kind==='place'||kind==='thing';
   const q0=!o?{}:kind==='lore'?{intro:o.desc||''}:o.q&&build(o.q)===o.desc?{...o.q}:split(o.desc||'');
-  const fresh={name:o?.name||'',age:o?.age??'',seems:o?.seems??'',pic:o?.pic||'',scen:o?.scen||'',hello:o?.hello||'',ex:o?.ex||'',world:o?.world||'',words:o?.words||'',sound:o?.sound||'',...(kind==='place'?{noise:o?.noise||'',loud:o?.loud??35,own:o?.own||'',ownName:o?.ownName||''}:{}),q:q0},base=JSON.stringify(fresh);
+  const fresh={name:o?.name||'',age:o?.age??'',seems:o?.seems??'',pic:o?.pic||'',scen:o?.scen||'',hello:o?.hello||'',ex:o?.ex||'',world:o?.world||'',words:o?.words||'',sound:o?.sound||'',quote:o?.quote||'',...(kind==='place'?{noise:o?.noise||'',loud:o?.loud??35,own:o?.own||'',ownName:o?.ownName||''}:{}),q:q0},base=JSON.stringify(fresh);
   const kept=wip[k];let v=structuredClone(kept?{...fresh,...kept.v}:fresh),at=kept?kept.at:o||pre?'review':0,saved=false,undo=null,busy='',msg='',fromReview=false;
   if(pre){v.q={...v.q,...pre};at='review'}
   if(start){at=STEPS[kind].indexOf(start);fromReview=true}
@@ -541,10 +564,10 @@ const wizard=(kind,o,{world,done,pre,back,start}={})=>{
       if(w==='del'){if(!sure(b))return;saved=true;delete wip[k];saveWip();shut();
         if(isItem){dropSound(o.own);world.items=world.items.filter(x=>x.id!==o.id);saveWorld(world)}
         else if(kind==='chars')killChar(o);else killPersona(o)
-        if(kind==='chars'&&cur?.char===o.id){cur=null;location.hash='characters'}else if(back)back();else route()}
+        if(kind==='chars'&&cur?.char===o.id){cur=null;location.hash='characters'}else if(back)back();else if(location.hash==='#who-'+o.id)location.hash=kind==='chars'?'characters':kind==='personas'?'personas':'world-'+world.id;else route()}
       if(w==='save'){const m=missing();if(m){fromReview=true;go(steps().indexOf(m));return toast({name:'Fill in a name first.',age:'Fill in an age first.',seems:'Fill in how old he or she looks.'}[m])}
         if(!odd())v.seems='';if(v.age!==''&&!grown(v))delete v.q.love;
-        const n=o||{id:uid()};n.name=v.name;n.q=v.q;n.desc=build(v.q);if(kind!=='lore')n.pic=v.pic;if(STEPS[kind].includes('age')){n.age=+v.age;n.seems=has(v.seems)?+v.seems:'';n.sound=v.sound}
+        const n=o||{id:uid()};n.name=v.name;n.q=v.q;n.desc=build(v.q);if(kind!=='lore')n.pic=v.pic;if(STEPS[kind].includes('age')){n.age=+v.age;n.seems=has(v.seems)?+v.seems:'';n.sound=v.sound;n.quote=v.quote}
         if(isItem){n.kind=kind;n.words=v.words;if(kind==='place'){if(o?.own&&o.own!==v.own)dropSound(o.own);n.noise=v.noise==='own'&&!v.own?'':v.noise;n.loud=v.loud;n.own=v.own;n.ownName=v.ownName}if(!o)world.items.push(n);saveWorld(world)}
         else{if(kind==='chars'){n.keys||=[];n.scen=v.scen;n.hello=v.hello;n.ex=v.ex;n.world=v.world;if(v.world==='new'){n.world='';needWorld(n)}}
           D[kind].set(n.id,n);put(kind,n);if(kind==='personas'&&D.personas.size===1){S.persona=n.id;saveS()}}
@@ -561,7 +584,7 @@ const killChar=c=>{D.chars.delete(c.id);del('chars',c.id);delete wip['chars:'+c.
 const killPersona=p=>{D.personas.delete(p.id);del('personas',p.id);delete wip['personas:'+p.id]};
 const onlyDeed=t=>/^\s*\*[^*]+\*(?:\s*\*[^*]+\*)*\s*$/.test(t)&&!/["“”]/.test(t);
 const bubbles=(m,c,p)=>m.kind==='scene'?film(m,c,cur?.msgs[0]===m,cur?.msgs.at(-1)===m):segs(m,c,p).map(s=>{const them=m.role!=='user',deed=them&&!s.sms&&job?.m!==m&&onlyDeed(s.text),label=s.sms||(s.who!==c&&them);
-  return `<div class="msg ${them?'':'me'}">${av(s.who)}<div class="bub ${s.sms?'sms':''} ${deed?'deed':''}">${label?`<span class="n" ${them?`style="color:${readable(tint(s.who.name),okHex(deed?S.look.bg:S.look.theirs,LOOK0.theirs))}"`:''}>${s.sms?PHONE:''}${esc(!them?'Text message':s.sms?s.who.name+', text message':s.who.name)}</span>`:''}${s.text?fmt(s.text):'<span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>'}</div></div>`}).join('');
+  return `<div class="msg ${them?'':'me'}">${av(s.who)}<div class="bub ${s.sms?'sms':''} ${deed?'deed':''}">${label?`<span class="n" ${them?`style="color:${readable(tint(s.who.name),okHex(deed?LK.bg:LK.theirs,LOOK0.theirs))}"`:''}>${s.sms?PHONE:''}${esc(!them?'Text message':s.sms?s.who.name+', text message':s.who.name)}</span>`:''}${s.text?fmt(s.text):'<span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>'}</div></div>`}).join('');
 const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   if(job)return;if(!ready())return needKey();
   const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;hush();
@@ -597,7 +620,7 @@ const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready
     if(!phoneOf(cur)&&picks(cur)?.length===0){sel=null;drawChat();return down()}} // everyone waits: only place the message
   generate(cur)};
 const line=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const ICON={again:line('<path d="M4 12a8 8 0 1 1 2.500 5.800"/><path d="M4 19v-5h5"/>'),plus:line('<path d="M12 5v14M5 12h14"/>'),send:line('<path d="M12 19V5M6 11l6-6 6 6"/>'),more:line('<path d="M5 12h14M13 6l6 6-6 6"/>'),stop:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor"/></svg>',
+const ICON={book:line('<path d="M12 6C10 4.500 7 4 3 4v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/>'),back:line('<path d="M15 5l-7 7 7 7"/>'),next:line('<path d="M9 5l7 7-7 7"/>'),list:line('<path d="M5 7h14M5 12h14M5 17h9"/>'),again:line('<path d="M4 12a8 8 0 1 1 2.500 5.800"/><path d="M4 19v-5h5"/>'),plus:line('<path d="M12 5v14M5 12h14"/>'),send:line('<path d="M12 19V5M6 11l6-6 6 6"/>'),more:line('<path d="M5 12h14M13 6l6 6-6 6"/>'),stop:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor"/></svg>',
   scene:line('<path d="M3 9h18v11H3zM3 9l1.500-5 17 3L21 9M9 4.800L8 9M15 5.800L14 9"/>'),text:line('<rect x="6.500" y="2.500" width="11" height="19" rx="2.800"/><path d="M11 18.500h2"/>'),who:line('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/>'),mem:line('<path d="M6 3.500h12v17l-6-4-6 4z"/>'),
   loud:line('<path d="M4 10v4h4l5 4V6L8 10H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>'),mute:line('<path d="M4 10v4h4l5 4V6L8 10H4zM17 9.500l5 5M22 9.500l-5 5"/>')};
 const thumb=(m,v)=>`<button class="ic" data-a="${v>0?'like':'dislike'}" aria-label="${v>0?'Good reply':'Bad reply'}" aria-pressed="${m.votes?.[m.sel]===v}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ${v<0?'style="transform:rotate(180deg)"':''}><path d="M2 21h4V9H2v12zM22 10a2 2 0 0 0-2-2h-6l1-4.600a1.500 1.500 0 0 0-.4-1.400L13.500 1 7.600 7a2 2 0 0 0-.6 1.400V19a2 2 0 0 0 2 2h8.500a2 2 0 0 0 1.900-1.200l2.500-6.300c.1-.2.1-.5.1-.8V10z"/></svg></button>`;
@@ -613,8 +636,8 @@ const drawChat=()=>{
   // one tap to give somebody the next turn
   const ph=phoneOf(ch),here=present(ch),short=id=>(byId(c,id)?.name||'').split(' ')[0],spoke=!last||last.role==='user'||last.sms?'':(last.only?last.only.length===1&&last.only[0]:last.by||'main');
   const turns=mine||!last?'':here.filter(x=>x!==ph&&x!==spoke&&(ph||here.length>1&&stateOf(ch,x)==='off')).map(x=>`<button data-a="turn" data-t="${esc(x)}">Let ${esc(short(x))} react</button>`).join('');
-  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div>${soundIn(place)?`<button class="bare" data-h="mute" aria-label="Background sound" aria-pressed="${!S.mute}">${S.mute?ICON.mute:ICON.loud}</button>`:''}<button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
-  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mute'){S.mute=!S.mute;saveS();drawChat();toast(S.mute?'Background sound off':'Background sound: '+soundIn(place).name)}if(h==='menu')menuDlg(ch)};
+  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c).replace('class="av ','data-h="who" class="av ')}<div data-h="who"><b>${esc(c.name)}</b><small>${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div>${soundIn(place)?`<button class="bare" data-h="mute" aria-label="Background sound" aria-pressed="${!S.mute}">${S.mute?ICON.mute:ICON.loud}</button>`:''}<button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
+  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mute'){S.mute=!S.mute;saveS();drawChat();toast(S.mute?'Background sound off':'Background sound: '+soundIn(place).name)}if(h==='who'&&D.chars.has(ch.char))location.hash='who-'+ch.char;if(h==='menu')menuDlg(ch)};
   $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Send the first message, or tap Continue to let ${esc(c.name)} start.</div>`)+ch.msgs.map(m=>{
     const u=m.role==='user',isLast=m===last;
     let a='';if(sel===m.id&&!mine)a+=`${!u&&!(isLast&&ch.msgs.length>1)?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="read">${talking===m.id?'Stop reading':'Read aloud'}</button><button data-a="copy">Copy</button><button data-a="key">Remember</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
@@ -737,7 +760,7 @@ const placeOf=ch=>ch&&itemsOf(D.chars.get(ch.char),'place').find(x=>x.id===ch.pl
 const level=x=>(Math.max(0,Math.min(100,x.loud))/100)**1.200*1.050*(talking&&!demo?.key?.length?.4:1);
 const quiet=()=>{if(!amb)return;const a=amb;amb=null;a.gone=true;if(a.gain){a.gain.gain.setTargetAtTime(0,actx.currentTime,.5);setTimeout(()=>{try{a.node?.stop?.()}catch{}a.el?.pause();if(a.url)URL.revokeObjectURL(a.url);a.gain.disconnect();if(!amb)actx.suspend()},2600)}};
 // called after every change on the screen: plays what belongs to the place you are in
-const ambience=()=>{const x=demo||(cur&&!S.mute?soundIn(placeOf(cur)):null);if(!x||document.hidden)return quiet();
+const ambience=()=>{const x=demo||(S.mute?null:cur?soundIn(placeOf(cur)):reading?soundIn(reading.place):null);if(!x||document.hidden)return quiet();
   if(amb?.key===x.key){amb.gain?.gain.setTargetAtTime(level(x),actx.currentTime,.25);amb.want=x;return}
   quiet();const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;actx||=new AC();if(actx.state==='suspended')actx.resume().catch(()=>{});
   const a=amb={key:x.key,want:x};setTimeout(async()=>{try{if(a.gone)return;const g=actx.createGain();g.gain.value=0;
@@ -747,12 +770,12 @@ const ambience=()=>{const x=demo||(cur&&!S.mute?soundIn(placeOf(cur)):null);if(!
       a.gain=g;g.connect(actx.destination);g.gain.setTargetAtTime(level(a.want),actx.currentTime,.7)}catch(e){if(amb===a)amb=null;if(demo)toast('This sound could not be played.')}},30)};
 document.addEventListener('visibilitychange',()=>ambience());
 // a browser only allows sound after a tap
-document.addEventListener('pointerdown',()=>{if(actx?.state==='suspended'&&(amb||demo))actx.resume().catch(()=>{});if(!amb&&cur)setTimeout(ambience,60)},{passive:true});
+document.addEventListener('pointerdown',()=>{if(actx?.state==='suspended'&&(amb||demo))actx.resume().catch(()=>{});if(!amb&&(cur||reading))setTimeout(ambience,60)},{passive:true});
 // calculating takes a moment, so it happens next to the app instead of in it
 const bake=k=>new Promise(ok=>{const here=()=>ok(makeNoise(k));try{const u=URL.createObjectURL(new Blob(['const makeNoise='+makeNoise+';onmessage=e=>{const r=makeNoise(e.data);postMessage(r,[r[0].buffer,r[1].buffer])}'],{type:'text/javascript'})),w=new Worker(u);w.onmessage=e=>{ok(e.data);w.terminate();URL.revokeObjectURL(u)};w.onerror=()=>{w.terminate();here()};w.postMessage(k)}catch{here()}});
 const dropSound=k=>{if(k)del('kv',k)};
 const toData=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
-const fromData=d=>{const m=String(d).match(/^data:(audio\/[\w.+-]+)[^,]*;base64,(.+)$/);if(!m)return null;const t=atob(m[2]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new Blob([u],{type:m[1]})};
+const fromData=d=>{const m=String(d).match(/^data:(audio\/[\w.+-]+|image\/(?:jpeg|png|webp))[^,]*;base64,(.+)$/);if(!m)return null;const t=atob(m[2]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new Blob([u],{type:m[1]})};
 
 /* ---------- a scene like a film ---------- */
 const pics=new Map(),picUrl=p=>{if(!pics.has(p)){const [h,b]=p.split(','),t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);pics.set(p,URL.createObjectURL(new Blob([u],{type:h.slice(5,h.indexOf(';'))})))}return pics.get(p)};
@@ -769,8 +792,10 @@ const skyArt=(t,id,wet)=>{const w=whenIs(t),c=SKY[w],dark=w==='night',lit=w==='d
    +`<path fill="${c[6]}" d="M0 372C90 334 170 366 250 338 310 318 350 330 390 326V460H0Z"/>`
    +(wet?`<g stroke="#fff" stroke-opacity=".28" stroke-width="1.100">${Array.from({length:26},()=>{const x=(rnd()*400).toFixed(),y=(rnd()*380).toFixed();return `<path d="M${x} ${y}l-7 30"/>`}).join('')}</g>`:'')+'</svg>'};
 let opening=''; // the scene that has just been set
-const film=(m,c,first,last)=>{const v=txt(m).trim(),pl=itemsOf(c,'place').find(x=>x.id===m.place),l=sentences(v),short=l[0]&&l[0].length<=44&&!/[*"“]/.test(l[0]),title=short?l[0].replace(/[.!]$/,''):pl?.name||'A new scene',rest=short?l.slice(1).join(' '):v,
+const filmText=(m,c)=>{const v=txt(m).trim(),pl=itemsOf(c,'place').find(x=>x.id===m.place),l=sentences(v),short=l[0]&&l[0].length<=44&&!/[*"“]/.test(l[0]),title=short?l[0].replace(/[.!]$/,''):pl?.name||'A new scene',rest=short?l.slice(1).join(' '):v,
     sub=(pl&&title!==pl.name&&!v.toLowerCase().includes(pl.name.toLowerCase())?pl.name+'. ':'')+rest,wet=/\b(rain\w*|storm\w*|regen)\b/i.test(v)||/^(rain|storm)$/.test(pl?.noise||'');
+  return {v,pl,title,sub,wet}};
+const film=(m,c,first,last)=>{const {v,pl,title,sub,wet}=filmText(m,c);
   return `<section class="film ${first?'first':''} ${last?'last':''} ${opening===m.id?'open':''}"><div class="shot">${okPic(pl?.pic)?`<img alt="${esc(pl.name)}" src="${picUrl(pl.pic)}">`:skyArt(v,m.id,wet)}</div><div class="t"><h2>${esc(title)}</h2>${sub?`<p>${fmt(sub)}</p>`:''}</div></section>`};
 
 /* ---------- memory and scene ---------- */
@@ -857,9 +882,10 @@ const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];cons
       if(d.world!==undefined){shut();location.hash='world-'+w.id}}})};
 const personaOpts=v=>`<option value="">No persona</option>`+sorted(D.personas).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
 const menuDlg=ch=>open(`<h3>Chat options</h3><label for="cn">Name of this chat</label><input id="cn" value="${esc(ch.title||'')}" placeholder="For example: Evening at the harbor"><label for="cp">Your persona</label><select id="cp">${personaOpts(ch.persona)}</select>
-  <h2>This chat</h2><div class="chips"><button type="button" id="ce">Export as text</button><button type="button" id="cc">Edit character</button><button type="button" id="cl">Change the look</button><button type="button" id="cx">Extra instructions</button><button type="button" class="risk" id="cd">Delete chat</button></div><div class="foot"><button class="main">Save</button></div>`,f=>{
+  <h2>This chat</h2><div class="chips"><button type="button" id="cb">Read as a book</button><button type="button" id="ce">Export as text</button><button type="button" id="cc">Edit character</button><button type="button" id="cl">Change the look</button><button type="button" id="cx">Extra instructions</button><button type="button" class="risk" id="cd">Delete chat</button></div><div class="foot"><button class="main">Save</button></div>`,f=>{
   f.onsubmit=e=>{e.preventDefault();ch.title=f.querySelector('#cn').value.trim();ch.persona=f.querySelector('#cp').value;saveChat(ch);shut();drawChat()};
   f.querySelector('#ce').onclick=()=>{exportChat(ch);toast('The chat is saved in your downloads.')};
+  f.querySelector('#cb').onclick=()=>{if(ch.msgs.length<2)return toast('This story still has to begin.');shut();location.hash='book-'+ch.id};
   f.querySelector('#cx').onclick=notesDlg;
   f.querySelector('#cl').onclick=()=>{shut();location.hash='look'};
   f.querySelector('#cc').onclick=()=>{const c=D.chars.get(ch.char);if(c)wizard('chars',c)};
@@ -914,16 +940,131 @@ const afterImport=(ch,newC,newP,note='')=>{const c=D.chars.get(ch.char),p=person
 const startChat=(c,persona)=>{const p=D.personas.get(persona),ch={id:uid(),char:c.id,persona,title:'',keys:[],autoLog:[],msgs:[],scene:[],place:'',phone:'',at:Date.now()};
   if(c.hello)ch.msgs.push({id:uid(),role:'assistant',alts:[fill(c.hello,c,p)],sel:0});
   D.chats.set(ch.id,ch);saveChat(ch);S.persona=persona;saveS();location.hash='chat-'+ch.id};
-const charDlg=c=>{const chats=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>x.char===c.id);
-  open(`<div class="pic">${av(c)}<div><h3>${esc(c.name)}</h3><p class="soft">${esc(c.age)} years old</p></div></div><p style="white-space:pre-wrap">${esc(fill(c.desc,c,null).slice(0,400))}</p>
-  <label for="sp">Chat as</label><select id="sp">${personaOpts(S.persona)}</select>
-  <div class="foot"><button type="button" class="risk left" id="sx">Delete</button><button type="button" id="se">Edit</button><button type="button" id="sd">Duplicate</button><button class="main">New chat</button></div>
-  ${chats.length?`<h2>Continue</h2>${chats.slice(0,8).map(x=>chatRow(x)).join('')}`:''}`,f=>{
-    f.onsubmit=e=>{e.preventDefault();const p=f.querySelector('#sp').value;shut();startChat(c,p)};
-    f.querySelector('#se').onclick=()=>wizard('chars',c);
-    f.querySelector('#sx').onclick=()=>ask(`Delete ${c.name}?`,(chats.length?`${plural(chats.length,'chat')} with ${c.name} will disappear too.`:'There are no chats with this character.')+' This cannot be undone.','Delete',()=>{killChar(c);saveWip();route()});
-    f.querySelector('#sd').onclick=()=>{const n={...structuredClone(c),id:uid(),name:c.name+' (copy)'};D.chars.set(n.id,n);put('chars',n);shut();route();toast('Copy made')};
-    f.onclick=e=>{const b=e.target.closest('[data-chat]');if(b){shut();location.hash='chat-'+b.dataset.chat}}})};
+/* ---------- the page of a character ---------- */
+const everybody=()=>[...D.chars.values(),...D.personas.values(),...[...D.worlds.values()].flatMap(w=>w.items.filter(x=>x.kind==='person'))];
+const whoIs=id=>{if(D.chars.has(id))return {o:D.chars.get(id),kind:'chars'};if(D.personas.has(id))return {o:D.personas.get(id),kind:'personas'};for(const world of D.worlds.values()){const o=world.items.find(x=>x.id===id&&x.kind==='person');if(o)return {o,kind:'person',world}}return null};
+const keepWho=w=>w.kind==='person'?saveWorld(w.world):put(w.kind,w.o);
+const genderOf=o=>{const t=String(o.q?.gender||split(o.desc||'').gender||'');return /\b(woman|female|she|her|girl|vrouw)\b/i.test(t)?'her':/\b(man|male|he|him|boy)\b/i.test(t)?'him':''};
+const speciesOf=o=>String(o.q?.species||split(o.desc||'').species||'').trim();
+const quoteOf=(o,p)=>{const own=String(o.quote||'').trim();if(own)return fill(own,o,p).replace(/^["“'\s]+|["”'\s]+$/g,'');for(const t of [o.ex,o.hello])for(const x of t?spokenIn(fill(t,o,p)):[]){const y=x.text.replace(/…$/,'');if(y.length>11&&y.length<95)return y}return ''};
+// who belongs to this person: what you filled in, otherwise everyone from the same world
+const tiesOf=w=>{const {o,kind,world}=w,me=D.personas.get(S.persona)||(D.personas.size===1?[...D.personas.values()][0]:null);
+  if(o.ties)return o.ties.map(t=>({...t,who:whoIs(t.id)?.o})).filter(t=>t.who);
+  const l=kind==='chars'?[me,...itemsOf(o,'person')]:kind==='person'?[...[...D.chars.values()].filter(c=>c.world===world.id),...world.items.filter(x=>x.kind==='person')]:[...new Set([...D.chats.values()].filter(x=>x.persona===o.id).map(x=>D.chars.get(x.char)))];
+  return [...new Set(l)].filter(x=>x&&x!==o).slice(0,8).map(x=>({id:x.id,label:kind!=='personas'&&x===me?'you':'',who:x}))};
+const picBlobs=new Map(),picBlob=async k=>{if(!picBlobs.has(k)){const b=await tx('kv','readonly',s=>s.get(k)).catch(()=>null);if(!b)return '';picBlobs.set(k,URL.createObjectURL(b))}return picBlobs.get(k)};
+const dropPhoto=k=>{if(!everybody().some(o=>o.photos?.includes(k)))del('kv',k)};
+const blobOf=d=>fromData(d);
+const whoPage=w=>{const {o,kind,world}=w,p=D.personas.get(S.persona)||null,him=genderOf(o),q=quoteOf(o,p),sp=speciesOf(o),ties=tiesOf(w),f=s=>fill(s,o,p),chats=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>x.char===o.id||x.persona===o.id),parts=o.q&&build(o.q)===o.desc?o.q:split(o.desc||'');
+  const more=Object.keys(HEAD).filter(k=>!['species','gender'].includes(k)&&parts[k]?.trim());
+  return `<div class="wp"><div class="ph">${av(o)}</div><div class="tb"><button data-back="${kind==='chars'?'characters':kind==='personas'?'personas':'world-'+world.id}" aria-label="Back" style="padding:0;width:44px;display:grid;place-items:center">${ICON.back}</button><button data-edit>Edit</button></div><div class="in">
+    <h1>${esc(o.name)}</h1><p class="sub">${esc([ageText(o),/^human$/i.test(sp)?'':sp].filter(Boolean).join(', '))}</p>${q?`<p class="q">“${esc(q)}”</p>`:''}
+    ${kind==='chars'?`<div class="go">${chats.length?`<button class="main" data-chat="${esc(chats[0].id)}">Continue the story</button><button class="line" data-start>New chat</button>`:'<button class="main" data-start>Start a story</button>'}</div>`:''}
+    <div class="hd"><h2>Close to ${him||esc(o.name.split(' ')[0])}</h2><button class="bare" data-ties>${ties.length?'Change':'Add'}</button></div>${ties.length?`<div class="ties">${ties.map(t=>`<button data-who="${esc(t.id)}">${av(t.who)}<b>${esc(t.who.name.split(' ')[0])}</b>${esc(t.label||'')}</button>`).join('')}</div>`:'<p class="soft">Nobody yet.</p>'}
+    <div class="hd"><h2>Photos</h2></div><div class="shots">${(o.photos||[]).map((k,i)=>`<button data-photo="${i}" aria-label="Photo ${i+1} of ${esc(o.name)}"><img alt="" data-pk="${esc(k)}"></button>`).join('')}<button class="add" data-addphoto>Add a photo</button><input type="file" id="gf" accept="image/*" multiple hidden></div>
+    ${kind==='chars'?`<div class="hd"><h2>${him==='her'?'Her':him==='him'?'His':'Own'} colors</h2></div><p class="soft" style="margin:0 0 10px">For this page and all chats with ${esc(o.name.split(' ')[0])}.</p><div class="sw"><button class="own" data-theme="" aria-pressed="${!THEMES[o.theme]}">Same as the app</button>${Object.entries(THEMES).map(([k,t])=>`<button data-theme="${k}" aria-label="${t[0]}" title="${t[0]}" aria-pressed="${o.theme===k}"><i style="background:linear-gradient(135deg,${t[1]} 50%,${t[2]} 50%)"></i></button>`).join('')}</div>`:''}
+    <details><summary>The whole profile</summary>${parts.intro?`<p style="white-space:pre-wrap">${esc(f(parts.intro))}</p>`:''}${more.map(k=>`<p style="white-space:pre-wrap"><b>${esc(Q(k,kind,o.name)?.[0]||k)}</b><br>${esc(f(parts[k]))}</p>`).join('')||(parts.intro?'':'<p class="soft">Nothing filled in yet.</p>')}</details>
+    ${chats.length?`<div class="hd"><h2>Stories</h2></div>${chats.slice(0,20).map(x=>chatRow(x)).join('')}`:''}
+    ${kind==='person'?'':`<div class="bar" style="margin-top:22px">${kind==='chars'?'<button data-copy>Duplicate</button>':''}<button class="risk" data-kill>Delete</button></div>`}</div></div>`};
+const tiesDlg=w=>{const {o,kind,world}=w,now=new Map(tiesOf(w).map(t=>[t.id,t.label||''])),near=kind==='chars'?worldOf(o):world,all=[...D.personas.values(),...[...D.chars.values()].filter(x=>near?x.world===near.id:true),...(near?near.items.filter(x=>x.kind==='person'):[]),...tiesOf(w).map(t=>t.who)].filter((x,i,l)=>x!==o&&l.indexOf(x)===i);
+  open(`<h3>Who is close to ${esc(o.name)}?</h3><p class="soft">Tick the people and write in a few words who they are, such as: twin sister, partner, best friend.</p><div id="tl"></div><div class="chips"><button type="button" id="ta">Fill in with AI</button></div><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{const q=x=>f.querySelector(x);
+    const draw=()=>{q('#tl').innerHTML=all.map(x=>`<div class="item"><label class="tick"><input type="checkbox" data-t="${esc(x.id)}" ${now.has(x.id)?'checked':''}>${av(x)}<span>${esc(x.name)}</span></label><div style="padding-left:34px" ${now.has(x.id)?'':'hidden'}><input data-l="${esc(x.id)}" aria-label="Who is ${esc(x.name)}?" maxlength="40" placeholder="Who is this?" value="${esc(now.get(x.id)||'')}"></div></div>`).join('')||'<p>There is nobody else yet. Add people to the world first.</p>'};draw();
+    f.onchange=e=>{const t=e.target.dataset.t;if(t){e.target.checked?now.set(t,''):now.delete(t);draw()}};f.oninput=e=>{const l=e.target.dataset.l;if(l)now.set(l,e.target.value)};
+    q('#ta').onclick=async e=>{if(!ready())return toast('Connect an AI in Settings first.');const b=e.target,ask=all.filter(x=>now.has(x.id));if(!ask.length)return toast('Tick the people first.');b.disabled=true;b.textContent='Thinking…';
+      try{const t=await call([{role:'system',content:`Say in 1 to 4 words who each person is to ${o.name}, such as "twin sister", "partner" or "brother-in-law". Use only what the texts say; if they say nothing, write "-". One line per person, exactly like this: Name: relation. Nothing else.`},{role:'user',content:[o,...ask].map(x=>`# ${x.name}\n${fill(x.desc,o,null).slice(0,1500)}`).join('\n\n')+'\n\nPEOPLE: '+ask.map(x=>x.name).join(', ')}],{max:300,temp:.2});
+        for(const l of t.replace(/\*/g,'').split('\n')){const m=l.match(/^\s*[-•]?\s*([^:]{2,60}):\s*(.{2,60}?)[.\s]*$/),x=m&&ask.find(y=>y.name.toLowerCase()===m[1].trim().toLowerCase()||y.name.split(' ')[0].toLowerCase()===m[1].trim().split(' ')[0].toLowerCase());if(x)now.set(x.id,m[2].toLowerCase().slice(0,40))}if(f.isConnected)draw()}
+      catch(x){toast(x.message)}if(f.isConnected){b.disabled=false;b.textContent='Fill in with AI'}};
+    q('#no').onclick=shut;f.onsubmit=e=>{e.preventDefault();o.ties=all.filter(x=>now.has(x.id)).map(x=>({id:x.id,label:now.get(x.id).trim()}));keepWho(w);shut();route()}})};
+const photoDlg=async(w,i)=>{const {o}=w,l=o.photos||[],k=l[i],u=k&&await picBlob(k);if(!u)return toast('This photo could not be opened.');
+  open(`<img class="big" alt="Photo ${i+1} of ${esc(o.name)}" src="${u}"><div class="foot"><button type="button" class="risk left" id="pd">Delete</button>${l.length>1?`<button type="button" id="pp" aria-label="Previous photo">${ICON.back}</button><button type="button" id="pn" aria-label="Next photo">${ICON.next}</button>`:''}<button type="button" id="pm">Make this the main photo</button><button class="main">Close</button></div>`,f=>{const q=x=>f.querySelector(x),go=d=>photoDlg(w,(i+d+l.length)%l.length);
+    if(l.length>1){q('#pp').onclick=()=>go(-1);q('#pn').onclick=()=>go(1)}f.onsubmit=e=>{e.preventDefault();shut()};
+    q('#pd').onclick=e=>{if(!sure(e.target))return;o.photos=l.filter(x=>x!==k);keepWho(w);dropPhoto(k);shut();route()};
+    q('#pm').onclick=async()=>{try{const b=await tx('kv','readonly',s=>s.get(k)),was=o.pic;o.pic=await shrink(b,1024);o.photos=l.filter(x=>x!==k);if(okPic(was)){const n='pic:'+uid();await put('kv',blobOf(was),n);o.photos.push(n)}await keepWho(w);dropPhoto(k);shut();route();toast('This is the main photo now')}catch{toast('This photo could not be used.')}}})};
+// what happens on the page of a character
+const wireWho=w=>{const {o,kind,world}=w,root=$('.wp');root.querySelectorAll('[data-pk]').forEach(async i=>{const u=await picBlob(i.dataset.pk);if(u)i.src=u;else i.parentNode.remove()});
+  $('#gf').onchange=async e=>{const l=[...e.target.files];e.target.value='';if(!l.length)return;toast('Saving…');let n=0;for(const x of l.slice(0,20))try{const k='pic:'+uid();await put('kv',blobOf(await shrink(x,1280)),k);(o.photos||=[]).push(k);n++}catch{}await keepWho(w);if(location.hash==='#who-'+o.id){const y=$('#page').scrollTop;route();$('#page').scrollTop=y}toast(n?plural(n,'photo')+' added':'This picture cannot be opened.')};
+  root.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+    if(d.back)location.hash=d.back;if(d.who)location.hash='who-'+d.who;if(d.photo!==undefined)photoDlg(w,+d.photo);if(d.addphoto!==undefined)$('#gf').click();if(d.ties!==undefined)tiesDlg(w);
+    if(d.edit!==undefined)wizard(kind,o,world?{world}:{});
+    if(d.theme!==undefined){o.theme=d.theme;keepWho(w);const y=$('#page').scrollTop;route();$('#page').scrollTop=y}
+    if(d.start!==undefined){const l=sorted(D.personas);if(l.length<2)return startChat(o,l[0]?.id||'');
+      open(`<h3>Who are you in this story?</h3>${l.map(p=>`<button type="button" class="row" data-p="${esc(p.id)}">${av(p)}<div><b>${esc(p.name)}</b></div></button>`).join('')}<button type="button" class="row" data-p=""><div><b>Nobody in particular</b></div></button><div class="foot"><button class="main">Cancel</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};f.onclick=e=>{const x=e.target.closest('[data-p]');if(x){shut();startChat(o,x.dataset.p)}}})}
+    if(d.copy!==undefined){const n={...structuredClone(o),id:uid(),name:o.name+' (copy)'};D.chars.set(n.id,n);put('chars',n);location.hash='who-'+n.id;toast('Copy made')}
+    if(d.kill!==undefined){const chats=[...D.chats.values()].filter(x=>x.char===o.id).length;ask(`Delete ${o.name}?`,(kind==='personas'?'Your chats stay, but without this persona.':chats?`${plural(chats,'chat')} with ${o.name} will disappear too.`:'There are no chats with this character.')+' This cannot be undone.','Delete',()=>{kind==='chars'?killChar(o):killPersona(o);saveWip();location.hash=kind==='chars'?'characters':'personas'})}}};
+
+/* ---------- book mode ---------- */
+// a small zip writer (without compression) and a Word file in book size, so no outside library is needed
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0}})();
+const zip=files=>{const enc=new TextEncoder(),out=[],dir=[];let at=0;const d=new Date(),time=d.getHours()<<11|d.getMinutes()<<5|d.getSeconds()>>1,date=(d.getFullYear()-1980)<<9|(d.getMonth()+1)<<5|d.getDate();
+  const head=(sig,len,fn)=>{const v=new DataView(new ArrayBuffer(len));v.setUint32(0,sig,true);fn((o,x)=>v.setUint16(o,x,true),(o,x)=>v.setUint32(o,x,true));return new Uint8Array(v.buffer)};
+  for(const [name,data] of files){const n=enc.encode(name),b=typeof data==='string'?enc.encode(data):data,c=CRC(b);
+    out.push(head(0x04034b50,30,(s,l)=>{s(4,20);s(6,0x800);s(10,time);s(12,date);l(14,c);l(18,b.length);l(22,b.length);s(26,n.length)}),n,b);
+    dir.push(head(0x02014b50,46,(s,l)=>{s(4,20);s(6,20);s(8,0x800);s(12,time);s(14,date);l(16,c);l(20,b.length);l(24,b.length);s(28,n.length);l(42,at)}),n);at+=30+n.length+b.length}
+  const size=dir.reduce((a,x)=>a+x.length,0);out.push(...dir,head(0x06054b50,22,(s,l)=>{s(8,files.length);s(10,files.length);l(12,size);l(16,at)}));
+  const all=new Uint8Array(out.reduce((a,x)=>a+x.length,0));let i=0;for(const x of out){all.set(x,i);i+=x.length}return all};
+// book: {title, by, cast:[...], chapters:[{n,title,sub,pic:Uint8Array|null,blocks:[{who,text,kind}]}]}
+const toWord=book=>{const X=s=>String(s??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const run=(t,p='')=>`<w:r>${p?`<w:rPr>${p}</w:rPr>`:''}<w:t xml:space="preserve">${X(t)}</w:t></w:r>`,par=(style,inner,p='')=>`<w:p><w:pPr><w:pStyle w:val="${style}"/>${p}</w:pPr>${inner}</w:p>`;
+  const pics=[],body=[par('Title',run(book.title))];if(book.by)body.push(par('Subtitle',run(book.by)));if(book.cast?.length)body.push(par('Cast',run('With '+book.cast.join(', '))));
+  const picture=b=>{const i=pics.push(b),w=3960000,h=2376000;return par('Picture',`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${w}" cy="${h}"/><wp:docPr id="${i}" name="Picture ${i}" descr="Picture of the place in this chapter"/><a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${i}" name="place${i}.jpg"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rPic${i}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${w}" cy="${h}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`)};
+  for(const c of book.chapters){body.push(par('ChapterNumber',run('Chapter '+c.n)),par('Heading1',run(c.title)));if(c.pic)body.push(picture(c.pic));if(c.sub)body.push(par('SceneText',run(c.sub)));
+    let first=true;for(const b of c.blocks){const ps=b.text.split(/\n+/).filter(t=>t.trim());ps.forEach((t,i)=>{const style=b.kind==='sms'?'Message':first?'FirstParagraph':'BodyText';body.push(par(style,(i===0&&b.who?run(b.who+(b.kind==='sms'?', by text message: ':'. '),'<w:b/>'):'')+run(t.trim())));first=false})}}
+  const ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"',H='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const font='<w:rFonts w:ascii="Garamond" w:hAnsi="Garamond" w:eastAsia="Garamond" w:cs="Garamond"/>',st=(id,name,p,r,based='Normal',next='')=>`<w:style w:type="paragraph" ${/^(Title|Subtitle|Heading1|BodyText)$/.test(id)?'':'w:customStyle="1" '}w:styleId="${id}"><w:name w:val="${name}"/>${based?`<w:basedOn w:val="${based}"/>`:''}${next?`<w:next w:val="${next}"/>`:''}<w:qFormat/><w:pPr>${p}</w:pPr><w:rPr>${r}</w:rPr></w:style>`;
+  const styles=`${H}<w:styles ${ns}><w:docDefaults><w:rPrDefault><w:rPr>${font}<w:sz w:val="23"/><w:szCs w:val="23"/><w:lang w:val="${book.lang||'en-US'}"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="0" w:line="300" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>`
+    +st('Title','Title','<w:spacing w:before="3000" w:after="200" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>','<w:sz w:val="60"/><w:szCs w:val="60"/>')+st('Subtitle','Subtitle','<w:spacing w:after="200"/><w:jc w:val="center"/>','<w:sz w:val="26"/><w:szCs w:val="26"/>')+st('Cast','Cast','<w:spacing w:before="600"/><w:jc w:val="center"/>','<w:i/>')
+    +st('ChapterNumber','Chapter number','<w:keepNext/><w:pageBreakBefore/><w:spacing w:before="900" w:after="60"/>','<w:color w:val="6B655C"/>','Normal','Heading1')+st('Heading1','heading 1','<w:keepNext/><w:keepLines/><w:spacing w:after="280" w:line="240" w:lineRule="auto"/><w:outlineLvl w:val="0"/>','<w:sz w:val="42"/><w:szCs w:val="42"/>','Normal','FirstParagraph')
+    +st('Picture','Picture','<w:keepNext/><w:spacing w:after="240" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/>','')+st('SceneText','Scene text','<w:spacing w:after="240"/>','<w:i/>')+st('FirstParagraph','First paragraph','<w:jc w:val="both"/>','','Normal','BodyText')+st('BodyText','Body Text','<w:ind w:firstLine="300"/><w:jc w:val="both"/>','')
+    +st('Message','Text message','<w:spacing w:before="80" w:after="80"/><w:ind w:left="400" w:right="400"/>','<w:sz w:val="21"/><w:szCs w:val="21"/>')+st('PageNumber1','Page number','<w:jc w:val="center"/>','<w:sz w:val="19"/><w:szCs w:val="19"/>')+'</w:styles>';
+  const sect='<w:sectPr><w:footerReference w:type="default" r:id="rFoot"/><w:pgSz w:w="8391" w:h="11906"/><w:pgMar w:top="1077" w:right="1077" w:bottom="1077" w:left="1077" w:header="567" w:footer="567" w:gutter="0"/><w:titlePg/></w:sectPr>';
+  const R='http://schemas.openxmlformats.org/officeDocument/2006/relationships',rel=(id,t,to)=>`<Relationship Id="${id}" Type="${t}" Target="${to}"/>`,rels=x=>`${H}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${x}</Relationships>`,now=new Date().toISOString().slice(0,19)+'Z';
+  return zip([['[Content_Types].xml',`${H}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/><Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
+    ['_rels/.rels',rels(rel('rId1',R+'/officeDocument','word/document.xml')+rel('rId2','http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties','docProps/core.xml'))],
+    ['docProps/core.xml',`${H}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${X(book.title)}</dc:title><dc:creator>${X(book.author||'')}</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created><dcterms:modified xsi:type="dcterms:W3CDTF">${now}</dcterms:modified></cp:coreProperties>`],
+    ['word/document.xml',`${H}<w:document ${ns}><w:body>${body.join('')}${sect}</w:body></w:document>`],['word/styles.xml',styles],
+    ['word/footer1.xml',`${H}<w:ftr ${ns}><w:p><w:pPr><w:pStyle w:val="PageNumber1"/></w:pPr><w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> PAGE </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p></w:ftr>`],
+    ['word/_rels/document.xml.rels',rels(rel('rStyle',R+'/styles','styles.xml')+rel('rFoot',R+'/footer','footer1.xml')+pics.map((_,i)=>rel('rPic'+(i+1),R+'/image',`media/place${i+1}.jpg`)).join(''))],
+    ...pics.map((b,i)=>[`word/media/place${i+1}.jpg`,b])])};
+let reading=null; // {ch, book, at, pages}
+const fileName=t=>t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Story';
+// the chat as chapters: every scene opens a new one
+const bookOf=ch=>{const c=D.chars.get(ch.char)||{name:'?'},p=personaOf(ch),first=n=>n.split(/\s+/)[0],chapters=[],seen=new Set();let cur1=null,said='';
+  const start=(title,sub,m,pl)=>{cur1={n:chapters.length+1,title,sub,id:m.id,place:pl||null,v:m.kind==='scene'?txt(m):'',blocks:[]};chapters.push(cur1);said=''};
+  for(const m of ch.msgs){if(m.kind==='scene'){const x=filmText(m,c);start(x.title,x.sub,m,x.pl);continue}
+    if(!cur1)start(ch.title||'The beginning','',m,null);
+    for(const s of segs(m,c,p)){let t=s.text;if(m.role==='user'&&!s.sms)t=t.replace(/^\s*\([^)]*\)\s*$/gm,''); // stage directions are not part of the story
+      t=t.replace(/\*+/g,'').replace(/[ \t]+/g,' ').replace(/ ?\n\s*/g,'\n').trim();if(!t)continue;const kind=s.sms?'sms':'',key=s.who.name+kind;if(s.who!==c&&s.who!==p&&s.who.name!=='You')seen.add(s.who.name);
+      cur1.blocks.push({who:key===said?'':first(s.who.name),text:t,kind,id:m.id});said=key}}
+  return {title:ch.title||c.name,by:`A story with ${p?.name?p.name+' and ':''}${c.name}`,author:p?.name||'',cast:[...seen],chapters:chapters.filter(x=>x.blocks.length||x.sub),lang:S.lang==='nl'?'nl-NL':'en-US'}};
+const artOf=x=>skyArt(x.v||x.title,'b'+x.id,/^(rain|storm)$/.test(x.place?.noise||'')||/\b(rain\w*|storm\w*)\b/i.test(x.v));
+const bookHtml=(b,pics)=>`<div class="tp"><h1>${esc(b.title)}</h1><p>${esc(b.by)}</p>${b.cast.length?`<p class="sub">With ${esc(b.cast.join(', '))}</p>`:''}</div>`+b.chapters.map(x=>`<div class="c" data-c="${x.n}"><small>Chapter ${x.n}</small><h1>${esc(x.title)}</h1>${pics&&(x.v||x.place)?`<div class="pc">${okPic(x.place?.pic)?`<img alt="" src="${picUrl(x.place.pic)}">`:artOf(x)}</div>`:''}${x.sub?`<p class="sub">${esc(x.sub.replace(/\*/g,''))}</p>`:''}${x.blocks.map((y,k)=>y.text.split('\n').map((t,i)=>`<p class="${y.kind==='sms'?'ms':''}" data-i="${esc(y.id)}_${k}_${i}">${y.who&&!i?`<b>${esc(y.who)}${y.kind==='sms'?', by text message:':'.'}</b> `:''}${esc(t)}</p>`).join('')).join('')}</div>`).join('');
+const BK=()=>S.book;
+const drawBook=ch=>{const el=$('#book'),b=bookOf(ch);reading={ch,book:b,at:0,pages:1};el.classList.toggle('dark',!!BK().dark);
+  el.innerHTML=`<div class="bt"><button data-b="back" aria-label="Back to the chat">${ICON.back}</button><div style="display:flex"><button data-b="list" aria-label="Chapters">${ICON.list}</button><button class="aa" data-b="aa" aria-label="Letters and light">Aa</button></div></div><div class="bk"><div class="flow jump">${bookHtml(b,BK().pics)}</div></div><div class="bf"><button data-b="prev" aria-label="Previous page">${ICON.back}</button><span aria-live="polite"></span><button data-b="next" aria-label="Next page">${ICON.next}</button><button class="wd" data-b="word">Save as Word</button></div>`;
+  layBook(ch.readAt);document.fonts?.ready.then(()=>{if(reading?.ch===ch)layBook(ch.readAt)});
+  el.onclick=e=>{const a=e.target.closest('[data-b]')?.dataset.b;if(!a)return;if(a==='back')location.hash='chat-'+ch.id;if(a==='prev')turnTo(reading.at-1);if(a==='next')turnTo(reading.at+1);if(a==='word')wordOf(ch);if(a==='aa')aaDlg(ch);if(a==='list')chaptersDlg()};
+  const bk=el.querySelector('.bk');let x0=null,y0=0;bk.onpointerdown=e=>{x0=e.clientX;y0=e.clientY};bk.onpointercancel=()=>x0=null;
+  bk.onpointerup=e=>{if(x0===null)return;const dx=e.clientX-x0,dy=e.clientY-y0;x0=null;if(Math.abs(dy)>60&&Math.abs(dy)>Math.abs(dx))return;if(Math.abs(dx)>40)return turnTo(reading.at+(dx<0?1:-1));if(Math.abs(dx)<10&&Math.abs(dy)<10&&!String(getSelection())){const r=bk.getBoundingClientRect();turnTo(reading.at+(e.clientX-r.left<r.width*.33?-1:1))}}};
+const pageOfEl=e=>{const f=$('#book .flow'),w=f.parentNode.clientWidth,r=e.getClientRects()[0];return r?Math.max(0,Math.round((r.left-f.getBoundingClientRect().left)/w)):0};
+const layBook=to=>{const f=$('#book .flow');if(!f||!reading)return;const w=f.parentNode.clientWidth;f.style.setProperty('--bs',(+BK().size||20)+'px');f.style.columnWidth=w-60+'px';f.style.columnGap='60px';reading.pages=Math.max(1,Math.round((f.scrollWidth+60)/w));
+  const e=to&&f.querySelector(`[data-i="${CSS.escape(to)}"]`);f.classList.add('jump');turnTo(e?pageOfEl(e):Math.min(reading.at,reading.pages-1),true);requestAnimationFrame(()=>f.classList.remove('jump'))};
+let readT=0;
+const turnTo=(n,still)=>{const f=$('#book .flow'),R=reading;if(!f||!R)return;n=Math.max(0,Math.min(R.pages-1,n));R.at=n;const w=f.parentNode.clientWidth;f.style.transform=`translateX(${-n*w}px)`;$('#book .bf span').textContent=`Page ${n+1} of ${R.pages}`;
+  const c=[...f.querySelectorAll('.c')].findLast(x=>pageOfEl(x)<=n);R.place=c?R.book.chapters.find(x=>x.n===+c.dataset.c)?.place:null;ambience();
+  if(!still){clearTimeout(readT);readT=setTimeout(()=>{if(reading!==R)return;const e=[...f.querySelectorAll('[data-i]')].find(x=>pageOfEl(x)>=n);R.ch.readAt=n?e?.dataset.i||R.ch.readAt:'';put('chats',R.ch)},700)}};
+const chaptersDlg=()=>{const l=reading.book.chapters,f0=$('#book .flow');open(`<h3>Chapters</h3>${l.map(x=>`<button type="button" class="row" data-g="${x.n}"><div><b>${esc(x.title)}</b><small>Chapter ${x.n}, page ${pageOfEl(f0.querySelector(`[data-c="${x.n}"]`))+1}</small></div></button>`).join('')}<div class="foot"><button class="main">Close</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};f.onclick=e=>{const g=e.target.closest('[data-g]')?.dataset.g;if(g){shut();turnTo(pageOfEl($(`#book [data-c="${g}"]`)))}}})};
+const aaDlg=ch=>open(`<h3>Letters and light</h3><label for="bz">Size of the letters</label><input type="range" id="bz" min="16" max="30" step="1" value="${+BK().size||20}"><label class="tick"><input type="checkbox" id="bd" ${BK().dark?'checked':''}> <span>Dark paper, for the evening</span></label><label class="tick"><input type="checkbox" id="bp" ${BK().pics?'checked':''}> <span>Pictures with the chapters</span></label><label class="tick"><input type="checkbox" id="bs" ${S.mute?'':'checked'}> <span>Background sound of the place</span></label><div class="foot"><button class="main">Done</button></div>`,f=>{const q=x=>f.querySelector(x);f.onsubmit=e=>{e.preventDefault();shut()};
+  const here=()=>[...document.querySelectorAll('#book [data-i]')].find(x=>pageOfEl(x)>=reading.at)?.dataset.i;let spot=reading.at?here():'';
+  q('#bz').oninput=e=>{S.book={...BK(),size:+e.target.value};saveS();layBook(spot)};q('#bd').onchange=e=>{S.book={...BK(),dark:e.target.checked};saveS();$('#book').classList.toggle('dark',e.target.checked)};q('#bs').onchange=e=>{S.mute=!e.target.checked;saveS();ambience()};
+  q('#bp').onchange=e=>{S.book={...BK(),pics:e.target.checked};saveS();$('#book .flow').innerHTML=bookHtml(reading.book,BK().pics);layBook(spot)}});
+// a drawing or photo as a jpg in the shape of the Word file
+const asJpg=(src,w=1000,h=600)=>new Promise(ok=>{const i=new Image();i.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const s=Math.max(w/i.width,h/i.height),x=c.getContext('2d');x.drawImage(i,(w-i.width*s)/2,(h-i.height*s)*.6,i.width*s,i.height*s);c.toBlob(async b=>ok(b?new Uint8Array(await b.arrayBuffer()):null),'image/jpeg',.86)};i.onerror=()=>ok(null);i.src=src});
+const wordOf=async ch=>{const b=bookOf(ch),btn=$('#book .wd');if(!b.chapters.length)return toast('This story still has to begin.');if(btn){btn.disabled=true;btn.textContent='Saving…'}
+  try{for(const x of b.chapters){x.pic=null;if(BK().pics&&(x.v||x.place)){if(okPic(x.place?.pic))x.pic=await asJpg(x.place.pic);else{const u=URL.createObjectURL(new Blob([artOf(x).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1180" ')],{type:'image/svg+xml'}));x.pic=await asJpg(u);URL.revokeObjectURL(u)}}x.sub=x.sub.replace(/\*/g,'')}
+    saveFile(fileName(b.title)+'.docx',toWord(b),'application/vnd.openxmlformats-officedocument.wordprocessingml.document');toast('The Word file is in your downloads')}catch(e){toast('The Word file could not be made.')}
+  if(btn?.isConnected){btn.disabled=false;btn.textContent='Save as Word'}};
+addEventListener('resize',()=>{if(reading&&!$('#book').hidden){const e=[...document.querySelectorAll('#book [data-i]')].find(x=>pageOfEl(x)>=reading.at);layBook(reading.at?e?.dataset.i:'')}});
+addEventListener('keydown',e=>{if(!reading||dlg.open||$('#book').hidden)return;if(['ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();turnTo(reading.at+1)}if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();turnTo(reading.at-1)}});
 
 /* ---------- start screen ---------- */
 const home=()=>{if(cur||picked||dlg.open||pageNow()!=='chats')return;const y=$('#page').scrollTop;route();$('#page').scrollTop=y};
@@ -939,8 +1080,8 @@ const recap=async ch=>{const m=ch.msgs.at(-1);if(!S.recap||!ready()||!navigator.
   tried.add(ch.id);home()};
 const hero=ch=>{const c=D.chars.get(ch.char)||{name:'?'},m=ch.msgs.at(-1),pl=placeOf(ch),f=lastFilm(ch),v=f?txt(f):'',busy=S.recap&&ready()&&navigator.onLine&&ch.msgs.length>=6&&!recapOf(ch)&&!tried.has(ch.id)&&Date.now()-ch.at>=6*3600e3,rec=recapOf(ch);
   const now=m?txt(m).replace(/\*|\[text\]\s*/gi,'').replace(/\s+/g,' ').trim():'';
-  return `<section class="hero"><div class="shot">${okPic(pl?.pic)?`<img alt="${esc(pl.name)}" src="${picUrl(pl.pic)}">`:skyArt(v,'h'+ch.id,/^(rain|storm)$/.test(pl?.noise||'')||/\b(rain\w*|storm\w*)\b/i.test(v))}${av(c)}</div><div class="in"><h2>${esc(ch.title||c.name)}</h2><small>${esc([ch.title?c.name:'',pl?.name].filter(Boolean).join(', '))}</small>
-    <p>${rec?`<b>Previously:</b> ${esc(rec)}`:busy?'<b>Previously:</b> <span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>':now?esc(now.length>150?now.slice(0,150).replace(/\s+\S*$/,'')+' …':now):'This story still has to begin.'}</p><button class="main" data-chat="${esc(ch.id)}">Continue the story</button></div></section>`};
+  return `<section class="hero" ${THEMES[c.theme]?`style="color:var(--ink);${Object.entries(paint(withTheme(c.theme))).filter(x=>x[0]!=='bg').map(([k,v])=>`--${k}:${v}`).join(';')}"`:''}><div class="shot">${okPic(pl?.pic)?`<img alt="${esc(pl.name)}" src="${picUrl(pl.pic)}">`:skyArt(v,'h'+ch.id,/^(rain|storm)$/.test(pl?.noise||'')||/\b(rain\w*|storm\w*)\b/i.test(v))}${av(c)}</div><div class="in"><h2>${esc(ch.title||c.name)}</h2><small>${esc([ch.title?c.name:'',pl?.name].filter(Boolean).join(', '))}</small>
+    <p>${rec?`<b>Previously:</b> ${esc(rec)}`:busy?'<b>Previously:</b> <span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>':now?esc(now.length>150?now.slice(0,150).replace(/\s+\S*$/,'')+' …':now):'This story still has to begin.'}</p><div class="go"><button class="main" data-chat="${esc(ch.id)}">Continue the story</button>${ch.msgs.length>3?`<button data-book="${esc(ch.id)}" aria-label="Read as a book">${ICON.book}</button>`:''}</div></div></section>`};
 const creditBox=()=>!navigator.onLine?'<span class="credit"><b>Offline</b>You can read</span>':!isOR()?'':S.credit?`<button class="credit ${isLow()?'low':''}" data-credit><b>${money(left())} credit</b>about ${count(answers())} answers</button>`:'<button class="credit" data-credit><b>Your credit</b>Fill it in once</button>';
 /* ---------- a newer version, and the app on your home screen ---------- */
 let newer='',lookedAt=0,setup=null;
@@ -1046,16 +1187,16 @@ const wireSettings=()=>{
   $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
     try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
     b.disabled=false;b.textContent='Test the connection'};
-  $('#s-out').onclick=async()=>{const {key,credit,costs,warned,...s}=S,sounds={};for(const w of D.worlds.values())for(const x of w.items)if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
+  $('#s-out').onclick=async()=>{const {key,credit,costs,warned,...s}=S,sounds={},photos={};for(const o of everybody())for(const k of o.photos||[]){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const w of D.worlds.values())for(const x of w.items)if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,photos,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
   $('#s-in').onclick=()=>$('#s-file').click();
   $('#s-file').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let j;try{j=JSON.parse(await x.text());if(j.app!=='nachtpraat')throw 0}catch{return toast('This is not a backup of this app.')}
     ask('Put this copy back?','Everything in the copy is added. What you already have is replaced by the version in the copy.','Put back',async()=>{
-      for(const [k,d] of Object.entries(j.sounds||{})){const b=/^snd:\w+$/.test(k)&&fromData(d);if(b)await put('kv',b,k)}
+      for(const [k,d] of [...Object.entries(j.sounds||{}),...Object.entries(j.photos||{})]){const b=/^(snd|pic):\w+$/.test(k)&&fromData(d);if(b)await put('kv',b,k)}
       for(const w of j.worlds||[])if(w?.id){w.items||=[];D.worlds.set(w.id,w);await saveWorld(w)}
       for(const k of ['chars','personas','chats'])for(const o of j[k]||[]){if(!o?.id)continue;if(k==='chats'){o.msgs||=[];o.keys||=[];o.autoLog||=[]}D[k].set(o.id,o);await put(k,o)}
       if(j.settings){const {key,base,adult,look,credit,costs,warned,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];if(look){S.look={...LOOK0,...look};S.film=j.settings.film||0}saveS()}
       if(okPic(j.wall)){wall=j.wall;put('kv',wall,'wall')}
-      await upgrade();applyLook();route();toast('The copy is back')})}};
+      await upgrade();applyLook('');route();toast('The copy is back')})}};
 const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3><input id="mq" type="search" placeholder="Search by name" aria-label="Search models">${eye?'':'<div class="chips"><button type="button" data-q="cydonia">cydonia</button><button type="button" data-q="uncensored">uncensored</button><button type="button" data-q="roleplay">roleplay</button><button type="button" data-q=":free">free</button></div>'}<p class="soft">Price per million tokens, for reading and writing.</p><div id="mo"><p>Loading…</p></div>`);
   const f=dlg.firstChild,q=f.querySelector('#mq'),box=f.querySelector('#mo');
   const pick=id=>{S[what]=id;saveS();shut();route()};
@@ -1065,13 +1206,17 @@ const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3
   q.oninput=draw;f.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){q.value=b.dataset.q;draw()}if(b.dataset.id!==undefined)pick(b.dataset.id)};
   try{await loadModels();if(f.isConnected)draw()}
   catch{if(f.isConnected){draw();box.insertAdjacentHTML('afterbegin','<p>The list of models could not be loaded. Type the exact model name in the search box.</p>')}}};
-const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}h={karakters:'characters',"persona's":'personas',instellingen:'settings'}[h]||h||'chats';const ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null;
+const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}h={karakters:'characters',"persona's":'personas',instellingen:'settings'}[h]||h||'chats';const ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null,bk=h.startsWith('book-')?D.chats.get(h.slice(5)):null,per=h.startsWith('who-')?whoIs(h.slice(4)):null;
+  const col=ch||bk?D.chars.get((ch||bk).char)?.theme:per?.kind==='chars'?per.o.theme:'';if((THEMES[col]?col:'')!==theme)applyLook(col);
+  if(!bk&&reading){reading=null;$('#book').hidden=true;$('#book').innerHTML=''}
+  if(h.startsWith('who-')&&!per){location.replace('#characters');return}
+  if(bk){if(cur)hush();cur=null;picked=null;delete $('#chat').dataset.id;$('#chat').hidden=$('#page').hidden=$('#nav').hidden=true;$('#book').hidden=false;drawBook(bk);return}
   if(ch){const fresh=cur!==ch;if(fresh)opening='';cur=ch;picked=null;$('#page').hidden=$('#nav').hidden=true;$('#chat').hidden=false;if(fresh){sel=null;hush()}drawChat();if(fresh)down();return}
   if(cur)hush();cur=null;ambience();delete $('#chat').dataset.id;$('#chat').hidden=true;$('#page').hidden=$('#nav').hidden=false;
-  const w=h.startsWith('world-')?D.worlds.get(h.slice(6)):null,n=w?'worlds':pages[h]?h:'chats';if(n!==pickPage)picked=null;
-  $('#page').innerHTML=(idb?'':'<div class="note">This browser saves nothing here. Open the app through a web address (https), or everything is gone when you close it.</div>')+(w?worldPage(w):pages[n]());
+  const w=h.startsWith('world-')?D.worlds.get(h.slice(6)):null,n=w?'worlds':per?{chars:'characters',personas:'personas',person:'worlds'}[per.kind]:pages[h]?h:'chats';if(n!==pickPage)picked=null;
+  $('#page').innerHTML=(idb?'':'<div class="note">This browser saves nothing here. Open the app through a web address (https), or everything is gone when you close it.</div>')+(w?worldPage(w):per?whoPage(per):pages[n]());if(per)wireWho(per);
   document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+(n==='look'?'settings':n);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
-  if(n==='chats'&&!picked)setTimeout(()=>{if(!cur&&pageNow()==='chats')wake()},400);
+  if(n==='chats'&&!picked&&!per)setTimeout(()=>{if(!cur&&pageNow()==='chats')wake()},400);
   if(n==='settings')wireSettings();if(n==='look')wireLook();
   const inp=$('#ifile');if(inp)inp.onchange=e=>{const x=e.target.files[0];e.target.value='';if(x)importChat(x)};
   const fi=$('#find');if(fi)fi.oninput=()=>document.querySelectorAll('.card').forEach(c=>c.hidden=!c.dataset.n.includes(fi.value.toLowerCase().trim()))};
@@ -1086,11 +1231,12 @@ $('#page').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b
     ask(`Delete ${plural(l.length,what)}?`,{chats:'The messages and memories disappear. Your characters stay.',characters:n?`${plural(n,'chat')} with them will disappear too.`:'They have no chats.',personas:'Your chats stay, but without this persona.'}[pickPage]+' This cannot be undone.','Delete',()=>{l.forEach({chats:killChat,characters:killChar,personas:killPersona}[pickPage]);saveWip();picked=null;route()})}
   const pid=picked&&(d.chat||d.char||d.persona);if(pid){picked.has(pid)?picked.delete(pid):picked.add(pid);const t=$('#page').scrollTop;route();$('#page').scrollTop=t;return}
   if(d.chat)location.hash='chat-'+d.chat;
-  if(d.char)charDlg(D.chars.get(d.char));if(d.persona)wizard('personas',D.personas.get(d.persona));if(d.new)wizard(d.new);
+  if(d.book)location.hash='book-'+d.book;
+  if(d.char)location.hash='who-'+d.char;if(d.persona)location.hash='who-'+d.persona;if(d.new)wizard(d.new);
   if(d.world)location.hash='world-'+d.world;
   if(d.neww!==undefined)nameDlg('New world','',v=>{const w={id:uid(),name:v,items:[]};D.worlds.set(w.id,w);saveWorld(w);location.hash='world-'+w.id});
   const w=D.worlds.get(location.hash.slice(7));if(!w||!location.hash.startsWith('#world-'))return;
-  if(d.item){const x=w.items.find(x=>x.id===d.item);wizard(x.kind,x,{world:w})}
+  if(d.item){const x=w.items.find(x=>x.id===d.item);if(x.kind==='person')location.hash='who-'+x.id;else wizard(x.kind,x,{world:w})}
   if(d.additem)wizard(d.additem,null,{world:w});
   if(d.w==='name')nameDlg('Rename world',w.name,v=>{w.name=v;saveWorld(w);route()});
   if(d.w==='del')ask(`Delete ${w.name}?`,'All people, places, things and facts in it disappear. Your characters and chats stay.','Delete',()=>{dropWorld(w);location.hash='worlds'});
@@ -1115,9 +1261,9 @@ const upgrade=async()=>{
     for(const w of await tx('kv','readonly',s=>s.getAll(IDBKeyRange.bound('world:','world:\uffff'))))D.worlds.set(w.id,w);
     const s=await tx('kv','readonly',s=>s.get('settings'))||{};Object.assign(S,s,{look:{...LOOK0,...s.look}});
     wall=await tx('kv','readonly',s=>s.get('wall'))||'';wip=await tx('kv','readonly',s=>s.get('wip'))||{};
-    navigator.storage?.persist?.().catch(()=>{});const used=JSON.stringify([...D.worlds.values()].flatMap(w=>w.items.map(x=>x.own)))+JSON.stringify(Object.values(wip).map(x=>x.v?.own));for(const k of await tx('kv','readonly',s=>s.getAllKeys(IDBKeyRange.bound('snd:','snd:\uffff'))))if(!used.includes(k))del('kv',k);await upgrade();
+    navigator.storage?.persist?.().catch(()=>{});const used=JSON.stringify([...D.worlds.values()].flatMap(w=>w.items.map(x=>x.own)))+JSON.stringify(Object.values(wip).map(x=>x.v?.own));for(const k of await tx('kv','readonly',s=>s.getAllKeys(IDBKeyRange.bound('snd:','snd:\uffff'))))if(!used.includes(k))del('kv',k);const kept=new Set(everybody().flatMap(o=>o.photos||[]));for(const k of await tx('kv','readonly',s=>s.getAllKeys(IDBKeyRange.bound('pic:','pic:\uffff'))))if(!kept.has(k))del('kv',k);await upgrade();
   }catch(e){idb=null}
-  applyLook();
+  applyLook('');
   if(!idb||!(await tx('kv','readonly',s=>s.get('seeded')))){
     const q={intro:'Elias is an example character, feel free to change him. He tends the bar on the night boat.',looks:'Tall, gray at the temples, rolled-up sleeves.',person:'Calm, dry humor, notices everything and says little about himself.',voice:'Short sentences. He would rather ask a question than answer one.'};
     const c={id:'voorbeeld',name:'Elias Brandt',age:38,pic:'',keys:[],q,desc:build(q),scen:'{{user}} is the last guest at the bar of the night boat. Outside, the wind is picking up.',hello:'*I set down a clean glass and look at the door that just closed behind you.* "You can\'t sleep, or you don\'t want to sleep. Those are two different drinks. Which one will it be?"',ex:'',world:''};
