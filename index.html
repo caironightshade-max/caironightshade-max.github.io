@@ -72,6 +72,8 @@ nav a.on{color:var(--on);background:var(--hot)}
 .bub .n{display:block;font-weight:800;font-size:.875em}
 .bub .n svg{vertical-align:-3px;margin-right:4px}.bub.sms{border:2px solid color-mix(in srgb,currentColor 45%,transparent)}
 .bub.scn{max-width:560px;margin:4px auto 16px;background:var(--raise);color:var(--ink);border-radius:12px;text-align:center;font-style:italic}.bub.scn b{display:block;font-style:normal;font-size:.875em}
+#turn{display:flex;align-items:center;gap:6px;overflow-x:auto;background:var(--panel);padding:6px 10px 0;font-size:14px}#turn>span{flex:none;color:var(--soft)}
+#turn button{flex:none;display:flex;align-items:center;gap:6px;font-size:14px;padding:4px 12px 4px 6px;border-radius:22px;border:2px solid transparent}#turn button[data-st=speak]{background:var(--hot);color:var(--on)}#turn button[data-st=act]{border-color:var(--hot)}#turn button[data-st=off]{opacity:.6;text-decoration:line-through}#turn button i{font-size:13px}#turn .av{width:28px;height:28px;font-size:14px}
 #phone{display:flex;align-items:center;gap:8px;background:var(--panel);padding:6px 12px 0;font-size:14px}#phone span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#phone button{font-size:14px;padding:4px 12px}
 .me{flex-direction:row-reverse}.me .bub{background:var(--mine);color:var(--mineink);border-radius:var(--r) var(--r) 4px var(--r)}
 .bub em{opacity:.86}.bub .th{font-size:.9em;font-style:italic;opacity:.8}
@@ -105,7 +107,7 @@ dialog h3{font-size:24px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
 .themes button.on{border-color:var(--hot)}
 .themes i{display:flex;gap:4px}.themes i s{width:18px;height:18px;border-radius:50%}
 #demo{height:230px;border-radius:18px;border:1px solid var(--line)}
-#toast{position:fixed;inset:auto auto 90px 50%;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:600;max-width:90%;margin:0;border:0}
+#toast{position:fixed;inset:auto auto 134px 50%;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:600;max-width:90%;margin:0;border:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -214,9 +216,24 @@ const onlyTexts=t=>{const n=x=>x.trim().split(/\s+/).length;
   let out;if(first>=0){const all=l.slice(first),many=all.filter(tag).length>1;out=all.filter(x=>!many||tag(x)).map(x=>tag(x)?tag(x)[1]:x)}
   else out=l.flatMap(x=>{const q=[...x.matchAll(/["“]([^"”]+)["”]/g)].map(y=>y[1]);return q.length?q:[x]});
   return out.map(x=>x.replace(/^["“](.*)["”]$/,'$1').replace(/[ \t]{2,}/g,' ').trim()).filter(x=>/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(x)).slice(0,2).map(x=>'[text] '+x).join('\n')};
+// finds the speaker at the start of a line: **Phoebe:** ...
+const namer=c=>{const all=[c,...itemsOf(c,'person')],hit=s=>{s=s.trim().toLowerCase();return all.find(x=>x.name.toLowerCase()===s)||all.find(x=>x.name.toLowerCase().split(/\s+/)[0]===s)};
+  return t=>{const h=t.match(/^\s*(?:\*\*)?([^*":\n]{1,40}?)\s*(?::\s*\*\*|\*\*\s*:|:)\s*(.*)$/),w=h&&hit(h[1]);return w?[w,h[2]]:null}};
+// whose turn is it: 'main' is the character, the rest are people in the scene
+const present=ch=>['main',...itemsOf(D.chars.get(ch.char),'person').filter(x=>(ch.scene||[]).includes(x.id)).map(x=>x.id)];
+// every person has a position: speak (default), act (only an action, no words) or off (waits)
+const stateOf=(ch,id)=>ch.turns?.[id]||'speak';
+const picks=ch=>{const l=present(ch);if(l.length<2||l.every(x=>stateOf(ch,x)==='speak'))return null;return l.filter(x=>stateOf(ch,x)!=='off')}; // null: everyone may react
+const byId=(c,id)=>id==='main'?c:itemsOf(c,'person').find(x=>x.id===id);
+// only an action: take out the spoken words and keep it short
+const wordless=t=>{t=t.replace(/["“][^"”\n]*(?:["”]|$)/gm,' ');const b=[...t.matchAll(/\*([^*\n]+)\*?/g)].map(x=>x[1].trim()),x=(b.length?b.join(' '):t).replace(/[*()]/g,' ').replace(/\s+/g,' ').replace(/ ([.,!?…])/g,'$1').trim();
+  if(!/\p{L}{2}/u.test(x))return '';return '*'+x.split(/(?<=[.!?…])\s+/).slice(0,2).join(' ')+'*'};
+// drop the parts of people who have to wait
+const keepOnly=(t,only,acts,c,p)=>{const nn=namer(c),me=(p?.name||'').toLowerCase(),nm=l=>{const x=nn(l);if(x||!me)return x;const h=l.match(/^\s*\*\*([^*\n]{1,40}?):?\*\*:?\s*(.*)$/),w=h?.[1].trim().toLowerCase();return w&&(w===me||w===me.split(/\s+/)[0])?[p,h[2]]:null},id=w=>w===c?'main':w.id,first=byId(c,only.includes('main')?'main':only[0])||c,out=[{who:first,text:''}];
+  for(const l of t.split('\n')){const x=nm(l);if(x&&x[0]!==out.at(-1).who)out.push({who:x[0],text:x[1]});else out.at(-1).text+=(out.at(-1).text?'\n':'')+(x?x[1]:l)}
+  return out.filter(x=>only.includes(id(x.who))).map(x=>({who:x.who,text:acts.includes(id(x.who))?wordless(x.text):x.text.trim()})).filter(x=>x.text).map((x,i)=>i||x.who!==first?`**${x.who.name}:** ${x.text}`:x.text).join('\n\n')};
 const segs=(m,c,p)=>{if(m.role==='user')return [{who:p||{name:'You'},text:txt(m),sms:!!m.sms}];
-  const ppl=itemsOf(c,'person'),all=[c,...ppl],hit=s=>{s=s.trim().toLowerCase();return all.find(x=>x.name.toLowerCase()===s)||all.find(x=>x.name.toLowerCase().split(/\s+/)[0]===s)};
-  const nm=t=>{const h=t.match(/^\s*(?:\*\*)?([^*":\n]{1,40}?)\s*(?::\s*\*\*|\*\*\s*:|:)\s*(.*)$/),w=h&&hit(h[1]);return w?[w,h[2]]:null},out=[{who:ppl.find(x=>x.id===m.by)||c,text:''}];
+  const nm=namer(c),out=[{who:itemsOf(c,'person').find(x=>x.id===m.by)||c,text:''}];
   for(const l of txt(m).split('\n')){let t=l,w=null,x=nm(t);if(x)[w,t]=x;const g=t.match(TEXTED);if(g){t=t.slice(g[0].length);x=nm(t);if(x)[w,t]=x}
     const e=out.at(-1);if(w||g)out.push({who:w||e.who,text:t,sms:!!g});else if(e.sms&&/^\s*[*(]/.test(l))out.push({who:e.who,text:l});else e.text+=(e.text?'\n':'')+l}
   const r=out.map(s=>({...s,text:s.text.trim()})).filter(s=>s.text);return r.length?r:[{who:out[0].who,text:''}]};
@@ -289,7 +306,7 @@ const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   L.push(`# ${c.name}\nAge: ${ageText(c)}\n${F(c.desc)}`);
   L.push('Text the user writes in (parentheses) is a stage direction about what happens next. Act on it without repeating it.');
   if(ch.msgs.some(m=>m.kind==='scene'))L.push('A block that starts with [scene] is narration that sets a new scene. It tells you what is true from then on: the place, the time and who is where. Do not repeat it, do not answer it as if someone said it, and never write [scene] yourself.');
-  if(ch.phone||ch.msgs.some(m=>m.sms))L.push('A message that starts with [text] is a text message sent by phone. The two people are then in different places: they cannot see, hear or touch each other, and only know what the texts say.');
+  if(ch.phone||ch.msgs.some(m=>m.sms))L.push('A message that starts with [text] or [text to a name] is a text message sent by phone. The two people are then in different places: they cannot see, hear or touch each other, and only know what the texts say.');
   if(here.length)L.push(`# Side characters in the scene\nYou also play these people. They have their own goals and opinions, and they act and speak when it makes sense; not all of them in every reply. ${c.name} stays the main character. Start each side character's part on a new paragraph with their name in bold, like **Name:**. When ${c.name} continues after someone else, start with **${c.name}:**. Everyone follows the same writing style as ${c.name} and speaks only for themselves.\n\n`+here.map(x=>`## ${x.name} (age ${ageText(x)})\n${F(x.desc)}`).join('\n\n'));
   if(away.length)L.push('# Others in this world\nNot present now. They may be mentioned, call or arrive when the story gives a good reason. If one does, start their part with their name in bold.\n'+away.map(x=>`- ${x.name}: ${hit(x)?F(x.desc):F(x.desc).slice(0,240)}`).join('\n'));
   if(place)L.push(`# Where the scene is now: ${place.name}\n${F(place.desc)}`);
@@ -305,8 +322,8 @@ const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   if(S.notes.length)L.push('# Extra instructions from the user\n'+S.notes.map(x=>'- '+F(x)).join('\n'));
   L.push(...feedback(c,p,ch,upto,minor));
   return L.join('\n\n')};
-const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me);
-  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.role;let t=role==='user'?txt(m):m.sms?onlyTexts(txt(m))||txt(m):freshen(txt(m),w,me);if(!t)continue;if(m.kind==='scene')t='[scene] '+t;else if(m.sms&&role==='user')t='[text] '+t;room-=t.length;if(room<0&&n>=4)break;n++;
+const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me),c=D.chars.get(ch.char),nm=namer(c);
+  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.role;let t=role==='user'?txt(m):m.sms?onlyTexts(txt(m))||txt(m):freshen(txt(m),w,me);if(!t)continue;if(m.kind==='scene')t='[scene] '+t;else if(m.sms&&role==='user')t=(m.sms!=='main'&&byId(c,m.sms)?`[text to ${byId(c,m.sms).name}] `:'[text] ')+t;else if(role!=='user'&&m.by&&byId(c,m.by)&&m.by!=='main'&&!nm(t.split('\n')[0]))t=`**${byId(c,m.by).name}:** `+t;room-=t.length;if(room<0&&n>=4)break;n++;
     if(out[0]?.role===role)out[0].content=t+'\n\n'+out[0].content;else out.unshift({role,content:t})}
   return out};
 const explain=(st,b)=>{const m=b?.error?.message||b?.message||'';
@@ -481,21 +498,28 @@ const PHONE='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke=
 const killChar=c=>{D.chars.delete(c.id);del('chars',c.id);delete wip['chars:'+c.id];for(const ch of [...D.chats.values()])if(ch.char===c.id)killChat(ch)};
 const killPersona=p=>{D.personas.delete(p.id);del('personas',p.id);delete wip['personas:'+p.id]};
 const bubbles=(m,c,p)=>m.kind==='scene'?`<div class="bub scn"><b>New scene</b>${fmt(txt(m))}</div>`:segs(m,c,p).map(s=>`<div class="msg ${m.role==='user'?'me':''}">${av(s.who)}<div class="bub ${s.sms?'sms':''}">${s.sms||(s.who!==c&&m.role!=='user')?`<span class="n">${s.sms?PHONE:''}${esc(m.role==='user'?'Text message':s.sms?s.who.name+', text message':s.who.name)}</span>`:''}${s.text?fmt(s.text):'<span class="soft">writing…</span>'}</div></div>`).join('');
-const generate=async(ch,mode='new',by='',wrong='')=>{
+const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   if(job)return;if(!ready())return needKey();
   const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;hush();
+  const ph=phoneOf(ch),ask1=by?[].concat(by):ph?null:picks(ch);
+  if(mode!=='again'&&ask1&&!ask1.length)return toast('Nobody is set to react. Tap a name above the message box.');
   errs.delete(ch.id);let m,upto=ch.msgs.length;
   if(mode==='again'){m=ch.msgs.at(-1);upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}
-  else{const ph=phoneOf(ch),sms=!by||by===ph?ph:'';m={id:uid(),role:'assistant',alts:[''],sel:0,by:by||(sms!=='main'?sms:''),sms};ch.msgs.push(m)}
+  else{const sms=!by||by===ph?ph:'';m={id:uid(),role:'assistant',alts:[''],sel:0,by:sms?(sms!=='main'?sms:''):ask1&&!ask1.includes('main')?ask1[0]:'',sms,only:sms?null:ask1,acts:sms||!ask1?[]:by?act?ask1:[]:ask1.filter(x=>stateOf(ch,x)==='act')};ch.msgs.push(m)}
   const slot=m.sel,sys=system(c,p,ch,upto,!!m.sms),msgs=[{role:'system',content:sys},...history(ch,sys,upto)],who=itemsOf(c,'person').find(x=>x.id===m.by);
   const me=p?.name||'the user',N=who?.name||c.name,notes=[];
-  if(who)notes.push(m.sms?`(Write only ${N}'s part. Do not write for ${c.name} or ${me}.)`:`(${N} reacts now. Write only ${N}'s part, starting with **${N}:**. Do not write for ${c.name} or ${me}.)`);
+  const only=m.sms?null:(m.only||(m.by?[m.by]:null))?.filter(x=>byId(c,x)),list=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0];
+  if(who&&m.sms)notes.push(`(Write only ${N}'s part. Do not write for ${c.name} or ${me}.)`);
+  const acts=(m.acts||[]).filter(x=>only?.includes(x));
+  if(only?.length){const nam=x=>byId(c,x).name,on=only.filter(x=>!acts.includes(x)).map(nam),quiet=acts.map(nam),wait=list([...present(ch).filter(x=>!only.includes(x)).map(nam),me]);
+    if(on.length)notes.push(on.length>1?`(${list(on)} react now, to ${me} and to each other. Give each of them a part of their own on a new paragraph, starting with their name in bold, like **${on[0]}:**. Do not write any words, actions or thoughts for ${wait}.)`:`(${on[0]} reacts now. Write only ${on[0]}'s part, starting with **${on[0]}:**. Do not write any words, actions or thoughts for ${wait}.)`);
+    if(quiet.length)notes.push(`(${on.length?'Besides that, ':''}${list(quiet)} ${quiet.length>1?'react':'reacts'} without a single word${quiet.length>1?', each':''} in a paragraph starting with the name in bold, like **${quiet[0]}:**. Write one or two sentences between *asterisks* with only a physical reaction that fits what just happened, such as a gasp, a laugh, a look or something that falls from the hands. No speech, no quotation marks, no thoughts.${on.length?'':` Do not write anything for ${wait}.`})`)}
   if(m.sms)notes.push(`(${me} and ${N} are apart and are texting. Write only what appears on ${me}'s phone: one text message from ${N}, or two at the very most. Keep it short, the way people really text. Every message goes on its own line and starts with [text]. ${me} cannot see ${N}, so write no actions, no narration, no thoughts and no quotation marks. Anything ${me} wrote between asterisks happens on ${me}'s side and ${N} does not know about it. For this reply, these rules go before all other writing rules.)`);
-  else if(!who&&ch.msgs.slice(0,upto).slice(-4).some(x=>x.sms))notes.push('(This is no longer by phone. Do not write text messages now.)');
-  if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:[who?'':msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)',...notes].filter(Boolean).join('\n\n')});else if(notes.length)msgs.at(-1).content+='\n\n'+notes.join('\n\n');
+  else if(ch.msgs.slice(0,upto).slice(-4).some(x=>x.sms))notes.push('(This is no longer by phone. Do not write text messages now.)');
+  if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:[who||only?.length?'':msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)',...notes].filter(Boolean).join('\n\n')});else if(notes.length)msgs.at(-1).content+='\n\n'+notes.join('\n\n');
   if(wrong)msgs.at(-1).content+=`\n\n(Your last attempt at this reply was rejected. What was wrong: ${wrong}. Write a clearly different reply that fixes this, and do not mention this note.)`;
   const J=job={ch,m,ctl:new AbortController()};sel=null;drawChat();down();
-  const show=t=>{m.alts[slot]=m.sms?onlyTexts(t):t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .body`);if(b)b.innerHTML=bubbles(m,c,p);if(stick)down()}};
+  const show=t=>{m.alts[slot]=m.sms?onlyTexts(t):only?.length?keepOnly(t,only,acts,c,p):t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .body`);if(b)b.innerHTML=bubbles(m,c,p);if(stick)down()}};
   try{const t=await call(msgs,{signal:J.ctl.signal,onText:show,max:m.sms?300:LEN[S.len][1]});
     if(!t.trim()||!m.alts[slot].trim())throw Error('The model gave an empty answer. Try again or pick another model.')}
   catch(e){if(e.name!=='AbortError')errs.set(ch.id,e.message)}
@@ -505,27 +529,34 @@ const generate=async(ch,mode='new',by='',wrong='')=>{
   if(!errs.has(ch.id))remember(ch)};
 const needKey=()=>open(`<h3>Connect an AI first</h3><p>The app needs an API key and a model before anyone can answer. You only do this once.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">To settings</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='settings'}});
 const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready())return needKey();
-  if(t){cur.msgs.push({id:uid(),role:'user',alts:[t],sel:0,sms:phoneOf(cur)});i.value='';i.style.height='';drafts[cur.id]='';saveChat(cur)}
+  if(t){cur.msgs.push({id:uid(),role:'user',alts:[t],sel:0,sms:phoneOf(cur)});i.value='';i.style.height='';drafts[cur.id]='';saveChat(cur);
+    if(!phoneOf(cur)&&picks(cur)?.length===0){sel=null;drawChat();return down()}} // everyone waits: only place the message
   generate(cur)};
 const thumb=(m,v)=>`<button data-a="${v>0?'like':'dislike'}" aria-label="${v>0?'Good reply':'Bad reply'}" aria-pressed="${m.votes?.[m.sel]===v}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ${v<0?'style="transform:rotate(180deg)"':''}><path d="M2 21h4V9H2v12zM22 10a2 2 0 0 0-2-2h-6l1-4.600a1.500 1.500 0 0 0-.4-1.400L13.500 1 7.600 7a2 2 0 0 0-.6 1.400V19a2 2 0 0 0 2 2h8.500a2 2 0 0 0 1.900-1.200l2.500-6.300c.1-.2.1-.5.1-.8V10z"/></svg></button>`;
 const drawChat=()=>{
   const ch=cur,c=D.chars.get(ch.char)||{name:'Deleted character'},p=personaOf(ch),mine=job?.ch===ch,last=ch.msgs.at(-1),place=itemsOf(c,'place').find(x=>x.id===ch.place);
   if($('#chat').dataset.id!==ch.id){$('#chat').dataset.id=ch.id;
-    $('#chat').innerHTML=`<header></header><div id="log" class="log"></div><div id="phone" hidden></div><div id="bar"><button id="plus" aria-label="Set a scene or send a text message">+</button><textarea id="say" rows="1" aria-label="Message"></textarea><button id="go" class="main"></button></div>`;
+    $('#chat').innerHTML=`<header></header><div id="log" class="log"></div><div id="turn" hidden></div><div id="phone" hidden></div><div id="bar"><button id="plus" aria-label="Set a scene or send a text message">+</button><textarea id="say" rows="1" aria-label="Message"></textarea><button id="go" class="main"></button></div>`;
     const s=$('#say');s.value=drafts[ch.id]||'';
     const size=()=>{s.style.height='auto';s.style.height=s.scrollHeight+2+'px';drafts[cur.id]=s.value;label()};
     s.oninput=size;s.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();send()}};
-    $('#go').onclick=()=>job?.ch===cur?job.ctl.abort():send();$('#log').onclick=logClick;$('#plus').onclick=()=>plusDlg(cur);$('#phone').onclick=e=>{if(e.target.closest('button')){cur.phone='';saveChat(cur);drawChat()}}}
+    $('#go').onclick=()=>job?.ch===cur?job.ctl.abort():send();$('#log').onclick=logClick;$('#plus').onclick=()=>plusDlg(cur);$('#turn').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;const x=$('#turn').scrollLeft,n={speak:'act',act:'off',off:'speak'}[stateOf(cur,t)],who=byId(D.chars.get(cur.char),t)?.name.split(' ')[0];
+      cur.turns={...cur.turns,[t]:n};saveChat(cur);drawChat();$('#turn').scrollLeft=x;toast({speak:who+' speaks and acts',act:who+' only does something, without words',off:who+' waits'}[n])};$('#phone').onclick=e=>{if(e.target.closest('button')){cur.phone='';saveChat(cur);drawChat()}}}
   const old=$('#log').scrollTop;backdrop($('#log'),ch);
+  // one tap to give somebody the next turn
+  const ph=phoneOf(ch),here=present(ch),short=id=>(byId(c,id)?.name||'').split(' ')[0],spoke=!last||last.role==='user'||last.sms?'':(last.only?last.only.length===1&&last.only[0]:last.by||'main');
+  const turns=mine||!last||here.length<2&&(!ph||ph==='main')?'':here.filter(x=>x!==ph&&x!==spoke).flatMap(x=>{const b=(a,t)=>`<button data-a="turn" data-t="${esc(x)}" ${a?'data-act="1"':''}>${esc(t)}</button>`,n=short(x);return ph||stateOf(ch,x)==='off'?[b(0,`Let ${n} react`),b(1,n+': only an action')]:stateOf(ch,x)==='act'?[b(1,n+': only an action')]:[b(0,`Let ${n} react`)]}).join('');
   $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div><button data-h="scene">Scene</button><button data-h="mem">Memory</button><button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
   $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mem')memDlg(ch);if(h==='scene')sceneDlg(ch);if(h==='menu')menuDlg(ch)};
   $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Send the first message, or tap Continue to let ${esc(c.name)} start.</div>`)+ch.msgs.map(m=>{
     const u=m.role==='user',isLast=m===last;
     let a='';if(sel===m.id&&!mine)a+=`${!u&&!(isLast&&ch.msgs.length>1)?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="read">${talking===m.id?'Stop reading':'Read aloud'}</button><button data-a="copy">Copy</button><button data-a="key">Remember</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
     if(isLast&&!u&&!mine&&ch.msgs.length>1)a=`${m.alts.length>1?`<button data-a="prev" aria-label="Previous version" ${m.sel?'':'disabled'}>‹</button><span>${m.sel+1} of ${m.alts.length}</span><button data-a="next" aria-label="Next version" ${m.sel<m.alts.length-1?'':'disabled'}>›</button>`:''}<button data-a="again">Try again</button>${thumb(m,1)}${thumb(m,-1)}`+(talking===m.id&&sel!==m.id?'<button data-a="read">Stop reading</button>':'')+a;
+    if(isLast)a+=turns;
     return `<div data-m="${esc(m.id)}"><div class="body">${bubbles(m,c,p)}</div>${a?`<div class="acts ${u?'r':''}">${a}</div>`:''}</div>`}).join('')
     +(errs.has(ch.id)?`<div class="err" role="alert">${esc(errs.get(ch.id))}<br><button data-a="retry">Try again</button></div>`:'');
-  const ph=phoneOf(ch),pn=ph==='main'?c.name:itemsOf(c,'person').find(x=>x.id===ph)?.name;$('#phone').hidden=!ph;$('#phone').innerHTML=ph?`${PHONE}<span>Texting with ${esc(pn)}</span><button>Put phone away</button>`:'';
+  $('#turn').hidden=!!ph||here.length<2;$('#turn').innerHTML=`<span>Who reacts?</span>`+here.map(x=>`<button data-t="${esc(x)}" data-st="${stateOf(ch,x)}" aria-label="${esc(short(x))}: ${{speak:'speaks',act:'only an action',off:'waits'}[stateOf(ch,x)]}">${av(byId(c,x))}${esc(short(x))}${stateOf(ch,x)==='act'?' <i>action</i>':''}</button>`).join('');
+  const pn=ph==='main'?c.name:itemsOf(c,'person').find(x=>x.id===ph)?.name;$('#phone').hidden=!ph;$('#phone').innerHTML=ph?`${PHONE}<span>Texting with ${esc(pn)}</span><button>Put phone away</button>`:'';
   $('#log').scrollTop=old;label()};
 const label=()=>{const b=$('#go');if(b)b.textContent=job?.ch===cur?'Stop':$('#say').value.trim()?'Send':'Continue';if(b)b.disabled=!!job&&job.ch!==cur;const s=$('#say');if(s)s.placeholder=phoneOf(cur)?'Type a text message':'Type a message'};
 const logClick=async e=>{
@@ -534,6 +565,7 @@ const logClick=async e=>{
   if(!m||job?.ch===ch)return;
   if(!a){if(e.target.closest('.bub')&&!String(getSelection())){sel=sel===id?null:id;drawChat()}return}
   if(a==='again')return generate(ch,'again');
+  if(a==='turn')return job?toast('Wait until the current answer is done.'):generate(ch,'new',e.target.closest('[data-t]').dataset.t,'',!!e.target.closest('[data-act]'));
   if(a==='read')return speak(m);
   if(a==='like')return like(ch,m);
   if(a==='dislike')return dislike(ch,m);
