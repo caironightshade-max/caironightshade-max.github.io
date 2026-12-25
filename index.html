@@ -8,7 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1c1119">
 <meta name="robots" content="noindex">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff7a66'/%3E%3Cpath d='M14 18h36v24H32l-10 9v-9h-8z' fill='%231c1119'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='110' fill='%231c1119'/%3E%3Cpath d='M160 118h192a50 50 0 0 1 50 50v112a50 50 0 0 1-50 50h-76l-74 66c-5 4-12 1-12-6v-60h-30a50 50 0 0 1-50-50V168a50 50 0 0 1 50-50z' fill='%23ff7a66'/%3E%3C/svg%3E">
 <style>
 /* the colors are set by applyLook() */
 :root{color-scheme:dark;--bg:#1c1119;--panel:#2a1a26;--raise:#3a2534;--line:#4d3445;--ink:#fbeee9;--soft:#cdb3bd;--hot:#ff7a66;--on:#1b1013;--mine:#ff7a66;--mineink:#1b1013;--theirs:#2a1a26;--theirsink:#fbeee9;--risk:#ff9d9d;--fs:16px;--font:Figtree;--title:"EB Garamond";--r:18px}
@@ -43,9 +45,14 @@ a{color:inherit}
 #page{flex:1;overflow-y:auto;padding:calc(20px + env(safe-area-inset-top)) 16px 24px}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
-nav{display:flex;background:var(--panel);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
-nav a{flex:1 1 auto;display:grid;place-items:center;min-height:52px;text-decoration:none;color:var(--soft);font-weight:600;font-size:13px;border-radius:12px;padding:0 4px}
-nav a.on{color:var(--on);background:var(--hot)}
+nav{display:flex;border-top:1px solid var(--line);background:var(--bg);padding:4px 4px calc(4px + env(safe-area-inset-bottom))}
+nav a{flex:1 1 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;text-decoration:none;color:var(--soft);font-size:13px;border-radius:12px;padding:0 2px}
+nav a svg{width:24px;height:24px}nav a.on{color:var(--ink);font-weight:700}nav a.on svg{color:var(--hot)}
+/* start screen */
+.credit{background:none;padding:4px 0 4px 8px;text-align:right;line-height:1.3;font-weight:400;font-size:14px;color:var(--soft);flex:none;border-radius:8px}.credit b{display:block;font-size:16px;font-weight:600;color:var(--ink)}.credit.low b{color:var(--risk)}
+.news{display:flex;align-items:center;gap:12px;background:var(--raise);border-radius:16px;padding:8px 8px 8px 16px;margin-bottom:16px}.news span{flex:1}
+.hero{border-radius:22px;overflow:hidden;background:var(--panel);margin-bottom:18px}.hero .shot{position:relative;height:min(30dvh,240px);overflow:hidden}.hero .shot>svg,.hero .shot>img:not(.av){display:block;width:100%;height:100%;object-fit:cover}
+.hero .av{position:absolute;left:16px;bottom:12px;width:66px;height:66px;font-size:26px;border:3px solid var(--panel)}.hero .in{padding:16px 18px 18px}.hero h2{font:500 28px/1.1 var(--title),Georgia,serif;margin:0;overflow-wrap:anywhere}.hero p{margin:8px 0 14px;overflow-wrap:anywhere}.hero .main{width:100%;min-height:52px;border-radius:26px}
 .av{border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;font-weight:800;color:#1c1119;width:44px;height:44px}
 .row{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:12px 0;font-weight:400}
 .row>div{flex:1}.row b,.row small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -106,6 +113,7 @@ dialog[open]{animation:sheet .24s ease-out}@keyframes sheet{from{transform:trans
 @media(min-width:700px){dialog{margin:auto;border-radius:22px}}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
 dialog h3{font-size:28px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
+.btn{display:grid;place-items:center;min-height:44px;border-radius:12px;background:var(--hot);color:var(--on);padding:8px 16px;font-weight:600;text-decoration:none}
 .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
 .foot .left{margin-right:auto}
 .pic{display:flex;align-items:center;gap:14px;margin-top:12px}.pic .av{width:84px;height:84px;font-size:32px}.pic .av.sq{border-radius:14px}
@@ -129,7 +137,7 @@ dialog h3{font-size:28px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
 <div id="app">
   <main id="page"></main>
   <section id="chat" hidden></section>
-  <nav id="nav"><a href="#chats">Chats</a><a href="#characters">Characters</a><a href="#personas">Personas</a><a href="#worlds">Worlds</a><a href="#settings">Settings</a></nav>
+  <nav id="nav"><a href="#chats"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C10 4.500 7 4 3 4v14c4 0 7 .5 9 2 2-1.500 5-2 9-2V4c-4 0-7 .5-9 2zM12 6v14"/></svg>Stories</a><a href="#characters"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c.6-3.800 3-6 6.500-6s5.900 2.200 6.500 6M16 5a3.300 3.300 0 0 1 0 6.300M18 14.500c2 .8 3.200 2.700 3.500 5.500"/></svg>Characters</a><a href="#personas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c.7-4.200 3.500-6.500 7.500-6.500s6.800 2.300 7.500 6.500"/></svg>Personas</a><a href="#worlds"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5.500 5 12.500 0 18M12 3c-5 5.500-5 12.500 0 18"/></svg>Worlds</a><a href="#settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.700"/><circle cx="8" cy="17" r="2.700"/></svg>Settings</a></nav>
 </div>
 <dialog id="dlg"></dialog>
 <div id="toast" popover="manual" role="status"></div>
@@ -141,7 +149,8 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false};
-const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,film:0,lessons:[],look:{...LOOK0}};
+const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
+const BUILD=20; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -152,8 +161,10 @@ const openDb=()=>new Promise((ok,no)=>{const r=indexedDB.open('nachtpraat',1);
   r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const tx=(store,mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction(store,mode),q=fn(t.objectStore(store));
   t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)});
-const put=async(store,o,key=o.id)=>{if(!idb)return;try{await tx(store,'readwrite',s=>s.put(o,key))}catch(e){toast('Saving failed: '+(e?.message||'unknown error'))}};
-const del=async(store,id)=>{if(idb)try{await tx(store,'readwrite',s=>s.delete(id))}catch(e){toast('Deleting failed')}};
+const ME=uid();let rev='';
+const mark=()=>{rev=ME+':'+uid();return tx('kv','readwrite',s=>s.put(rev,'rev')).catch(()=>{})};
+const put=async(store,o,key=o.id)=>{if(!idb)return;try{await tx(store,'readwrite',s=>s.put(o,key));mark()}catch(e){toast('Saving failed: '+(e?.message||'unknown error'))}};
+const del=async(store,id)=>{if(idb)try{await tx(store,'readwrite',s=>s.delete(id));mark()}catch(e){toast('Deleting failed')}};
 const saveS=()=>put('kv',{...S},'settings');
 const saveChat=c=>{c.at=Date.now();return put('chats',c)};
 const saveWorld=w=>put('kv',w,'world:'+w.id);
@@ -345,16 +356,40 @@ const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[],me=(per
   return out};
 const explain=(st,b)=>{const m=b?.error?.message||b?.message||'';
   return ({401:'The API key is not correct. Check it in Settings.',402:'You are out of credits at the AI service.',403:'The AI service refused this request.',404:'This model is not available for your account. Pick another model, or check the privacy settings at the AI service.',429:'Too many requests. Wait a moment or pick another model.'}[st]||`The AI service gave an error (${st}).`)+(m?' Message: '+m:'')};
+/* ---------- credit ---------- */
+// OpenRouter tells a normal key what it has used, not what is left. So you fill in your credit once and the app subtracts what you use.
+const isOR=()=>/openrouter\.ai/.test(S.base)&&!!S.key;
+const keyMark=()=>{let h=7;for(const c of S.key)h=(h*31+c.charCodeAt(0))%2147483647;return h};
+let spend=null,today=null,askedAt=0;
+const left=()=>S.credit?Math.max(0,S.credit.amount-Math.max(0,(spend??S.credit.last)-S.credit.used)):null;
+const perAnswer=()=>S.costs.length?S.costs.reduce((a,b)=>a+b,0)/S.costs.length:.002;
+const answers=()=>{const n=(left()||0)/perAnswer();return n>=1000?Math.round(n/100)*100:n>=100?Math.round(n/10)*10:Math.floor(n)};
+const money=x=>'$'+x.toFixed(2),count=n=>n.toLocaleString('en-US');
+const isLow=()=>!!S.credit&&isOR()&&answers()<150;
+const paid=(cost,answer)=>{if(!(cost>0)||!isOR())return;if(S.credit){spend=(spend??S.credit.last)+cost;S.credit.last=spend}else if(spend!=null)spend+=cost;if(answer)S.costs=[...S.costs,+cost].slice(-30);saveS()};
+// asks OpenRouter how much this key has used
+const tally=async force=>{if(!isOR()||!navigator.onLine||!force&&Date.now()-askedAt<60000)return false;askedAt=Date.now();
+  try{const r=await fetch(S.base.replace(/\/+$/,'')+'/key',{headers:{Authorization:'Bearer '+S.key}});if(!r.ok)return false;const d=(await r.json()).data;if(!(d?.usage>=0))return false;
+    if(S.credit&&(S.credit.local||S.credit.key!==keyMark())){S.credit={amount:left(),used:d.usage,last:d.usage,key:keyMark()};spend=null} // another key starts counting again; so does a credit that was counted without OpenRouter
+    spend=Math.max(spend??0,d.usage);today=d.usage_daily??null;if(S.credit){S.credit.last=spend;saveS()}return true}catch{return false}};
+const creditDlg=()=>{const has=!!S.credit;open(`<h3>Your credit</h3>${has?`<p style="font-size:1.25em;margin:4px 0"><b>${money(left())}</b>, about ${count(answers())} answers</p><p class="soft">One answer costs you about ${(perAnswer()*100).toFixed(2)} cents on average.${today!=null?` You used ${money(today)} today.`:''} This is an estimate.</p>`:'<p>OpenRouter only tells the app how much you use, not how much is left. Fill in your credit once, and the app counts on from there.</p>'}
+  <p style="margin:14px 0"><a href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener">See or add credit on OpenRouter</a></p>
+  <label for="cr">${has?'Did you add credit, or is it not right? Fill in what OpenRouter shows now':'What does OpenRouter show now, in dollars?'}</label><input id="cr" inputmode="decimal" autocomplete="off" placeholder="For example: 4.55"><div class="foot"><button type="button" id="no">Close</button><button class="main">Save</button></div>`,f=>{
+    f.querySelector('#no').onclick=shut;f.onsubmit=async e=>{e.preventDefault();const v=parseFloat(f.querySelector('#cr').value.replace(',','.').replace(/[^\d.]/g,''));if(!(v>=0))return toast('Fill in an amount, such as 4.55.');
+      const b=f.querySelector('.main');b.disabled=true;const known=await tally(true);if(!known)spend=0;
+      S.credit={amount:v,used:spend,last:spend,key:keyMark(),local:!known};S.warned=0;saveS();shut();home();toast('Your credit is filled in')}})};
+// one warning when it gets low, one when it is almost gone
+const warnLow=async()=>{await tally();if(!isLow())return;const n=answers(),step=n<30?2:1;if(S.warned>=step)return;S.warned=step;saveS();toast(`Your credit is running low: about ${n} answers left.`)};
 const call=async(messages,{signal,onText,max,temp,model})=>{
   let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:model||S.model,messages,stream:!!onText,max_tokens:max,temperature:temp??S.temp,...(onText&&/openrouter\.ai/.test(S.base)?{repetition_penalty:1.05}:{})})})}
   catch(e){if(e.name==='AbortError')throw e;throw Error('No connection to the AI service. Check your internet and the address in Settings.')}
   if(!r.ok)throw Error(explain(r.status,await r.json().catch(()=>null)));
-  if(!onText){const j=await r.json();if(j.error)throw Error(explain(j.error.code,j));return j.choices?.[0]?.message?.content||''}
-  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='';
+  if(!onText){const j=await r.json();if(j.error)throw Error(explain(j.error.code,j));paid(j.usage?.cost);return j.choices?.[0]?.message?.content||''}
+  const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='',cost=0;
   const line=l=>{if(!l.startsWith('data:'))return;const d=l.slice(5).trim();if(!d||d==='[DONE]')return;let j;try{j=JSON.parse(d)}catch{return}
-    if(j.error)throw Error(explain(j.error.code,j));const t=j.choices?.[0]?.delta?.content;if(t){all+=t;onText(all)}};
+    if(j.error)throw Error(explain(j.error.code,j));if(j.usage)cost=j.usage.cost;const t=j.choices?.[0]?.delta?.content;if(t){all+=t;onText(all)}};
   for(;;){const {done,value}=await rd.read();buf+=done?dec.decode():dec.decode(value,{stream:true});const ls=buf.split('\n');buf=done?'':ls.pop();ls.forEach(l=>line(l.trim()));if(done)break}
-  return all};
+  paid(cost,true);return all};
 const ready=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
 const busyMem=new Set();
 // returns true when a piece was added to the memory
@@ -555,7 +590,7 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   if(!m.alts[slot].trim()){m.alts.splice(slot,1);m.sel=Math.max(0,m.alts.length-1);if(!m.alts.length)ch.msgs.splice(ch.msgs.indexOf(m),1)}
   job=null;if(!D.chats.has(ch.id))return;
   await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m,true)}
-  if(!errs.has(ch.id))remember(ch)};
+  if(!errs.has(ch.id)){remember(ch);warnLow()}};
 const needKey=()=>open(`<h3>Connect an AI first</h3><p>The app needs an API key and a model before anyone can answer. You only do this once.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">To settings</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='settings'}});
 const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready())return needKey();
   if(t){cur.msgs.push({id:uid(),role:'user',alts:[t],sel:0,sms:phoneOf(cur)});i.value='';i.style.height='';drafts[cur.id]='';saveChat(cur);
@@ -890,6 +925,42 @@ const charDlg=c=>{const chats=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>x.char=
     f.querySelector('#sd').onclick=()=>{const n={...structuredClone(c),id:uid(),name:c.name+' (copy)'};D.chars.set(n.id,n);put('chars',n);shut();route();toast('Copy made')};
     f.onclick=e=>{const b=e.target.closest('[data-chat]');if(b){shut();location.hash='chat-'+b.dataset.chat}}})};
 
+/* ---------- start screen ---------- */
+const home=()=>{if(cur||picked||dlg.open||pageNow()!=='chats')return;const y=$('#page').scrollTop;route();$('#page').scrollTop=y};
+const pageNow=()=>{const h=location.hash.slice(1);return !h||h==='chats'?'chats':h};
+const lastFilm=ch=>ch.msgs.findLast(m=>m.kind==='scene');
+const recapOf=ch=>ch.recap&&ch.recap.id===ch.msgs.at(-1)?.id?ch.recap.text:'';
+const tried=new Set();
+// after a few hours away: two sentences about what happened. It is kept until the story goes on
+const recap=async ch=>{const m=ch.msgs.at(-1);if(!S.recap||!ready()||!navigator.onLine||ch.msgs.length<6||recapOf(ch)||tried.has(ch.id)||Date.now()-ch.at<6*3600e3)return;tried.add(ch.id);
+  const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;const me=p?.name||'the user';
+  try{const t=(await call([{role:'system',content:`You write the short recap that opens a new episode of a series. Tell in two short sentences, 45 words at most, what happened most recently and what is still open. Use the past tense and names, and call ${me} "you". Write in the language of the story. Mention intimate moments only in general words. Add nothing that did not happen. Give only the two sentences.`},{role:'user',content:(S.auto&&autoOf(ch).text?'WHAT HAPPENED EARLIER\n'+autoOf(ch).text.slice(-1800)+'\n\n':'')+'THE LAST PART\n'+ch.msgs.slice(-12).map(x=>told(x,c,p)).join('\n\n').slice(-6000)}],{max:200,temp:.5})).replace(/\*/g,'').replace(/^\s*(?:previously|recap)\b[^\p{L}]*/iu,'').replace(/\s+/g,' ').trim();
+    if(t&&ch.msgs.at(-1)===m){const cutAt=t.length>360?t.slice(0,360).replace(/[^.!?]*$/,'')||t.slice(0,360)+'…':t;ch.recap={id:m.id,text:cutAt[0].toUpperCase()+cutAt.slice(1)};put('chats',ch)}}catch{}
+  tried.add(ch.id);home()};
+const hero=ch=>{const c=D.chars.get(ch.char)||{name:'?'},m=ch.msgs.at(-1),pl=placeOf(ch),f=lastFilm(ch),v=f?txt(f):'',busy=S.recap&&ready()&&navigator.onLine&&ch.msgs.length>=6&&!recapOf(ch)&&!tried.has(ch.id)&&Date.now()-ch.at>=6*3600e3,rec=recapOf(ch);
+  const now=m?txt(m).replace(/\*|\[text\]\s*/gi,'').replace(/\s+/g,' ').trim():'';
+  return `<section class="hero"><div class="shot">${okPic(pl?.pic)?`<img alt="${esc(pl.name)}" src="${picUrl(pl.pic)}">`:skyArt(v,'h'+ch.id,/^(rain|storm)$/.test(pl?.noise||'')||/\b(rain\w*|storm\w*)\b/i.test(v))}${av(c)}</div><div class="in"><h2>${esc(ch.title||c.name)}</h2><small>${esc([ch.title?c.name:'',pl?.name].filter(Boolean).join(', '))}</small>
+    <p>${rec?`<b>Previously:</b> ${esc(rec)}`:busy?'<b>Previously:</b> <span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>':now?esc(now.length>150?now.slice(0,150).replace(/\s+\S*$/,'')+' …':now):'This story still has to begin.'}</p><button class="main" data-chat="${esc(ch.id)}">Continue the story</button></div></section>`};
+const creditBox=()=>!navigator.onLine?'<span class="credit"><b>Offline</b>You can read</span>':!isOR()?'':S.credit?`<button class="credit ${isLow()?'low':''}" data-credit><b>${money(left())} credit</b>about ${count(answers())} answers</button>`:'<button class="credit" data-credit><b>Your credit</b>Fill it in once</button>';
+/* ---------- a newer version, and the app on your home screen ---------- */
+let newer='',lookedAt=0,setup=null;
+const lookForNew=async force=>{if(!/^http/.test(location.protocol)||!navigator.onLine||newer||!force&&Date.now()-lookedAt<120000)return !!newer;lookedAt=Date.now();
+  try{const r=await fetch(location.pathname+'?fresh='+Date.now(),{cache:'no-store'});if(!r.ok)return false;const t=await r.text(),n=+(t.match(/const BUILD=(\d+)/)||[])[1];if(!(n>BUILD))return false;newer=t;if(cur)toast('A new version is ready. You find it on the start screen.');else{home();if(pageNow()==='settings')route()}return true}catch{return false}};
+const update=async()=>{keepDrafts();try{const b=await caches.open('bla-bla-1');await b.put('./',new Response(newer,{headers:{'Content-Type':'text/html; charset=utf-8'}}))}catch{}location.reload()};
+const news=()=>newer?'<div class="news"><span>A new version is ready</span><button class="main" data-update>Update</button></div>':'';
+const standalone=()=>matchMedia('(display-mode:standalone)').matches||navigator.standalone===true;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();setup=e;if(!cur&&pageNow()==='settings'&&!dlg.open)route()});
+addEventListener('appinstalled',()=>{setup=null;toast('The app is on your home screen')});
+const install=async()=>{if(setup){const e=setup;setup=null;e.prompt();return}tell('Put the app on your home screen','Open the menu of your browser (the three dots) and tap “Install app” or “Add to Home screen”. After that you can remove the old shortcut. Your chats stay where they are.')};
+// what you were typing survives a restart of the app
+const keepDrafts=()=>{try{if(cur)drafts[cur.id]=$('#say')?.value||'';sessionStorage.drafts=JSON.stringify(Object.fromEntries(Object.entries(drafts).filter(x=>x[1])))}catch{}};
+addEventListener('pagehide',keepDrafts);
+for(const n of ['online','offline'])addEventListener(n,()=>{home();if(n==='online')wake()});
+// coming back to the app: load again if you used it in another window, look for a new version, count the credit
+const wake=async()=>{if(document.hidden)return;try{const v=idb&&await tx('kv','readonly',s=>s.get('rev'));if(v&&rev&&v!==rev&&!v.startsWith(ME)&&!job&&!dlg.open){keepDrafts();return location.reload()}}catch{}
+  lookForNew();if(!cur&&pageNow()==='chats'){if(await tally())home();const l=sorted(D.chats,(a,b)=>b.at-a.at)[0];if(l)recap(l)}};
+document.addEventListener('visibilitychange',wake);
+
 /* ---------- pages ---------- */
 let picked=null,pickPage=''; // set of ids while selecting
 const POOL={chats:()=>D.chats,characters:()=>D.chars,personas:()=>D.personas};
@@ -901,9 +972,11 @@ const setupNote=()=>ready()?'':`<div class="note"><b>One more step: connect an A
 const opt=(o,v)=>Object.entries(o).map(([k,t])=>`<option value="${esc(k)}" ${k==v?'selected':''}>${esc(t)}</option>`).join('');
 const pages={
   chats(){const l=sorted(D.chats,(a,b)=>b.at-a.at);
-    return `<div class="top"><h1>Chats</h1><button class="main" data-go="characters">New chat</button></div>${setupNote()}
-    <div class="bar">${pickBar(l.length,'<button data-p="import">Import a chat</button>')}<input type="file" id="ifile" accept=".txt,text/plain" hidden></div>
-    ${l.length?l.map(x=>chatRow(x,!!picked)).join(''):'<div class="empty"><p>You have no chats yet.</p><p class="soft">Pick a character to start, or import a chat from another app.</p></div>'}`},
+    const top=picked?null:l[0],rest=top?l.slice(1):l;
+    return `${news()}<div class="top"><h1>Your stories</h1>${creditBox()}</div>${setupNote()}${isLow()&&navigator.onLine?`<div class="news"><span>Your credit is running low: about ${count(answers())} answers left.</span><a class="btn" href="https://openrouter.ai/settings/credits" target="_blank" rel="noopener">Add</a></div>`:''}
+    ${top?hero(top):''}
+    <div class="bar">${picked?pickBar(l.length):'<button class="main" data-go="characters">New chat</button><button data-p="import">Import a chat</button>'+(l.length?'<button data-p="pick">Select</button>':'')}<input type="file" id="ifile" accept=".txt,text/plain" hidden></div>
+    ${rest.map(x=>chatRow(x,!!picked)).join('')}${l.length?'':'<div class="empty"><p>You have no stories yet.</p><p class="soft">Pick a character to start, or import a chat from another app.</p></div>'}`},
   characters(){const l=sorted(D.chars);
     return `<div class="top"><h1>Characters</h1><button class="main" data-new="chars">New</button></div><div class="bar">${pickBar(l.length)}</div>${l.length>5?'<input id="find" type="search" placeholder="Search" aria-label="Search characters" style="margin-bottom:16px">':''}
     <div class="grid">${l.map(c=>`<button class="card" data-char="${esc(c.id)}" data-n="${esc(c.name.toLowerCase())}">${av(c)}${pickBox(c.id)}<span class="t"><b>${esc(c.name)}</b><small>${esc(c.age)} years old</small></span></button>`).join('')}</div>${l.length?'':'<div class="empty">Make your first character.</div>'}`},
@@ -922,7 +995,8 @@ const pages={
     <label class="tick"><input type="checkbox" id="l-placeBg" data-l="placeBg" ${L.placeBg?'checked':''}> <span>Show the photo of the place you are in</span></label>
     <p style="margin-top:20px"><button id="l0">Back to standard</button></p>`},
   settings(){
-    return `<div class="top"><h1>Settings</h1></div>
+    return `${news()}<div class="top"><h1>Settings</h1></div>
+    ${standalone()?'':`<button class="row" id="s-app" style="border-top:1px solid var(--line)"><div><b>Put the app on your home screen</b><small>With its own icon and without the address bar</small></div></button>`}
     <button class="row" data-go="look" style="border-top:1px solid var(--line)"><div><b>Look</b><small>Colors, font, text size and background</small></div></button>
     <h2>Connect an AI</h2><p class="soft">Make an account and a key at <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai</a>. The key stays in this browser and only goes to the AI service.</p>
     <label for="s-key">API key</label><input id="s-key" type="password" autocomplete="off" data-s="key" value="${esc(S.key)}">
@@ -936,6 +1010,7 @@ const pages={
     <button class="row" id="s-notes" style="border-top:1px solid var(--line);margin-top:18px"><div><b>Extra instructions</b><small>${S.notes.length?plural(S.notes.length,'instruction')+' for all chats':'For all chats, such as a writing style'}</small></div></button>
     <h2>Memory</h2><label class="tick"><input type="checkbox" id="s-auto" data-s="auto" ${S.auto?'checked':''}> <span>Automatic memory</span></label><p class="soft">The AI sums up older messages. That costs an extra request now and then.</p>
     <label for="s-every">Update after</label><select id="s-every" data-s="every">${opt({8:'8 messages',12:'12 messages',20:'20 messages',40:'40 messages'},S.every)}</select>
+    <label class="tick" style="margin-top:8px"><input type="checkbox" id="s-recap" data-s="recap" ${S.recap?'checked':''}> <span>“Previously...” on the start screen</span></label><p class="soft">A recap in two sentences when you come back after a few hours. Costs about as much as one answer.</p>
     <label for="s-ctx">How much of the chat goes along</label><select id="s-ctx" data-s="ctx">${opt({6000:'A little (cheapest)',12000:'Normal',24000:'A lot',60000:'Very much (most expensive)'},S.ctx)}</select>
     <h2>Read aloud</h2><p class="soft">Tap a message and choose “Read aloud”. You pick the voice of a character in the character itself, under Voice.</p>
     <label for="s-tts">Voices</label><select id="s-tts">${opt({natural:'Natural voices, one per character',phone:'Voice of my phone (free)'},S.tts)}</select>
@@ -946,7 +1021,8 @@ const pages={
     <label class="tick" style="margin-top:8px"><input type="checkbox" id="s-autoRead" data-s="autoRead" ${S.autoRead?'checked':''}> <span>Read new answers by itself</span></label><p><button id="s-hear">Listen to the voice</button></p>
     <h2>Backup</h2><p class="soft">Everything is only in this browser. If you clear the browser data, it is gone, so save a copy now and then. Your API key is not in it.</p>
     <div class="chips"><button id="s-out">Save a copy</button><button id="s-in">Put a copy back</button><input type="file" id="s-file" accept=".json,application/json" hidden></div>
-    <h2>Other AI service</h2><label for="s-base">Address<br><small>Any service with an OpenAI-compatible API that allows browsers</small></label><input id="s-base" data-s="base" type="url" value="${esc(S.base)}">`}};
+    <h2>Other AI service</h2><label for="s-base">Address<br><small>Any service with an OpenAI-compatible API that allows browsers</small></label><input id="s-base" data-s="base" type="url" value="${esc(S.base)}">
+    <h2>About the app</h2><p class="soft">Version ${BUILD}</p><p><button id="s-new">Look for a new version</button></p>`}};
 const worldPage=w=>`<div class="top"><h1>${esc(w.name)}</h1><button data-go="worlds">Back</button></div>
   <div class="bar"><button data-w="name">Rename</button><button data-w="link">Characters</button><button data-w="del" class="risk">Delete world</button></div>
   ${Object.entries(KIND).map(([k,[t,one]])=>`<h2>${t}</h2>${k==='lore'?'<p class="soft">The AI gets a fact when it comes up in the chat.</p>':''}${w.items.filter(x=>x.kind===k).map(x=>`<button class="row" data-item="${esc(x.id)}">${k==='lore'?'':av(x,k!=='person')}<div><b>${esc(x.name)}</b><small>${esc(brief(x.desc)||'No description yet')}</small></div></button>`).join('')}<p><button data-additem="${k}">Add a ${one}</button></p>`).join('')}`;
@@ -964,19 +1040,20 @@ const wireSettings=()=>{
   $('#s-hear').onclick=()=>{if(natural()){hush();return sing([{text:'Hello, this is how I sound in your stories.',v:'am_michael'}])}if(!synth)return toast('This browser cannot read aloud.');hush();say(S.lang==='nl'?'Hallo, zo klinkt mijn stem in je verhalen.':'Hello, this is how I sound in your stories.')};
   $('#s-adult').onchange=e=>{const t=e.target;if(!t.checked){S.adult=false;return saveS()}t.checked=false;
     ask('Turn on 18+ mode?','With this you confirm that you are 18 or older.','I am 18 or older',()=>{S.adult=true;saveS();t.checked=true})};
-  $('#s-notes').onclick=notesDlg;
+  $('#s-notes').onclick=notesDlg;const ap=$('#s-app');if(ap)ap.onclick=install;
+  $('#s-new').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Looking…';const y=await lookForNew(true);if(y){$('#page').scrollTop=0;return}b.disabled=false;b.textContent='Look for a new version';toast(navigator.onLine?'You have the newest version.':'You are offline now.')};
   $('#s-pick').onclick=()=>modelDlg('model');$('#s-eyes').onclick=()=>modelDlg('vision');
   $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
     try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
     b.disabled=false;b.textContent='Test the connection'};
-  $('#s-out').onclick=async()=>{const {key,...s}=S,sounds={};for(const w of D.worlds.values())for(const x of w.items)if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
+  $('#s-out').onclick=async()=>{const {key,credit,costs,warned,...s}=S,sounds={};for(const w of D.worlds.values())for(const x of w.items)if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
   $('#s-in').onclick=()=>$('#s-file').click();
   $('#s-file').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let j;try{j=JSON.parse(await x.text());if(j.app!=='nachtpraat')throw 0}catch{return toast('This is not a backup of this app.')}
     ask('Put this copy back?','Everything in the copy is added. What you already have is replaced by the version in the copy.','Put back',async()=>{
       for(const [k,d] of Object.entries(j.sounds||{})){const b=/^snd:\w+$/.test(k)&&fromData(d);if(b)await put('kv',b,k)}
       for(const w of j.worlds||[])if(w?.id){w.items||=[];D.worlds.set(w.id,w);await saveWorld(w)}
       for(const k of ['chars','personas','chats'])for(const o of j[k]||[]){if(!o?.id)continue;if(k==='chats'){o.msgs||=[];o.keys||=[];o.autoLog||=[]}D[k].set(o.id,o);await put(k,o)}
-      if(j.settings){const {key,base,adult,look,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];if(look){S.look={...LOOK0,...look};S.film=j.settings.film||0}saveS()}
+      if(j.settings){const {key,base,adult,look,credit,costs,warned,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];if(look){S.look={...LOOK0,...look};S.film=j.settings.film||0}saveS()}
       if(okPic(j.wall)){wall=j.wall;put('kv',wall,'wall')}
       await upgrade();applyLook();route();toast('The copy is back')})}};
 const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3><input id="mq" type="search" placeholder="Search by name" aria-label="Search models">${eye?'':'<div class="chips"><button type="button" data-q="cydonia">cydonia</button><button type="button" data-q="uncensored">uncensored</button><button type="button" data-q="roleplay">roleplay</button><button type="button" data-q=":free">free</button></div>'}<p class="soft">Price per million tokens, for reading and writing.</p><div id="mo"><p>Loading…</p></div>`);
@@ -994,11 +1071,13 @@ const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch
   const w=h.startsWith('world-')?D.worlds.get(h.slice(6)):null,n=w?'worlds':pages[h]?h:'chats';if(n!==pickPage)picked=null;
   $('#page').innerHTML=(idb?'':'<div class="note">This browser saves nothing here. Open the app through a web address (https), or everything is gone when you close it.</div>')+(w?worldPage(w):pages[n]());
   document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+(n==='look'?'settings':n);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(n==='chats'&&!picked)setTimeout(()=>{if(!cur&&pageNow()==='chats')wake()},400);
   if(n==='settings')wireSettings();if(n==='look')wireLook();
   const inp=$('#ifile');if(inp)inp.onchange=e=>{const x=e.target.files[0];e.target.value='';if(x)importChat(x)};
   const fi=$('#find');if(fi)fi.oninput=()=>document.querySelectorAll('.card').forEach(c=>c.hidden=!c.dataset.n.includes(fi.value.toLowerCase().trim()))};
 const nameDlg=(title,val,fn)=>open(`<h3>${title}</h3><label for="nm">Name</label><input id="nm" autocomplete="off" value="${esc(val)}"><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('#nm').value.trim();if(!v)return toast('Fill in a name first.');shut();fn(v)}});
 $('#page').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.credit!==undefined)return creditDlg();if(d.update!==undefined)return update();
   if(d.go)location.hash=d.go;
   if(d.p==='import')$('#ifile').click();
   if(d.p==='pick'){picked=new Set();pickPage=location.hash.slice(1)||'chats';if(!POOL[pickPage])pickPage='chats';route()}if(d.p==='stop'){picked=null;route()}
@@ -1043,7 +1122,12 @@ const upgrade=async()=>{
     const q={intro:'Elias is an example character, feel free to change him. He tends the bar on the night boat.',looks:'Tall, gray at the temples, rolled-up sleeves.',person:'Calm, dry humor, notices everything and says little about himself.',voice:'Short sentences. He would rather ask a question than answer one.'};
     const c={id:'voorbeeld',name:'Elias Brandt',age:38,pic:'',keys:[],q,desc:build(q),scen:'{{user}} is the last guest at the bar of the night boat. Outside, the wind is picking up.',hello:'*I set down a clean glass and look at the door that just closed behind you.* "You can\'t sleep, or you don\'t want to sleep. Those are two different drinks. Which one will it be?"',ex:'',world:''};
     D.chars.set(c.id,c);put('chars',c);put('kv',1,'seeded')}
-  route()})();
+  try{Object.assign(drafts,JSON.parse(sessionStorage.drafts||'{}'));delete sessionStorage.drafts}catch{}
+  try{rev=await tx('kv','readonly',s=>s.get('rev'))||'';if(!rev)await mark()}catch{}
+  route();
+  if(navigator.serviceWorker&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
+  setTimeout(wake,1500)})();
+setInterval(()=>{if(!document.hidden)lookForNew()},30*60e3);
 }
 </script>
 </body>
