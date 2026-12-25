@@ -11,7 +11,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23ff7a66'/%3E%3Cpath d='M14 18h36v24H32l-10 9v-9h-8z' fill='%231c1119'/%3E%3C/svg%3E">
 <style>
 /* the colors are set by applyLook() */
-:root{color-scheme:dark;--bg:#1c1119;--panel:#2a1a26;--raise:#3a2534;--line:#4d3445;--ink:#fbeee9;--soft:#cdb3bd;--hot:#ff7a66;--on:#1b1013;--mine:#ff7a66;--mineink:#1b1013;--theirs:#2a1a26;--theirsink:#fbeee9;--risk:#ff9d9d;--fs:16px;--font:Figtree;--r:18px}
+:root{color-scheme:dark;--bg:#1c1119;--panel:#2a1a26;--raise:#3a2534;--line:#4d3445;--ink:#fbeee9;--soft:#cdb3bd;--hot:#ff7a66;--on:#1b1013;--mine:#ff7a66;--mineink:#1b1013;--theirs:#2a1a26;--theirsink:#fbeee9;--risk:#ff9d9d;--fs:16px;--font:Figtree;--title:"EB Garamond";--r:18px}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:var(--fs)/1.5 var(--font),system-ui,sans-serif;overflow:hidden}
@@ -33,7 +33,8 @@ label.tick{display:flex;gap:12px;align-items:center;min-height:44px;margin:0}
 label.tick span:not(.av){flex:1;overflow-wrap:anywhere}
 label.col{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0}
 small,.soft{color:var(--soft);font-size:.875em;font-weight:400}
-h1{font-size:32px;font-weight:800;line-height:1.05;margin:0;overflow-wrap:anywhere}
+h1,dialog h3,.film h2{font-family:var(--title),Georgia,serif;font-weight:500;letter-spacing:-.01em}
+h1{font-size:38px;line-height:1.05;margin:0;overflow-wrap:anywhere}
 h2{font-size:1.25em;margin:28px 0 6px}
 p{margin:6px 0}
 a{color:inherit}
@@ -59,39 +60,52 @@ nav a.on{color:var(--on);background:var(--hot)}
 .note{background:var(--hot);color:var(--on);border-radius:14px;padding:12px 16px;margin-bottom:16px}
 .note button{background:var(--on);color:var(--hot);margin-top:8px}
 /* chat */
-#chat{flex:1;display:flex;flex-direction:column;min-height:0}
-#chat header{display:flex;align-items:center;gap:4px;background:var(--panel);padding:calc(6px + env(safe-area-inset-top)) 6px 6px;font-size:16px}
-#chat header .av{width:36px;height:36px;margin-right:4px}
-#chat header button{padding:8px 9px;font-size:14px}#chat header button.bare{padding:8px 5px}
-#chat header div{flex:1}#chat header b,#chat header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3;font-size:16px}#chat header small{font-size:13px}
+#chat{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+#chat header{position:absolute;z-index:2;inset:0 0 auto;display:flex;align-items:center;gap:2px;padding:calc(8px + env(safe-area-inset-top)) 6px 24px;pointer-events:none;background:linear-gradient(var(--bg) 45%,color-mix(in srgb,var(--bg) 82%,transparent) 72%,transparent)}
+#chat header.over{background:linear-gradient(color-mix(in srgb,var(--bg) 78%,transparent),color-mix(in srgb,var(--bg) 62%,transparent) 60%,transparent)}
+#chat header .av{width:42px;height:42px;margin-right:8px}
+#chat header button{pointer-events:auto;padding:8px 9px;display:grid;place-items:center;min-width:44px}
+#chat header div{flex:1}#chat header b,#chat header small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#chat header b{font:500 23px/1.15 var(--title),Georgia,serif}#chat header small{font-size:14px;line-height:1.3;color:color-mix(in srgb,var(--ink) 80%,var(--bg))}
 .log{overflow-y:auto;padding:16px 12px;background-size:cover;background-position:center}
-#log{flex:1}
+#log{flex:1;padding-top:calc(76px + env(safe-area-inset-top))}
 .msg{display:flex;gap:8px;margin-bottom:12px;align-items:flex-end}
 .msg .av{width:36px;height:36px}
 .bub{background:var(--theirs);color:var(--theirsink);border-radius:var(--r) var(--r) var(--r) 4px;padding:10px 14px;max-width:min(82%,560px);white-space:pre-wrap;overflow-wrap:anywhere;cursor:pointer}
 .bub .n{display:block;font-weight:800;font-size:.875em}
 .bub .n svg{vertical-align:-3px;margin-right:4px}.bub.sms{border:2px solid color-mix(in srgb,currentColor 45%,transparent)}
-.bub.scn{max-width:560px;margin:4px auto 16px;background:var(--raise);color:var(--ink);border-radius:12px;text-align:center;font-style:italic}.bub.scn b{display:block;font-style:normal;font-size:.875em}
-#turn{display:flex;align-items:center;gap:6px;overflow-x:auto;background:var(--panel);padding:6px 10px 0;font-size:14px}#turn>span{flex:none;color:var(--soft)}
-#turn button{flex:none;display:flex;align-items:center;gap:6px;font-size:14px;padding:4px 12px 4px 6px;border-radius:22px;border:2px solid transparent}#turn button[data-st=speak]{background:var(--hot);color:var(--on)}#turn button[data-st=act]{border-color:var(--hot)}#turn button[data-st=off]{opacity:.6;text-decoration:line-through}#turn button i{font-size:13px}#turn .av{width:28px;height:28px;font-size:14px}
-#phone{display:flex;align-items:center;gap:8px;background:var(--panel);padding:6px 12px 0;font-size:14px}#phone span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#phone button{font-size:14px;padding:4px 12px}
+/* an action without words needs no bubble */
+.bub.deed{background:none;color:var(--ink);padding:6px 2px}.wall .bub.deed{background:color-mix(in srgb,var(--bg) 62%,transparent);padding:8px 14px}
+/* a new scene opens like a film */
+.film{position:relative;margin:10px -12px 22px;cursor:pointer;color:var(--ink)}.film.first{margin-top:calc(-76px - env(safe-area-inset-top))}.film.last{min-height:calc(var(--h,600px) - 16px);margin-bottom:0}
+.film .shot{height:min(62dvh,500px);overflow:hidden;-webkit-mask-image:linear-gradient(#000 66%,transparent);mask-image:linear-gradient(#000 66%,transparent)}.film .shot>*{display:block;width:100%;height:100%;object-fit:cover}
+.film div.t{position:relative;padding:0 24px;margin-top:-68px}.film h2{font-size:42px;line-height:1.04;margin:0;overflow-wrap:anywhere;text-shadow:0 0 22px var(--bg),0 0 6px var(--bg)}.film p{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere;text-shadow:0 0 10px var(--bg)}
+.film.open .shot{animation:shot 1.4s ease-out}.film.open .shot>*{animation:drift 9s ease-out}.film.open h2{animation:rise .9s .5s ease-out backwards}.film.open p{animation:rise .9s .9s ease-out backwards}
+@keyframes shot{from{opacity:0}}@keyframes drift{from{transform:scale(1.12)}}@keyframes rise{from{opacity:0;transform:translateY(18px)}}
+/* who reacts, in the sheet */
+.who{padding:8px 0}.who>div:first-child{display:flex;align-items:center;gap:12px}.who b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}.who .bare{color:var(--ink);text-decoration:underline;text-decoration-color:var(--hot);text-decoration-thickness:2px;text-underline-offset:4px;font-size:15px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--bg);border-radius:14px;padding:4px;margin-top:4px}.seg button{background:none;padding:6px 4px;font-size:15px;border-radius:11px}.seg button[aria-pressed=true]{background:var(--hot);color:var(--on)}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:14px}.tiles:not(:first-child){border-top:1px solid var(--line);padding-top:18px}.tiles button{background:none;padding:0;display:flex;flex-direction:column;align-items:center;gap:8px;font-weight:400;font-size:14px;line-height:1.2}.tiles i{width:54px;height:54px;border-radius:50%;background:var(--raise);display:grid;place-items:center}
+#phone{display:flex;align-items:center;gap:8px;background:var(--bg);padding:6px 12px 0;font-size:14px}#phone span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#phone button{font-size:14px;padding:4px 12px}
 .me{flex-direction:row-reverse}.me .bub{background:var(--mine);color:var(--mineink);border-radius:var(--r) var(--r) 4px var(--r)}
 .bub em{opacity:.86}.bub .th{font-size:.9em;font-style:italic;opacity:.8}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 14px 44px}.acts.r{justify-content:flex-end;margin-left:0}
 .acts button{padding:4px 12px;font-size:14px}.acts .risk{background:var(--raise)}
-.acts button[aria-pressed=true]{background:var(--hot);color:var(--on)}.acts svg{display:block}
+.acts button[aria-pressed=true]{background:var(--hot);color:var(--on)}.acts svg{display:block}.acts .ic{background:none;color:var(--ink);opacity:.78;padding:0;width:44px}.acts .ic[aria-pressed=true]{opacity:1}
 .acts span{align-self:center;background:var(--raise);border-radius:12px;padding:4px 10px;font-size:14px}
 .err{background:#5a1f24;color:#fff;border-radius:14px;padding:12px 14px;margin:0 0 14px}
 .err button{background:#fff;color:#5a1f24;margin-top:8px}
-#bar{display:flex;gap:8px;align-items:flex-end;padding:8px 10px calc(8px + env(safe-area-inset-bottom));background:var(--panel)}
-#bar textarea{min-height:46px;max-height:35dvh;resize:none;border-radius:22px}
-#bar button{border-radius:22px;flex:none}#bar #plus{padding:0;width:44px;font-size:26px;line-height:1}
+#bar{display:flex;gap:8px;align-items:flex-end;padding:8px 12px calc(12px + env(safe-area-inset-bottom));background:var(--bg)}
+#bar textarea{min-height:48px;max-height:35dvh;resize:none;border-radius:24px;background:var(--panel);padding:11px 18px}
+#bar button{border-radius:24px;flex:none;height:48px;min-width:48px;padding:0;display:grid;place-items:center}
+#plus .faces{display:flex;padding:0 7px}#plus .av{width:32px;height:32px;font-size:14px;border:2px solid var(--raise)}#plus .av+.av{margin-left:-11px}#plus .off{opacity:.35}#plus .act{border-color:var(--hot)}
+.dots{display:inline-flex;gap:5px;padding:7px 0}.dots i{width:7px;height:7px;border-radius:50%;background:currentColor;animation:dot 1.2s infinite}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}@keyframes dot{0%,60%,100%{opacity:.3}30%{opacity:1}}
 /* dialogs */
 dialog{border:0;background:var(--panel);color:var(--ink);padding:0;width:min(600px,100%);max-width:100%;max-height:94dvh;margin:auto auto 0;border-radius:22px 22px 0 0}
 dialog::backdrop{background:#0009}
+dialog[open]{animation:sheet .24s ease-out}@keyframes sheet{from{transform:translateY(40px);opacity:0}}
 @media(min-width:700px){dialog{margin:auto;border-radius:22px}}
 dialog form{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
-dialog h3{font-size:24px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
+dialog h3{font-size:28px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
 .foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:18px}
 .foot .left{margin-right:auto}
 .pic{display:flex;align-items:center;gap:14px;margin-top:12px}.pic .av{width:84px;height:84px;font-size:32px}.pic .av.sq{border-radius:14px}
@@ -107,7 +121,7 @@ dialog h3{font-size:24px;margin:0 0 8px;line-height:1.15;overflow-wrap:anywhere}
 .themes button.on{border-color:var(--hot)}
 .themes i{display:flex;gap:4px}.themes i s{width:18px;height:18px;border-radius:50%}
 #demo{height:230px;border-radius:18px;border:1px solid var(--line)}
-#toast{position:fixed;inset:auto auto 134px 50%;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:600;max-width:90%;margin:0;border:0}
+#toast{position:fixed;inset:auto auto 96px 50%;width:max-content;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:14px;font-weight:600;max-width:90%;margin:0;border:0}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -126,8 +140,8 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
-const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:true};
-const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,lessons:[],look:{...LOOK0}};
+const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false};
+const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,film:0,lessons:[],look:{...LOOK0}};
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -143,7 +157,7 @@ const del=async(store,id)=>{if(idb)try{await tx(store,'readwrite',s=>s.delete(id
 const saveS=()=>put('kv',{...S},'settings');
 const saveChat=c=>{c.at=Date.now();return put('chats',c)};
 const saveWorld=w=>put('kv',w,'world:'+w.id);
-const dropWorld=w=>{D.worlds.delete(w.id);del('kv','world:'+w.id);for(const c of D.chars.values())if(c.world===w.id){c.world='';put('chars',c)}};
+const dropWorld=w=>{for(const x of w.items)if(x.own)del('kv',x.own);D.worlds.delete(w.id);del('kv','world:'+w.id);for(const c of D.chars.values())if(c.world===w.id){c.world='';put('chars',c)}};
 const saveWip=()=>put('kv',wip,'wip');
 
 /* ---------- small helpers ---------- */
@@ -170,7 +184,7 @@ const sure=b=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sur
 
 /* ---------- look ---------- */
 const THEMES={rose:['Night rose','#1c1119','#ff7a66','#ff7a66','#2a1a26'],sea:['Deep sea','#0d1b2a','#5cc8ff','#1f6f9f','#1b2f45'],forest:['Forest','#14201a','#9ed36a','#3f7d4e','#22342a'],velvet:['Velvet','#1f1030','#d9a6ff','#7a45b0','#301d47'],black:['Black','#000000','#f2c14e','#3f3f43','#1c1c1f'],ember:['Ember','#1d1310','#ffab5c','#9c3f1d','#30201a'],paper:['Paper','#faf6ee','#8a3b2a','#8a3b2a','#ffffff'],sky:['Daylight','#e9f3ff','#0a5cc2','#0a5cc2','#ffffff'],blossom:['Blossom','#fff0f4','#b8185a','#b8185a','#ffffff']};
-const FONTS={'Figtree':'ital,wght@0,400;0,600;0,800;1,400','Lexend':'wght@400;600;800','Atkinson Hyperlegible':'ital,wght@0,400;0,700;1,400','Nunito':'ital,wght@0,400;0,600;0,800;1,400','Lora':'ital,wght@0,400;0,600;0,700;1,400','EB Garamond':'ital,wght@0,400;0,600;0,800;1,400','Special Elite':'','Caveat':'wght@400;600;700'};
+const FONTS={'Figtree':'ital,wght@0,400;0,600;0,800;1,400','Lexend':'wght@400;600;800','Atkinson Hyperlegible':'ital,wght@0,400;0,700;1,400','Nunito':'ital,wght@0,400;0,600;0,800;1,400','Lora':'ital,wght@0,400;0,600;0,700;1,400','EB Garamond':'ital,wght@0,400;0,500;0,600;0,800;1,400','Special Elite':'','Caveat':'wght@400;600;700'};
 const FONTNAME={'Figtree':'Figtree (standard)','Lexend':'Lexend (easy to read)','Atkinson Hyperlegible':'Atkinson (very clear letters)','Nunito':'Nunito (round)','Lora':'Lora (book)','EB Garamond':'Garamond (classic book)','Special Elite':'Special Elite (typewriter)','Caveat':'Caveat (handwriting)'};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
 const lum=h=>{const [r,g,b]=rgb(h).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*r+.7152*g+.0722*b};
@@ -182,11 +196,14 @@ const applyLook=()=>{const L=S.look,r=document.documentElement.style,v=(k,x)=>r.
   v('bg',bg);v('ink',ink);v('panel',mix(bg,ink,.07));v('raise',mix(bg,ink,.15));v('line',mix(bg,ink,.25));v('soft',mix(bg,ink,.74));v('hot',hot);v('on',inkOn(hot));
   v('mine',mine);v('mineink',inkOn(mine));v('theirs',th);v('theirsink',inkOn(th));v('risk',dark?'#ffabab':'#a3151f');v('fs',(+L.size||16)+'px');v('r',L.shape==='square'?'6px':L.shape==='soft'?'12px':'18px');
   r.colorScheme=dark?'dark':'light';$('meta[name=theme-color]').content=bg;
-  const f=FONTS[L.font]!==undefined?L.font:'Figtree';v('font',`"${f}"`);
-  if(![...document.querySelectorAll('link[data-f]')].some(l=>l.dataset.f===f)){const l=document.createElement('link');l.rel='stylesheet';l.dataset.f=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(FONTS[f]?':'+FONTS[f]:'')+'&display=swap';document.head.append(l)}};
+  const f=FONTS[L.font]!==undefined?L.font:'Figtree';v('font',`"${f}"`);const tf=['Figtree','Lora','EB Garamond'].includes(f)?'EB Garamond':f;v('title',`"${tf}"`);
+  for(const f of new Set([S.look.font in FONTS?S.look.font:'Figtree',tf]))if(![...document.querySelectorAll('link[data-f]')].some(l=>l.dataset.f===f)){const l=document.createElement('link');l.rel='stylesheet';l.dataset.f=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(FONTS[f]?':'+FONTS[f]:'')+'&display=swap';document.head.append(l)}};
 const backdrop=(el,ch)=>{if(!el)return;const L=S.look,pl=ch&&L.placeBg?itemsOf(D.chars.get(ch.char)).find(x=>x.id===ch.place):null,p=okPic(pl?.pic)?pl.pic:okPic(wall)?wall:'';
   const [r,g,b]=rgb(okHex(L.bg,LOOK0.bg)),a=Math.min(95,Math.max(0,+L.dim))/100;
-  el.style.backgroundImage=p?`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${p})`:''};
+  el.style.backgroundImage=p?`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${p})`:'';el.classList.toggle('wall',!!p)};
+// a color as close as possible to the one you want, but always readable
+const contrast=(a,b)=>{const [x,y]=[lum(a),lum(b)].sort((p,q)=>q-p);return (x+.05)/(y+.05)};
+const readable=(c,on)=>{const ink=inkOn(on);let x=c;for(let t=0;t<=1&&contrast(x,on)<4.6;t+=.1)x=mix(c,ink,t);return x};
 
 /* ---------- dialogs ---------- */
 const dlg=$('#dlg');let onClose=null;
@@ -386,10 +403,10 @@ const split=d=>{const q={},rx=/^([A-Z][A-Z' ]{2,40}(?:\{\{user\}\})?):[ \t]*/gm;
   const add=t=>{t=t.trim();if(!t)return;q[k]=(q[k]?q[k]+'\n':'')+pre+t};
   while(m=rx.exec(d)){add(d.slice(i,m.index));i=rx.lastIndex;const h=m[1].trim().toUpperCase();k=byHead[h]||ALIAS[h]||'extra';pre=byHead[h]?'':k==='extra'||h==='LIMITS'?h[0]+h.slice(1).toLowerCase()+': ':''}
   add(d.slice(i));return q};
-const ROOT=new Set(['name','age','seems','pic','scen','hello','ex','world','words','sound']);
+const ROOT=new Set(['name','age','seems','pic','scen','hello','ex','world','words','sound','noise']);
 const STEPS={chars:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','past','bonds','powers','likes','love','you','scen','hello','ex','world','extra'],
   personas:['name','species','age','seems','gender','intro','looks','person','sound','job','past','bonds','powers','likes','extra'],
-  person:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','bonds','powers','extra'],place:['name','looks','mood','use','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
+  person:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','bonds','powers','extra'],place:['name','looks','mood','noise','use','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
 const WHAT={chars:'character',personas:'persona',person:'person',place:'place',thing:'thing',lore:'fact'};
 // short label, question, tip, quick picks
 const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='personas'?'your persona':'this character');return ({
@@ -415,44 +432,52 @@ const Q=(s,k,n)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='per
   ex:['Example lines',`What would ${N} typically say?`,'Two or three lines are enough.'],
   world:['World',`Which world does ${N} live in?`,'A world holds the people, places, things and facts of a story. Characters can share one.'],
   mood:['Mood','What does it feel like there?','Sounds, smells, light, danger or comfort.',['cozy','dark','busy','silent','luxurious','run-down','magical','dangerous']],
+  noise:['Sound',`What do you hear at ${N}?`,'This sound plays softly while you are here. It fades when you go somewhere else, and gets softer when a voice is read aloud.'],
   use:['What it is for',k==='place'?'What happens there, and who do you meet?':'What does it do, and whose is it?',''],
   words:['Other names','Which words should make the AI think of this?','The app sends this to the AI when the name comes up in the chat. Add other words, with commas between them.',[['Always send this','*']]],
   extra:['Extra','Anything else the AI should know?','You can skip this.']}[s])};
 const HELP={hello:'Write the opening message of the chat, spoken and acted by the character, in first person, present tense, with "speech" in quotation marks and *actions* between asterisks. Leave room for the user to respond.',ex:'Write three short example lines, each on a new line, with "speech" in quotation marks and *actions* between asterisks.',scen:'Describe the starting situation in 2 to 4 sentences.',words:'Give only 2 to 6 other names or related words, separated by commas.'};
 const profile=(kind,v)=>`Name: ${v.name||'(unknown)'}${has(v.age)?`\nAge: ${ageText(v)}`:''}\n${build(v.q)}${v.scen?`\nSCENARIO: ${v.scen}`:''}`;
-const wizard=(kind,o,{world,done,pre,back}={})=>{
+const wizard=(kind,o,{world,done,pre,back,start}={})=>{
   const isItem=!!KIND[kind],k=kind+':'+(o?.id||'new')+(world&&!o?':'+world.id:''),sq=kind==='place'||kind==='thing';
   const q0=!o?{}:kind==='lore'?{intro:o.desc||''}:o.q&&build(o.q)===o.desc?{...o.q}:split(o.desc||'');
-  const fresh={name:o?.name||'',age:o?.age??'',seems:o?.seems??'',pic:o?.pic||'',scen:o?.scen||'',hello:o?.hello||'',ex:o?.ex||'',world:o?.world||'',words:o?.words||'',sound:o?.sound||'',q:q0},base=JSON.stringify(fresh);
+  const fresh={name:o?.name||'',age:o?.age??'',seems:o?.seems??'',pic:o?.pic||'',scen:o?.scen||'',hello:o?.hello||'',ex:o?.ex||'',world:o?.world||'',words:o?.words||'',sound:o?.sound||'',...(kind==='place'?{noise:o?.noise||'',loud:o?.loud??35,own:o?.own||'',ownName:o?.ownName||''}:{}),q:q0},base=JSON.stringify(fresh);
   const kept=wip[k];let v=structuredClone(kept?{...fresh,...kept.v}:fresh),at=kept?kept.at:o||pre?'review':0,saved=false,undo=null,busy='',msg='',fromReview=false;
   if(pre){v.q={...v.q,...pre};at='review'}
+  if(start){at=STEPS[kind].indexOf(start);fromReview=true}
   const odd=()=>+v.age>120||!!v.q.species&&!/^\W*(a )?(human|mens|man|woman)\W*$/i.test(v.q.species);
   const steps=()=>STEPS[kind].filter(s=>s==='love'?v.age===''||grown(v):s==='seems'?odd():true);
   const get=s=>ROOT.has(s)?v[s]:v.q[s]||'',set=(s,x)=>{if(ROOT.has(s))v[s]=x;else v.q[s]=x};
   const wname=id=>id==='new'?'New world':D.worlds.get(id)?.name||'No world';
   open('<div id="w"></div>',f=>{
-    const box=f.firstChild,read=()=>{const e=box.querySelector('[data-s]');if(e)set(e.dataset.s,e.value.trim())};
+    const box=f.firstChild,read=()=>{const e=box.querySelector('[data-s]');if(e)set(e.dataset.s,e.value.trim());const l=box.querySelector('#w-loud');if(l)v.loud=+l.value};
+    const listen=on=>{demo=on?soundIn(v):null;ambience()};
     const stash=()=>{read();if(JSON.stringify(v)!==base)wip[k]={v,at};else delete wip[k];saveWip()};
-    onClose=()=>{if(saved)return;const had=JSON.stringify(v);stash();if(wip[k]&&had)toast('Kept as a draft')};
+    onClose=()=>{listen(false);if(saved)return;const had=JSON.stringify(v);stash();if(wip[k]&&had)toast('Kept as a draft')};
     const missing=()=>!v.name?'name':STEPS[kind].includes('age')&&(v.age===''||!(+v.age>=0))?'age':STEPS[kind].includes('age')&&+v.age>120&&!has(v.seems)?'seems':'';
-    const draw=()=>{const L=steps(),title=o?o.name:'New '+WHAT[kind];
+    const draw=()=>{if(demo&&steps()[at]!=='noise')listen(false);const L=steps(),title=o?o.name:'New '+WHAT[kind];
       const top=`<div class="wtop"><b class="soft">${esc(title)}</b><button type="button" class="bare" data-w="x" aria-label="Close"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
       if(at==='review'){
-        box.innerHTML=top+`<h3>${esc(v.name||'Overview')}</h3><p class="soft">Tap a line to change it.${kept?' You had an unfinished draft; this is it.':''}</p>`+L.map((s,i)=>{const t=s==='world'?wname(v.world):s==='sound'?soundName(v.sound):String(get(s)).replace(/\s+/g,' ');return `<button type="button" class="row" data-go="${i}">${s==='name'&&kind!=='lore'?av(v,sq):''}<div><b>${Q(s,kind,v.name)[0]}</b><small>${t?esc(t.slice(0,160)):'Not filled in'}</small></div></button>`}).join('')
+        box.innerHTML=top+`<h3>${esc(v.name||'Overview')}</h3><p class="soft">Tap a line to change it.${kept?' You had an unfinished draft; this is it.':''}</p>`+L.map((s,i)=>{const t=s==='world'?wname(v.world):s==='sound'?soundName(v.sound):s==='noise'?soundIn(v)?.name||'Silence':String(get(s)).replace(/\s+/g,' ');return `<button type="button" class="row" data-go="${i}">${s==='name'&&kind!=='lore'?av(v,sq):''}<div><b>${Q(s,kind,v.name)[0]}</b><small>${t?esc(t.slice(0,160)):'Not filled in'}</small></div></button>`}).join('')
         +`<div class="foot">${o?'<button type="button" class="risk left" data-w="del">Delete</button>':''}${kept||!o?`<button type="button" class="risk" data-w="toss">Throw away ${o?'changes':'draft'}</button>`:''}<button type="button" class="main" data-w="save">Save</button></div>`}
-      else{at=Math.min(at,L.length-1);const s=L[at],[,qu,tip,chips]=Q(s,kind,v.name),val=get(s),long=!['name','age','seems','words','world','sound'].includes(s),ai=(long&&s!=='gender'&&s!=='species')||s==='words';
-        box.innerHTML=top+`<div class="prog" role="img" aria-label="Question ${at+1} of ${L.length}"><i style="width:${(at+1)/L.length*100}%"></i></div><div class="step"><h3><label for="w-in" style="margin:0;font-weight:800">${esc(qu)}</label></h3>${tip?`<p class="soft">${esc(tip)}</p>`:''}
+      else{at=Math.min(at,L.length-1);const s=L[at],[,qu,tip,chips]=Q(s,kind,v.name),val=get(s),long=!['name','age','seems','words','world','sound','noise'].includes(s),ai=(long&&s!=='gender'&&s!=='species')||s==='words';
+        box.innerHTML=top+`<div class="prog" role="img" aria-label="Question ${at+1} of ${L.length}"><i style="width:${(at+1)/L.length*100}%"></i></div><div class="step"><h3><label for="w-in" style="margin:0;font-weight:inherit">${esc(qu)}</label></h3>${tip?`<p class="soft">${esc(tip)}</p>`:''}
         ${s==='name'?`<input id="w-in" data-s="name" autocomplete="off" value="${esc(val)}" placeholder="Name">${kind==='lore'?'':`<div class="pic"><span id="pv">${av(v,sq)}</span><div><button type="button" data-w="pic">Choose a photo</button> ${v.pic?'<button type="button" class="risk" data-w="nopic">Remove</button>':''}<input type="file" id="pf" accept="image/*" hidden></div></div>`}`
         :s==='age'||s==='seems'?`<input id="w-in" data-s="${s}" type="number" inputmode="numeric" min="0" value="${esc(val)}" placeholder="Age in years">`
         :s==='world'?`<select id="w-in" data-s="world"><option value="">No world</option>${sorted(D.worlds).map(w=>`<option value="${esc(w.id)}" ${w.id===val?'selected':''}>${esc(w.name)}</option>`).join('')}<option value="new" ${val==='new'?'selected':''}>Make a new world</option></select>`
         :s==='sound'?`<select id="w-in" data-s="sound"><option value="">Automatic</option>${VOICES.map(([g,l])=>`<optgroup label="${g}">${opt(l,val)}</optgroup>`).join('')}</select><p style="margin-top:12px"><button type="button" data-w="hear">Listen</button></p>`
+        :s==='noise'?`<select id="w-in" data-s="noise">${opt({'':'Silence',...NOISE,own:v.own?'Your own: '+(v.ownName||'sound'):'Your own sound file'},val)}</select>
+          <div id="w-own" ${val==='own'?'':'hidden'}><p><button type="button" data-w="file">${v.own?'Choose another file':'Choose a sound file'}</button><input type="file" id="sf" accept="audio/*" hidden></p></div>
+          <div id="w-ld" ${val?'':'hidden'}><label for="w-loud">How loud</label><input type="range" id="w-loud" min="5" max="100" step="5" value="${esc(v.loud)}"><p style="margin-top:12px"><button type="button" data-w="tune">${demo?'Stop':'Listen'}</button></p></div>`
         :s==='words'?`<input id="w-in" data-s="words" autocomplete="off" value="${esc(val)}">`
         :`<textarea id="w-in" data-s="${s}" rows="${s==='gender'||s==='species'?2:6}">${esc(val)}</textarea>`}</div>
         ${chips?`<div class="chips">${chips.map(c=>Array.isArray(c)?`<button type="button" data-c="${esc(c[1])}">${esc(c[0])}</button>`:`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
         ${ai||s==='looks'?`<div class="chips">${ai?`<button type="button" data-w="ai" ${busy?'disabled':''}>${busy==='ai'?'Writing…':'Help me write'}</button>`:''}${s==='looks'&&v.pic?`<button type="button" data-w="see" ${busy?'disabled':''}>${busy==='see'?'Looking…':'Describe the photo'}</button>`:''}${undo!=null?'<button type="button" data-w="undo">Undo</button>':''}</div>`:''}
         ${msg?`<p role="alert">${esc(msg)}</p>`:''}
         <div class="foot">${fromReview?'<button class="main">Done</button>':`${at?'<button type="button" class="left" data-w="back">Back</button>':''}<button type="button" data-w="end">Finish now</button><button class="main">${at===L.length-1?'To the overview':'Next'}</button>`}</div>`}
-      const pf=box.querySelector('#pf');if(pf)pf.onchange=async e=>{const x=e.target.files[0];if(!x)return;read();try{v.pic=await shrink(x)}catch{toast('This picture cannot be opened.')}if(box.isConnected)draw()}};
+      const pf=box.querySelector('#pf');if(pf)pf.onchange=async e=>{const x=e.target.files[0];if(!x)return;read();try{v.pic=await shrink(x,kind==='place'?1280:1024)}catch{toast('This picture cannot be opened.')}if(box.isConnected)draw()};
+      if(steps()[at]==='noise'&&box.querySelector('[data-s=noise]')){const sl=box.querySelector('#w-in'),ld=box.querySelector('#w-loud'),sf=box.querySelector('#sf');sl.onchange=()=>{read();const was=!!demo;draw();listen(was||!!(v.noise&&v.noise!=='own'));if(v.noise&&!was)draw()};ld.oninput=()=>{read();if(demo)listen(true)};
+        sf.onchange=async e=>{const x=e.target.files[0];if(!x)return;if(x.size>15e6)return toast('This file is too big. Pick one under 15 MB.');if(!/^audio\//.test(x.type))return toast('This is not a sound file.');const id='snd:'+uid();await put('kv',new Blob([await x.arrayBuffer()],{type:x.type}),id);v.own=id;v.ownName=x.name.replace(/\.[^.]+$/,'').slice(0,60);v.noise='own';if(box.isConnected){draw();listen(true);draw()}}}};
     const go=n=>{at=n;undo=null;msg='';draw();dlg.scrollTop=0;stash()};
     const next=()=>{read();const s=steps()[at];if(s==='name'&&!v.name)return toast('Fill in a name first.');if(s==='age'&&missing()==='age')return toast('Fill in an age first.');if(s==='seems'&&missing()==='seems')return toast('Fill in how old he or she looks.');
       if(fromReview||at>=steps().length-1){fromReview=false;go('review')}else go(at+1)};
@@ -467,6 +492,8 @@ const wizard=(kind,o,{world,done,pre,back}={})=>{
       if(w==='back'){read();go(at-1)}
       if(w==='end'){read();go('review')}
       if(w==='pic')box.querySelector('#pf').click();
+      if(w==='file')box.querySelector('#sf').click();
+      if(w==='tune'){read();listen(!demo);draw()}
       if(w==='nopic'){read();v.pic='';draw()}
       if(w==='hear'){read();if(!natural())return toast(S.tts==='natural'?'Connect OpenRouter in Settings first.':'Turn on natural voices in Settings first.');hush();const me={...v,id:o?.id,desc:build(v.q)},line=v.ex&&!/\{\{/.test(v.ex)&&spokenIn(v.ex)[0]||{text:`Hello, my name is ${v.name||'a secret'}. It is good to finally meet you.`,scene:''},x=soundOf(me);sing([{text:chunks(line.text,160)[0],v:x,how:x.startsWith('g:')?direct(me,line.scene):'',alt:autoSound(me)}])}
       if(w==='undo'){set(steps()[at],undo);undo=null;draw()}
@@ -477,13 +504,13 @@ const wizard=(kind,o,{world,done,pre,back}={})=>{
         if(!t)throw Error('The model gave an empty answer. Try again.');return t});
       if(w==='toss'){if(!sure(b))return;saved=true;delete wip[k];saveWip();shut();back?.()}
       if(w==='del'){if(!sure(b))return;saved=true;delete wip[k];saveWip();shut();
-        if(isItem){world.items=world.items.filter(x=>x.id!==o.id);saveWorld(world)}
+        if(isItem){dropSound(o.own);world.items=world.items.filter(x=>x.id!==o.id);saveWorld(world)}
         else if(kind==='chars')killChar(o);else killPersona(o)
         if(kind==='chars'&&cur?.char===o.id){cur=null;location.hash='characters'}else if(back)back();else route()}
       if(w==='save'){const m=missing();if(m){fromReview=true;go(steps().indexOf(m));return toast({name:'Fill in a name first.',age:'Fill in an age first.',seems:'Fill in how old he or she looks.'}[m])}
         if(!odd())v.seems='';if(v.age!==''&&!grown(v))delete v.q.love;
         const n=o||{id:uid()};n.name=v.name;n.q=v.q;n.desc=build(v.q);if(kind!=='lore')n.pic=v.pic;if(STEPS[kind].includes('age')){n.age=+v.age;n.seems=has(v.seems)?+v.seems:'';n.sound=v.sound}
-        if(isItem){n.kind=kind;n.words=v.words;if(!o)world.items.push(n);saveWorld(world)}
+        if(isItem){n.kind=kind;n.words=v.words;if(kind==='place'){if(o?.own&&o.own!==v.own)dropSound(o.own);n.noise=v.noise==='own'&&!v.own?'':v.noise;n.loud=v.loud;n.own=v.own;n.ownName=v.ownName}if(!o)world.items.push(n);saveWorld(world)}
         else{if(kind==='chars'){n.keys||=[];n.scen=v.scen;n.hello=v.hello;n.ex=v.ex;n.world=v.world;if(v.world==='new'){n.world='';needWorld(n)}}
           D[kind].set(n.id,n);put(kind,n);if(kind==='personas'&&D.personas.size===1){S.persona=n.id;saveS()}}
         saved=true;delete wip[k];saveWip();shut();done?done(n):route()}};
@@ -497,7 +524,9 @@ const killChat=ch=>{if(job?.ch===ch)job.ctl.abort();D.chats.delete(ch.id);del('c
 const PHONE='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18.500h2"/></svg>';
 const killChar=c=>{D.chars.delete(c.id);del('chars',c.id);delete wip['chars:'+c.id];for(const ch of [...D.chats.values()])if(ch.char===c.id)killChat(ch)};
 const killPersona=p=>{D.personas.delete(p.id);del('personas',p.id);delete wip['personas:'+p.id]};
-const bubbles=(m,c,p)=>m.kind==='scene'?`<div class="bub scn"><b>New scene</b>${fmt(txt(m))}</div>`:segs(m,c,p).map(s=>`<div class="msg ${m.role==='user'?'me':''}">${av(s.who)}<div class="bub ${s.sms?'sms':''}">${s.sms||(s.who!==c&&m.role!=='user')?`<span class="n">${s.sms?PHONE:''}${esc(m.role==='user'?'Text message':s.sms?s.who.name+', text message':s.who.name)}</span>`:''}${s.text?fmt(s.text):'<span class="soft">writing…</span>'}</div></div>`).join('');
+const onlyDeed=t=>/^\s*\*[^*]+\*(?:\s*\*[^*]+\*)*\s*$/.test(t)&&!/["“”]/.test(t);
+const bubbles=(m,c,p)=>m.kind==='scene'?film(m,c,cur?.msgs[0]===m,cur?.msgs.at(-1)===m):segs(m,c,p).map(s=>{const them=m.role!=='user',deed=them&&!s.sms&&job?.m!==m&&onlyDeed(s.text),label=s.sms||(s.who!==c&&them);
+  return `<div class="msg ${them?'':'me'}">${av(s.who)}<div class="bub ${s.sms?'sms':''} ${deed?'deed':''}">${label?`<span class="n" ${them?`style="color:${readable(tint(s.who.name),okHex(deed?S.look.bg:S.look.theirs,LOOK0.theirs))}"`:''}>${s.sms?PHONE:''}${esc(!them?'Text message':s.sms?s.who.name+', text message':s.who.name)}</span>`:''}${s.text?fmt(s.text):'<span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>'}</div></div>`}).join('');
 const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   if(job)return;if(!ready())return needKey();
   const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;hush();
@@ -518,7 +547,7 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   else if(ch.msgs.slice(0,upto).slice(-4).some(x=>x.sms))notes.push('(This is no longer by phone. Do not write text messages now.)');
   if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:[who||only?.length?'':msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)',...notes].filter(Boolean).join('\n\n')});else if(notes.length)msgs.at(-1).content+='\n\n'+notes.join('\n\n');
   if(wrong)msgs.at(-1).content+=`\n\n(Your last attempt at this reply was rejected. What was wrong: ${wrong}. Write a clearly different reply that fixes this, and do not mention this note.)`;
-  const J=job={ch,m,ctl:new AbortController()};sel=null;drawChat();down();
+  const J=job={ch,m,ctl:new AbortController()};sel=null;opening='';drawChat();down();
   const show=t=>{m.alts[slot]=m.sms?onlyTexts(t):only?.length?keepOnly(t,only,acts,c,p):t;if(cur===ch){const stick=near(),b=document.querySelector(`[data-m="${m.id}"] .body`);if(b)b.innerHTML=bubbles(m,c,p);if(stick)down()}};
   try{const t=await call(msgs,{signal:J.ctl.signal,onText:show,max:m.sms?300:LEN[S.len][1]});
     if(!t.trim()||!m.alts[slot].trim())throw Error('The model gave an empty answer. Try again or pick another model.')}
@@ -532,38 +561,43 @@ const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready
   if(t){cur.msgs.push({id:uid(),role:'user',alts:[t],sel:0,sms:phoneOf(cur)});i.value='';i.style.height='';drafts[cur.id]='';saveChat(cur);
     if(!phoneOf(cur)&&picks(cur)?.length===0){sel=null;drawChat();return down()}} // everyone waits: only place the message
   generate(cur)};
-const thumb=(m,v)=>`<button data-a="${v>0?'like':'dislike'}" aria-label="${v>0?'Good reply':'Bad reply'}" aria-pressed="${m.votes?.[m.sel]===v}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ${v<0?'style="transform:rotate(180deg)"':''}><path d="M2 21h4V9H2v12zM22 10a2 2 0 0 0-2-2h-6l1-4.600a1.500 1.500 0 0 0-.4-1.400L13.500 1 7.600 7a2 2 0 0 0-.6 1.400V19a2 2 0 0 0 2 2h8.500a2 2 0 0 0 1.900-1.200l2.500-6.300c.1-.2.1-.5.1-.8V10z"/></svg></button>`;
+const line=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const ICON={again:line('<path d="M4 12a8 8 0 1 1 2.500 5.800"/><path d="M4 19v-5h5"/>'),plus:line('<path d="M12 5v14M5 12h14"/>'),send:line('<path d="M12 19V5M6 11l6-6 6 6"/>'),more:line('<path d="M5 12h14M13 6l6 6-6 6"/>'),stop:'<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2.500" fill="currentColor"/></svg>',
+  scene:line('<path d="M3 9h18v11H3zM3 9l1.500-5 17 3L21 9M9 4.800L8 9M15 5.800L14 9"/>'),text:line('<rect x="6.500" y="2.500" width="11" height="19" rx="2.800"/><path d="M11 18.500h2"/>'),who:line('<path d="M12 21s-6.500-5.600-6.500-11a6.500 6.500 0 0 1 13 0c0 5.400-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.300"/>'),mem:line('<path d="M6 3.500h12v17l-6-4-6 4z"/>'),
+  loud:line('<path d="M4 10v4h4l5 4V6L8 10H4zM16.500 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11"/>'),mute:line('<path d="M4 10v4h4l5 4V6L8 10H4zM17 9.500l5 5M22 9.500l-5 5"/>')};
+const thumb=(m,v)=>`<button class="ic" data-a="${v>0?'like':'dislike'}" aria-label="${v>0?'Good reply':'Bad reply'}" aria-pressed="${m.votes?.[m.sel]===v}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" ${v<0?'style="transform:rotate(180deg)"':''}><path d="M2 21h4V9H2v12zM22 10a2 2 0 0 0-2-2h-6l1-4.600a1.500 1.500 0 0 0-.4-1.400L13.500 1 7.600 7a2 2 0 0 0-.6 1.400V19a2 2 0 0 0 2 2h8.500a2 2 0 0 0 1.900-1.200l2.500-6.300c.1-.2.1-.5.1-.8V10z"/></svg></button>`;
 const drawChat=()=>{
   const ch=cur,c=D.chars.get(ch.char)||{name:'Deleted character'},p=personaOf(ch),mine=job?.ch===ch,last=ch.msgs.at(-1),place=itemsOf(c,'place').find(x=>x.id===ch.place);
   if($('#chat').dataset.id!==ch.id){$('#chat').dataset.id=ch.id;
-    $('#chat').innerHTML=`<header></header><div id="log" class="log"></div><div id="turn" hidden></div><div id="phone" hidden></div><div id="bar"><button id="plus" aria-label="Set a scene or send a text message">+</button><textarea id="say" rows="1" aria-label="Message"></textarea><button id="go" class="main"></button></div>`;
+    $('#chat').innerHTML=`<header></header><div id="log" class="log"></div><div id="phone" hidden></div><div id="bar"><button id="plus"></button><textarea id="say" rows="1" aria-label="Message"></textarea><button id="go" class="main"></button></div>`;
     const s=$('#say');s.value=drafts[ch.id]||'';
     const size=()=>{s.style.height='auto';s.style.height=s.scrollHeight+2+'px';drafts[cur.id]=s.value;label()};
     s.oninput=size;s.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&matchMedia('(pointer:fine)').matches){e.preventDefault();send()}};
-    $('#go').onclick=()=>job?.ch===cur?job.ctl.abort():send();$('#log').onclick=logClick;$('#plus').onclick=()=>plusDlg(cur);$('#turn').onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(!t)return;const x=$('#turn').scrollLeft,n={speak:'act',act:'off',off:'speak'}[stateOf(cur,t)],who=byId(D.chars.get(cur.char),t)?.name.split(' ')[0];
-      cur.turns={...cur.turns,[t]:n};saveChat(cur);drawChat();$('#turn').scrollLeft=x;toast({speak:who+' speaks and acts',act:who+' only does something, without words',off:who+' waits'}[n])};$('#phone').onclick=e=>{if(e.target.closest('button')){cur.phone='';saveChat(cur);drawChat()}}}
-  const old=$('#log').scrollTop;backdrop($('#log'),ch);
+    $('#go').onclick=()=>job?.ch===cur?job.ctl.abort():send();$('#log').onclick=logClick;$('#plus').onclick=()=>moreDlg(cur);$('#log').onscroll=overFilm;$('#phone').onclick=e=>{if(e.target.closest('button')){cur.phone='';saveChat(cur);drawChat()}}}
+  const old=$('#log').scrollTop;backdrop($('#log'),ch);$('#log').style.setProperty('--h',$('#log').clientHeight+'px');
   // one tap to give somebody the next turn
   const ph=phoneOf(ch),here=present(ch),short=id=>(byId(c,id)?.name||'').split(' ')[0],spoke=!last||last.role==='user'||last.sms?'':(last.only?last.only.length===1&&last.only[0]:last.by||'main');
-  const turns=mine||!last||here.length<2&&(!ph||ph==='main')?'':here.filter(x=>x!==ph&&x!==spoke).flatMap(x=>{const b=(a,t)=>`<button data-a="turn" data-t="${esc(x)}" ${a?'data-act="1"':''}>${esc(t)}</button>`,n=short(x);return ph||stateOf(ch,x)==='off'?[b(0,`Let ${n} react`),b(1,n+': only an action')]:stateOf(ch,x)==='act'?[b(1,n+': only an action')]:[b(0,`Let ${n} react`)]}).join('');
-  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div><button data-h="scene">Scene</button><button data-h="mem">Memory</button><button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
-  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mem')memDlg(ch);if(h==='scene')sceneDlg(ch);if(h==='menu')menuDlg(ch)};
+  const turns=mine||!last?'':here.filter(x=>x!==ph&&x!==spoke&&(ph||here.length>1&&stateOf(ch,x)==='off')).map(x=>`<button data-a="turn" data-t="${esc(x)}">Let ${esc(short(x))} react</button>`).join('');
+  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c)}<div><b>${esc(c.name)}</b><small>${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div>${soundIn(place)?`<button class="bare" data-h="mute" aria-label="Background sound" aria-pressed="${!S.mute}">${S.mute?ICON.mute:ICON.loud}</button>`:''}<button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
+  $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mute'){S.mute=!S.mute;saveS();drawChat();toast(S.mute?'Background sound off':'Background sound: '+soundIn(place).name)}if(h==='menu')menuDlg(ch)};
   $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Send the first message, or tap Continue to let ${esc(c.name)} start.</div>`)+ch.msgs.map(m=>{
     const u=m.role==='user',isLast=m===last;
     let a='';if(sel===m.id&&!mine)a+=`${!u&&!(isLast&&ch.msgs.length>1)?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="read">${talking===m.id?'Stop reading':'Read aloud'}</button><button data-a="copy">Copy</button><button data-a="key">Remember</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
-    if(isLast&&!u&&!mine&&ch.msgs.length>1)a=`${m.alts.length>1?`<button data-a="prev" aria-label="Previous version" ${m.sel?'':'disabled'}>‹</button><span>${m.sel+1} of ${m.alts.length}</span><button data-a="next" aria-label="Next version" ${m.sel<m.alts.length-1?'':'disabled'}>›</button>`:''}<button data-a="again">Try again</button>${thumb(m,1)}${thumb(m,-1)}`+(talking===m.id&&sel!==m.id?'<button data-a="read">Stop reading</button>':'')+a;
+    if(isLast&&!u&&!mine&&ch.msgs.length>1)a=`${m.alts.length>1?`<button data-a="prev" aria-label="Previous version" ${m.sel?'':'disabled'}>‹</button><span>${m.sel+1} of ${m.alts.length}</span><button data-a="next" aria-label="Next version" ${m.sel<m.alts.length-1?'':'disabled'}>›</button>`:''}<button class="ic" data-a="again" aria-label="Try again">${ICON.again}</button>${thumb(m,1)}${thumb(m,-1)}`+(talking===m.id&&sel!==m.id?'<button data-a="read">Stop reading</button>':'')+a;
     if(isLast)a+=turns;
     return `<div data-m="${esc(m.id)}"><div class="body">${bubbles(m,c,p)}</div>${a?`<div class="acts ${u?'r':''}">${a}</div>`:''}</div>`}).join('')
     +(errs.has(ch.id)?`<div class="err" role="alert">${esc(errs.get(ch.id))}<br><button data-a="retry">Try again</button></div>`:'');
-  $('#turn').hidden=!!ph||here.length<2;$('#turn').innerHTML=`<span>Who reacts?</span>`+here.map(x=>`<button data-t="${esc(x)}" data-st="${stateOf(ch,x)}" aria-label="${esc(short(x))}: ${{speak:'speaks',act:'only an action',off:'waits'}[stateOf(ch,x)]}">${av(byId(c,x))}${esc(short(x))}${stateOf(ch,x)==='act'?' <i>action</i>':''}</button>`).join('');
+  $('#plus').innerHTML=here.length>1&&!ph?`<span class="faces">${here.slice(0,3).map(x=>av(byId(c,x)).replace('class="av ',`class="av ${stateOf(ch,x)} `)).join('')}</span>`:ICON.plus;$('#plus').setAttribute('aria-label',here.length>1&&!ph?'Who reacts, and more':'More');
   const pn=ph==='main'?c.name:itemsOf(c,'person').find(x=>x.id===ph)?.name;$('#phone').hidden=!ph;$('#phone').innerHTML=ph?`${PHONE}<span>Texting with ${esc(pn)}</span><button>Put phone away</button>`:'';
-  $('#log').scrollTop=old;label()};
-const label=()=>{const b=$('#go');if(b)b.textContent=job?.ch===cur?'Stop':$('#say').value.trim()?'Send':'Continue';if(b)b.disabled=!!job&&job.ch!==cur;const s=$('#say');if(s)s.placeholder=phoneOf(cur)?'Type a text message':'Type a message'};
+  $('#log').scrollTop=old;overFilm();label();ambience()};
+// the bar at the top is lighter while a film picture is behind it
+const overFilm=()=>{const l=$('#log'),h=$('#chat header');if(!l||!h)return;const y=l.getBoundingClientRect().top+30;h.classList.toggle('over',[...l.querySelectorAll('.film .shot')].some(x=>{const r=x.getBoundingClientRect();return r.top<=y&&r.bottom>y+30}))};
+const label=()=>{const b=$('#go');const n=job?.ch===cur?'Stop':$('#say').value.trim()?'Send':'Continue';if(b&&b.dataset.n!==n){b.dataset.n=n;b.setAttribute('aria-label',n);b.title=n;b.innerHTML=ICON[{Stop:'stop',Send:'send',Continue:'more'}[n]]}if(b)b.disabled=!!job&&job.ch!==cur;const s=$('#say');if(s)s.placeholder=phoneOf(cur)?'Type a text message':'Type a message'};
 const logClick=async e=>{
   const a=e.target.closest('[data-a]')?.dataset.a,id=e.target.closest('[data-m]')?.dataset.m,ch=cur,i=ch.msgs.findIndex(m=>m.id===id),m=ch.msgs[i];
   if(a==='retry'){if(!job)generate(ch);return}
   if(!m||job?.ch===ch)return;
-  if(!a){if(e.target.closest('.bub')&&!String(getSelection())){sel=sel===id?null:id;drawChat()}return}
+  if(!a){if(e.target.closest('.bub,.film')&&!String(getSelection())){sel=sel===id?null:id;drawChat()}return}
   if(a==='again')return generate(ch,'again');
   if(a==='turn')return job?toast('Wait until the current answer is done.'):generate(ch,'new',e.target.closest('[data-t]').dataset.t,'',!!e.target.closest('[data-act]'));
   if(a==='read')return speak(m);
@@ -637,6 +671,73 @@ const speak=(m,auto)=>{if(!natural()&&!synth)return toast('This browser cannot r
     else{talking=m.id;const end=()=>{if(talking===m.id)talking=null;if(cur)drawChat()};if(natural())sing(l,end);else say(l.map(x=>x.text).join('\n'),end)}}
   if(cur)drawChat()};
 
+/* ---------- background sound of a place ---------- */
+// every sound is calculated: a loop without a seam, in stereo. Returns [left, right]
+const makeNoise=(kind,sr=24000)=>{const len={rain:11,storm:26,fire:14,wind:20,sea:24,night:13}[kind],F=sr,N=len*sr,T=N+F,L=new Float32Array(T),R=new Float32Array(T),r=()=>Math.random()*2-1,TAU=Math.PI*2;
+  const low=f=>{const a=1-Math.exp(-TAU*f/sr);let y=0;return x=>y+=a*(x-y)},high=f=>{const l=low(f);return x=>x-l(x)};
+  const pink=()=>{let a=0,b=0,c=0;return()=>{const w=r();a=.99765*a+w*.099046;b=.963*b+w*.2965164;c=.57*c+w*1.0526913;return (a+b+c+w*.1848)*.22}};
+  const wave=(n,p=0)=>i=>.5+.5*Math.sin(TAU*n*i/N+p); // whole number of turns, so it fits the loop
+  const each=fn=>[L,R].forEach((o,s)=>{const f=fn(s);for(let i=0;i<T;i++)o[i]+=f(i)});
+  // a short tick with a tone: drops, sparks
+  const tick=(at,amp,tone,ms,pan,rough=0)=>{const n=Math.min(T-at,Math.floor(sr*ms/1000*5)),k=Math.exp(-1/(sr*ms/1000)),w=TAU*tone/sr;let e=amp;for(let i=0;i<n;i++){const v=e*(Math.sin(w*i)*(1-rough)+r()*rough);L[at+i]+=v*(1-pan);R[at+i]+=v*pan;e*=k}};
+  const often=(rate,fn)=>{for(let t=0;;){t-=Math.log(1-Math.random())/rate;const i=Math.floor(t*sr);if(i>=T-10)return;fn(i)}};
+  const rain=g=>{each(s=>{const h=high(500),l=low(5200),l2=low(6500),b=low(170),hb=high(70),p=pink(),m=wave(2,s),m2=wave(5,1+s*2);return i=>(l2(l(h(r())))*(.62+.22*m(i)+.16*m2(i))*.42+hb(b(p()))*.2)*g});
+    often(95,i=>tick(i,g*.16*Math.random()**2.500,1400+Math.random()*3600,2+Math.random()*5,Math.random(),.35))};
+  if(kind==='rain')rain(1);
+  if(kind==='storm'){rain(.85);for(const [t0,a] of [[3+Math.random()*2,1],[15+Math.random()*3,.7]])each(s=>{const l=low(170),l2=low(420),j=low(5),t1=t0+s*.03;return i=>{const t=i/sr-t1;const n=r(),q=1+6*Math.abs(j(r()*6));if(t<0||t>9)return 0;return l2(l(n))*a*5.200*Math.min(1,t/.35)*Math.exp(-t/2.300)*q*Math.min(1,(9-t))}})}
+  if(kind==='fire'){each(s=>{const l=low(420),h=high(110),f=low(7),p=pink(),m=wave(3,s*2);return i=>h(l(p()))*(1.500+f(r()*9)*1.200+m(i)*.5)*.62});each(()=>{const h=high(900),l=low(4200),p=pink(),m=wave(4);return i=>l(h(p()))*(.1+.06*m(i))});
+    often(9,i=>tick(i,.05+.22*Math.random()**3,900+Math.random()*2600,1.500+Math.random()*4,.2+Math.random()*.6,.7));often(.9,i=>{const p=.25+Math.random()*.5;for(let k=0;k<2+Math.random()*4;k++)tick(Math.min(T-10,i+Math.floor(Math.random()*sr*.05)),.25+Math.random()*.3,500+Math.random()*1500,3+Math.random()*7,p,.75)})}
+  if(kind==='wind')each(s=>{const p=pink(),a=wave(1,s*.7),b=wave(3,2+s),c=wave(7,s*2.500),l=low(150),h2=high(70);let lo=0,ba=0;return i=>{const g=.5*a(i)+.32*b(i)+.18*c(i),fc=190+620*g*g,f=2*Math.sin(Math.PI*fc/sr),x=p();lo+=f*ba;const hi=x-lo-.42*ba;ba+=f*hi;return ba*(.25+1.150*g*g)*.9+h2(l(x))*.3}});
+  if(kind==='sea')each(s=>{const p=pink(),b=low(140),hb=high(70),hz=high(150),q=pink();let y=0,z=0;return i=>{const t=((i/sr+s*.12)%8)/8,k=Math.floor(((i/sr+s*.12)%24)/8),big=[1,.72,.88][k],up=t<.38?(t/.38)**2.200:Math.exp(-(t-.38)*4.600),e=big*up,a=1-Math.exp(-TAU*(480+5200*e)/sr),x=p();y+=a*(x-y);z+=a*(y-z);return hz(z)*(.16+1.250*e)+hb(b(q()))*(.3+.3*e)}});
+  if(kind==='night'){each(s=>{const l=low(600),h=high(160),p=pink(),m=wave(2,s*2);return i=>h(l(p()))*(.07+.03*m(i))});
+    for(const [f,every,n,gap,a,pan,off] of [[4150,.8125,3,.034,.05,.28,.1],[4620,1.08333,4,.029,.032,.75,.45],[3780,1.625,2,.045,.022,.55,.9]])for(let t=off;t<len+1-.2;t+=every)for(let k=0;k<n;k++){const at=Math.floor((t+k*gap)*sr),d=Math.floor(sr*gap*.62);for(let i=0;i<d&&at+i<T;i++){const v=a*Math.sin(Math.PI*i/d)**2*Math.sin(TAU*f*(at+i)/sr);L[at+i]+=v*(1-pan);R[at+i]+=v*pan}}}
+  // close the loop, and make every sound about equally loud
+  const out=[L,R].map(o=>{const x=o.slice(0,N);for(let i=0;i<F;i++){const a=i/F;x[i]=o[i]*Math.sin(a*Math.PI/2)+o[N+i]*Math.cos(a*Math.PI/2)}return x});
+  let e=0;for(const o of out){const h=high(220);for(const v of o){const w=h(v);e+=w*w}}const g=({night:.03,storm:.085,fire:.06}[kind]||.08)/Math.sqrt(e/(2*N));for(const o of out)for(let i=0;i<N;i++){const v=o[i]*g;o[i]=Math.abs(v)<.7?v:Math.sign(v)*(.7+.25*Math.tanh((Math.abs(v)-.7)/.25))}
+  return out};
+const NOISE={rain:'Rain',storm:'Storm, with thunder',fire:'Fireplace',wind:'Wind',sea:'Sea',night:'Summer night'},loops=new Map();
+let actx=null,amb=null,demo=null; // demo: what you try out in the questionnaire
+const soundIn=x=>x?.noise&&(x.noise!=='own'?NOISE[x.noise]:x.own)?{key:x.noise==='own'?x.own:x.noise,loud:x.loud??35,name:x.noise==='own'?x.ownName||'Your own sound':NOISE[x.noise]}:null;
+const placeOf=ch=>ch&&itemsOf(D.chars.get(ch.char),'place').find(x=>x.id===ch.place);
+const level=x=>(Math.max(0,Math.min(100,x.loud))/100)**1.200*1.050*(talking&&!demo?.key?.length?.4:1);
+const quiet=()=>{if(!amb)return;const a=amb;amb=null;a.gone=true;if(a.gain){a.gain.gain.setTargetAtTime(0,actx.currentTime,.5);setTimeout(()=>{try{a.node?.stop?.()}catch{}a.el?.pause();if(a.url)URL.revokeObjectURL(a.url);a.gain.disconnect();if(!amb)actx.suspend()},2600)}};
+// called after every change on the screen: plays what belongs to the place you are in
+const ambience=()=>{const x=demo||(cur&&!S.mute?soundIn(placeOf(cur)):null);if(!x||document.hidden)return quiet();
+  if(amb?.key===x.key){amb.gain?.gain.setTargetAtTime(level(x),actx.currentTime,.25);amb.want=x;return}
+  quiet();const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;actx||=new AC();if(actx.state==='suspended')actx.resume().catch(()=>{});
+  const a=amb={key:x.key,want:x};setTimeout(async()=>{try{if(a.gone)return;const g=actx.createGain();g.gain.value=0;
+      if(x.key.startsWith('snd:')){const b=await tx('kv','readonly',s=>s.get(x.key));if(!b||a.gone){if(!b&&demo)toast('This sound file is gone. Pick it again.');return}a.url=URL.createObjectURL(b);const el=a.el=new Audio(a.url);el.loop=true;actx.createMediaElementSource(el).connect(g);await el.play()}
+      else{if(!loops.has(x.key)){const [l,r]=await bake(x.key),b=actx.createBuffer(2,l.length,24000);b.copyToChannel(l,0);b.copyToChannel(r,1);loops.set(x.key,b)}const n=a.node=actx.createBufferSource();n.buffer=loops.get(x.key);n.loop=true;n.connect(g);n.start()}
+      if(a.gone){a.el?.pause();try{a.node?.stop()}catch{}return}
+      a.gain=g;g.connect(actx.destination);g.gain.setTargetAtTime(level(a.want),actx.currentTime,.7)}catch(e){if(amb===a)amb=null;if(demo)toast('This sound could not be played.')}},30)};
+document.addEventListener('visibilitychange',()=>ambience());
+// a browser only allows sound after a tap
+document.addEventListener('pointerdown',()=>{if(actx?.state==='suspended'&&(amb||demo))actx.resume().catch(()=>{});if(!amb&&cur)setTimeout(ambience,60)},{passive:true});
+// calculating takes a moment, so it happens next to the app instead of in it
+const bake=k=>new Promise(ok=>{const here=()=>ok(makeNoise(k));try{const u=URL.createObjectURL(new Blob(['const makeNoise='+makeNoise+';onmessage=e=>{const r=makeNoise(e.data);postMessage(r,[r[0].buffer,r[1].buffer])}'],{type:'text/javascript'})),w=new Worker(u);w.onmessage=e=>{ok(e.data);w.terminate();URL.revokeObjectURL(u)};w.onerror=()=>{w.terminate();here()};w.postMessage(k)}catch{here()}});
+const dropSound=k=>{if(k)del('kv',k)};
+const toData=b=>new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(b)});
+const fromData=d=>{const m=String(d).match(/^data:(audio\/[\w.+-]+)[^,]*;base64,(.+)$/);if(!m)return null;const t=atob(m[2]),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return new Blob([u],{type:m[1]})};
+
+/* ---------- a scene like a film ---------- */
+const pics=new Map(),picUrl=p=>{if(!pics.has(p)){const [h,b]=p.split(','),t=atob(b),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);pics.set(p,URL.createObjectURL(new Blob([u],{type:h.slice(5,h.indexOf(';'))})))}return pics.get(p)};
+const SKY={morning:['#3c5468','#8c7986','#db9c7c','#f6ce97','#8a6466','#4b3f4c','#26262f'],day:['#3f7fae','#7fb0cd','#b9d3d8','#e6e4cf','#7b9a8c','#4a6f62','#274239'],evening:['#2a2648','#6c3f63','#c4605a','#f0a35e','#5f3850','#38253c','#1d1626'],night:['#070d1c','#101c36','#1d2f50','#35496b','#1a2740','#111a2e','#0a101d']};
+const whenIs=t=>/\b(midnight|night|moon\w*|nacht)\b/i.test(t)?'night':/\b(evening|sunset|dusk|dinner|tonight|avond)\b/i.test(t)?'evening':/\b(morning|dawn|sunrise|breakfast|ochtend)\b/i.test(t)?'morning':'day';
+// no photo of the place? Then a drawn landscape that fits the time of day
+const skyArt=(t,id,wet)=>{const w=whenIs(t),c=SKY[w],dark=w==='night',lit=w==='day'?'#dfe9e4':'#ffd48c',k='k'+id.replace(/\W/g,'');let h=7;for(const x of id)h=(h*31+x.charCodeAt(0))%9973;const rnd=()=>(h=(h*137+71)%9973)/9973;
+  const house=(x,b,s,f)=>`<path fill="${f}" d="M${x} ${b}V${b-34*s}L${x+17*s} ${b-54*s}L${x+34*s} ${b-34*s}V${b}Z"/><path fill="${f}" d="M${x+23*s} ${b-40*s}V${b-58*s}h${6*s}V${b-36*s}Z"/><rect fill="${lit}" opacity="${w==='day'?.35:.95}" x="${x+8*s}" y="${b-26*s}" width="${6*s}" height="${9*s}"/><rect fill="${lit}" opacity="${w==='day'?.35:.95}" x="${x+20*s}" y="${b-26*s}" width="${6*s}" height="${9*s}"/>`,
+    pine=(x,b,s,f)=>`<path fill="${f}" d="M${x} ${b}L${x+9*s} ${b-22*s}h${-5*s}L${x+13*s} ${b-44*s}L${x+22*s} ${b-22*s}h${-5*s}L${x+26*s} ${b}Z"/>`;
+  return `<svg viewBox="0 0 390 460" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${k}" x2="0" y2="1"><stop stop-color="${c[0]}"/><stop offset=".38" stop-color="${c[1]}"/><stop offset=".6" stop-color="${c[2]}"/><stop offset=".76" stop-color="${c[3]}"/></linearGradient></defs><rect width="390" height="460" fill="url(#${k})"/>`
+   +(dark?Array.from({length:34},()=>`<circle cx="${(rnd()*390).toFixed()}" cy="${(rnd()*250).toFixed()}" r="${(.6+rnd()*1.100).toFixed(1)}" fill="#fff" opacity="${(.3+rnd()*.6).toFixed(2)}"/>`).join('')+'<path d="M298 99a30 30 0 1 1-34 43a27 27 0 0 0 34-43z" fill="#f3ecd6"/>':`<circle cx="${w==='day'?286:w==='morning'?118:270}" cy="${w==='day'?120:262}" r="${w==='day'?26:34}" fill="#fff3d6" opacity="${w==='day'?.9:.8}"/>`)
+   +`<path fill="${c[4]}" d="M0 300C60 262 116 286 172 256 244 222 300 268 390 232V460H0Z"/><path fill="${c[5]}" d="M0 346C74 316 150 342 226 312 296 288 344 310 390 298V460H0Z"/>`
+   +house(56,340,.9,c[6])+house(96,338,1.150,c[6])+house(268,316,.85,c[6])+pine(28,346,.9,c[6])+pine(146,340,1.100,c[6])+pine(236,326,1,c[6])+pine(312,316,1.200,c[6])+pine(344,316,.85,c[6])
+   +`<path fill="${c[6]}" d="M0 372C90 334 170 366 250 338 310 318 350 330 390 326V460H0Z"/>`
+   +(wet?`<g stroke="#fff" stroke-opacity=".28" stroke-width="1.100">${Array.from({length:26},()=>{const x=(rnd()*400).toFixed(),y=(rnd()*380).toFixed();return `<path d="M${x} ${y}l-7 30"/>`}).join('')}</g>`:'')+'</svg>'};
+let opening=''; // the scene that has just been set
+const film=(m,c,first,last)=>{const v=txt(m).trim(),pl=itemsOf(c,'place').find(x=>x.id===m.place),l=sentences(v),short=l[0]&&l[0].length<=44&&!/[*"“]/.test(l[0]),title=short?l[0].replace(/[.!]$/,''):pl?.name||'A new scene',rest=short?l.slice(1).join(' '):v,
+    sub=(pl&&title!==pl.name&&!v.toLowerCase().includes(pl.name.toLowerCase())?pl.name+'. ':'')+rest,wet=/\b(rain\w*|storm\w*|regen)\b/i.test(v)||/^(rain|storm)$/.test(pl?.noise||'');
+  return `<section class="film ${first?'first':''} ${last?'last':''} ${opening===m.id?'open':''}"><div class="shot">${okPic(pl?.pic)?`<img alt="${esc(pl.name)}" src="${picUrl(pl.pic)}">`:skyArt(v,m.id,wet)}</div><div class="t"><h2>${esc(title)}</h2>${sub?`<p>${fmt(sub)}</p>`:''}</div></section>`};
+
 /* ---------- memory and scene ---------- */
 const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||=[];
   open(`<h3>Memory</h3><p class="soft">Key memories go along with every answer.</p><div id="ml"></div>
@@ -665,11 +766,13 @@ const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||
     q('#mf').onclick=()=>{if(q('#mt').value.trim()&&!preset)add();rulesDlg(ch)};
     q('#mu').onclick=async()=>{if(!ready())return needKey();keep();const b=q('#mu');b.disabled=true;b.textContent='Working…';await remember(ch,true);b.disabled=false;b.textContent='Update now';q('#mz').value=autoOf(ch).text;base=autoOf(ch).text};
   })};
-const plusDlg=ch=>{const c=D.chars.get(ch.char),ph=phoneOf(ch);if(!c)return;
-  open(`<h3>Add to the story</h3><button type="button" class="row" data-k="scene"><div><b>Set a new scene</b><small style="white-space:normal">Another place, time or situation. The AI waits for your message.</small></div></button>
-  ${ph?'<button type="button" class="row" data-k="away"><div><b>Put your phone away</b><small style="white-space:normal">Your next messages are spoken again.</small></div></button>':'<button type="button" class="row" data-k="text"><div><b>Text by phone</b><small style="white-space:normal">You are apart. What you type is a text message.</small></div></button>'}
-  <div class="foot"><button class="main">Close</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};
-    f.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k==='scene')newScene(ch);if(k==='away'){ch.phone='';saveChat(ch);shut();drawChat()}
+const moreDlg=ch=>{const c=D.chars.get(ch.char),ph=phoneOf(ch);if(!c)return;const here=present(ch),many=here.length>1&&!ph;
+  const who=()=>here.map(x=>`<div class="who"><div>${av(byId(c,x))}<b>${esc(byId(c,x).name)}</b><button type="button" class="bare" data-now="${esc(x)}">React now</button></div><div class="seg">${[['speak','Speaks'],['act','Only acts'],['off','Waits']].map(([k,t])=>`<button type="button" data-p="${esc(x)}" data-st="${k}" aria-pressed="${stateOf(ch,x)===k}">${t}</button>`).join('')}</div></div>`).join('');
+  open(`${many?`<h3>Who reacts?</h3><div id="who">${who()}</div>`:''}<div class="tiles"><button type="button" data-k="scene"><i>${ICON.scene}</i>New scene</button>${ph?`<button type="button" data-k="away"><i>${ICON.text}</i>Put phone away</button>`:`<button type="button" data-k="text"><i>${ICON.text}</i>Text by phone</button>`}<button type="button" data-k="who"><i>${ICON.who}</i>Place and people</button><button type="button" data-k="mem"><i>${ICON.mem}</i>Memory</button></div>`,f=>{
+    f.onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;const k=d.k;
+      if(d.st){ch.turns={...ch.turns,[d.p]:d.st};saveChat(ch);f.querySelectorAll('.seg button').forEach(b=>{if(b.dataset.p===d.p)b.setAttribute('aria-pressed',b.dataset.st===d.st)});return drawChat()}
+      if(d.now){if(job)return toast('Wait until the current answer is done.');if(!ready())return needKey();shut();return generate(ch,'new',d.now,'',stateOf(ch,d.now)==='act')}
+      if(k==='scene')newScene(ch);if(k==='who')sceneDlg(ch);if(k==='mem')memDlg(ch);if(k==='away'){ch.phone='';saveChat(ch);shut();drawChat()}
       if(k==='text'){const l=itemsOf(c,'person');if(!l.length)return start('main');
         open(`<h3>Who do you text with?</h3>${[c,...l].map(x=>`<button type="button" class="row" data-t="${x===c?'main':esc(x.id)}">${av(x)}<div><b>${esc(x.name)}</b></div></button>`).join('')}<div class="foot"><button class="main">Cancel</button></div>`,g=>{g.onsubmit=e=>{e.preventDefault();shut()};g.onclick=e=>{const t=e.target.closest('[data-t]')?.dataset.t;if(t)start(t)}})}}});
   const start=t=>{ch.phone=t;saveChat(ch);shut();drawChat();$('#say').focus()}};
@@ -684,7 +787,7 @@ const newScene=ch=>{const c=D.chars.get(ch.char),L=itemsOf(c,'place'),P=itemsOf(
     f.onclick=e=>{const v=e.target.dataset?.q;if(v){t.value=v+(t.value.trim()?' '+t.value.trim():' ');t.focus();t.setSelectionRange(t.value.length,t.value.length)}};
     f.onsubmit=e=>{e.preventDefault();if(job?.ch===ch)return toast('Wait until the current answer is done.');const pl=q('#np')?.value??ch.place??'',to=L.find(x=>x.id===pl),v=t.value.trim()||(to&&pl!==ch.place?`The scene moves to ${to.name}.`:'');if(!v)return toast('Write what changes first.');
       ch.place=pl;ch.scene=[...ch.scene.filter(i=>!P.some(x=>x.id===i)),...[...f.querySelectorAll('[data-on]')].filter(x=>x.checked).map(x=>x.dataset.on)];ch.phone=q('#na').checked?phoneOf(ch)||'main':'';
-      ch.msgs.push({id:uid(),role:'user',kind:'scene',alts:[v],sel:0});ok=true;sel=null;saveChat(ch);shut();drawChat();down()}})};
+      const m={id:uid(),role:'user',kind:'scene',alts:[v],sel:0,place:pl};ch.msgs.push(m);opening=m.id;setTimeout(()=>{if(opening===m.id)opening=''},9000);ok=true;sel=null;saveChat(ch);shut();drawChat();down()}})};
 // cut a long text into sentences, but keep a quoted example together with what follows it
 const sentences=t=>{const out=[];for(const x of t.split(/(?<=[.!?]["”*)]*)\s+(?=["“*({A-Z])/)){const b=out.at(-1);if(b&&/["”]$/.test(b))out[out.length-1]+=' '+x;else out.push(x)}return out.map(x=>x.trim()).filter(Boolean)};
 const notesDlg=()=>open(`<h3>Extra instructions</h3><p class="soft">These go along with every answer, in all chats. One idea per line works best.</p><div id="nl"></div>
@@ -701,9 +804,9 @@ const notesDlg=()=>open(`<h3>Extra instructions</h3><p class="soft">These go alo
 const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];const w=worldOf(c),again=()=>sceneDlg(ch);
   const tick=x=>`<div class="item"><label class="tick"><input type="checkbox" data-on="${esc(x.id)}" ${ch.scene.includes(x.id)?'checked':''}>${av(x,x.kind!=='person')}<span>${esc(x.name)}</span></label><div style="padding-left:34px">${x.kind==='person'?`<button type="button" data-say="${esc(x.id)}">Let react</button> `:''}<button type="button" class="bare" data-ed="${esc(x.id)}">Edit</button></div></div>`;
   const P=itemsOf(c,'person'),L=itemsOf(c,'place'),T=itemsOf(c,'thing');
-  open(`<h3>Scene</h3><p class="soft">Tell the AI where you are and who is there.</p><p><button type="button" data-new>Set a new scene</button></p>
+  open(`<h3>Place and people</h3><p class="soft">Tell the AI where you are and who is there.</p>
   ${!w&&D.worlds.size?`<label for="sw">Use a world you already have</label><select id="sw"><option value="">Start a new one</option>${sorted(D.worlds).map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('')}</select>`:''}
-  <h2>Where are you?</h2>${L.length?`<div class="item"><label class="tick"><input type="radio" name="pl" value="" ${ch.place&&L.some(x=>x.id===ch.place)?'':'checked'}><span>Nowhere in particular</span></label></div>`+L.map(x=>`<div class="item"><label class="tick"><input type="radio" name="pl" value="${esc(x.id)}" ${x.id===ch.place?'checked':''}>${av(x,1)}<span>${esc(x.name)}</span></label><div style="padding-left:34px"><button type="button" class="bare" data-ed="${esc(x.id)}">Edit</button></div></div>`).join(''):''}
+  <h2>Where are you?</h2>${L.length?`<div class="item"><label class="tick"><input type="radio" name="pl" value="" ${ch.place&&L.some(x=>x.id===ch.place)?'':'checked'}><span>Nowhere in particular</span></label></div>`+L.map(x=>`<div class="item"><label class="tick"><input type="radio" name="pl" value="${esc(x.id)}" ${x.id===ch.place?'checked':''}>${av(x,1)}<span>${esc(x.name)}</span></label><div style="padding-left:34px"><button type="button" class="bare" data-ed="${esc(x.id)}">Edit</button><button type="button" class="bare" data-snd="${esc(x.id)}">Sound: ${esc(soundIn(x)?.name||'silence')}</button></div></div>`).join(''):''}
   <p><button type="button" data-add="place">Add a place</button></p>
   <h2>Who is there?</h2>${P.map(tick).join('')}<p><button type="button" data-add="person">Add a person</button></p>
   <h2>What is at hand?</h2>${T.map(tick).join('')}<p><button type="button" data-add="thing">Add a thing</button></p>
@@ -713,9 +816,8 @@ const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];cons
       if(t.name==='pl'){ch.place=t.value;saveChat(ch)}
       if(t.dataset.on){ch.scene=ch.scene.filter(i=>i!==t.dataset.on);if(t.checked)ch.scene.push(t.dataset.on);saveChat(ch)}};
     f.onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-      if(d.new!==undefined)return newScene(ch);
       if(d.say){if(job)return toast('Wait until the current answer is done.');if(!ready())return needKey();if(!ch.scene.includes(d.say))ch.scene.push(d.say);shut();generate(ch,'new',d.say)}
-      if(d.ed){const x=w.items.find(x=>x.id===d.ed);wizard(x.kind,x,{world:w,done:again,back:again})}
+      if(d.ed||d.snd){const x=w.items.find(x=>x.id===(d.ed||d.snd));wizard(x.kind,x,{world:w,done:again,back:again,start:d.snd?'noise':''})}
       if(d.add)wizard(d.add,null,{world:needWorld(c),back:again,done:n=>{if(n.kind==='place')ch.place=n.id;else ch.scene.push(n.id);saveChat(ch);again()}});
       if(d.world!==undefined){shut();location.hash='world-'+w.id}}})};
 const personaOpts=v=>`<option value="">No persona</option>`+sorted(D.personas).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
@@ -867,13 +969,14 @@ const wireSettings=()=>{
   $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
     try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
     b.disabled=false;b.textContent='Test the connection'};
-  $('#s-out').onclick=()=>{const {key,...s}=S;saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
+  $('#s-out').onclick=async()=>{const {key,...s}=S,sounds={};for(const w of D.worlds.values())for(const x of w.items)if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
   $('#s-in').onclick=()=>$('#s-file').click();
   $('#s-file').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let j;try{j=JSON.parse(await x.text());if(j.app!=='nachtpraat')throw 0}catch{return toast('This is not a backup of this app.')}
     ask('Put this copy back?','Everything in the copy is added. What you already have is replaced by the version in the copy.','Put back',async()=>{
+      for(const [k,d] of Object.entries(j.sounds||{})){const b=/^snd:\w+$/.test(k)&&fromData(d);if(b)await put('kv',b,k)}
       for(const w of j.worlds||[])if(w?.id){w.items||=[];D.worlds.set(w.id,w);await saveWorld(w)}
       for(const k of ['chars','personas','chats'])for(const o of j[k]||[]){if(!o?.id)continue;if(k==='chats'){o.msgs||=[];o.keys||=[];o.autoLog||=[]}D[k].set(o.id,o);await put(k,o)}
-      if(j.settings){const {key,base,adult,look,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];if(look)S.look={...LOOK0,...look};saveS()}
+      if(j.settings){const {key,base,adult,look,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];if(look){S.look={...LOOK0,...look};S.film=j.settings.film||0}saveS()}
       if(okPic(j.wall)){wall=j.wall;put('kv',wall,'wall')}
       await upgrade();applyLook();route();toast('The copy is back')})}};
 const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3><input id="mq" type="search" placeholder="Search by name" aria-label="Search models">${eye?'':'<div class="chips"><button type="button" data-q="cydonia">cydonia</button><button type="button" data-q="uncensored">uncensored</button><button type="button" data-q="roleplay">roleplay</button><button type="button" data-q=":free">free</button></div>'}<p class="soft">Price per million tokens, for reading and writing.</p><div id="mo"><p>Loading…</p></div>`);
@@ -886,8 +989,8 @@ const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3
   try{await loadModels();if(f.isConnected)draw()}
   catch{if(f.isConnected){draw();box.insertAdjacentHTML('afterbegin','<p>The list of models could not be loaded. Type the exact model name in the search box.</p>')}}};
 const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}h={karakters:'characters',"persona's":'personas',instellingen:'settings'}[h]||h||'chats';const ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null;
-  if(ch){const fresh=cur!==ch;cur=ch;picked=null;$('#page').hidden=$('#nav').hidden=true;$('#chat').hidden=false;if(fresh){sel=null;hush()}drawChat();if(fresh)down();return}
-  if(cur)hush();cur=null;delete $('#chat').dataset.id;$('#chat').hidden=true;$('#page').hidden=$('#nav').hidden=false;
+  if(ch){const fresh=cur!==ch;if(fresh)opening='';cur=ch;picked=null;$('#page').hidden=$('#nav').hidden=true;$('#chat').hidden=false;if(fresh){sel=null;hush()}drawChat();if(fresh)down();return}
+  if(cur)hush();cur=null;ambience();delete $('#chat').dataset.id;$('#chat').hidden=true;$('#page').hidden=$('#nav').hidden=false;
   const w=h.startsWith('world-')?D.worlds.get(h.slice(6)):null,n=w?'worlds':pages[h]?h:'chats';if(n!==pickPage)picked=null;
   $('#page').innerHTML=(idb?'':'<div class="note">This browser saves nothing here. Open the app through a web address (https), or everything is gone when you close it.</div>')+(w?worldPage(w):pages[n]());
   document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+(n==='look'?'settings':n);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
@@ -920,6 +1023,8 @@ addEventListener('pagehide',hush);
 /* ---------- start ---------- */
 // side characters used to live inside a character; now they live in a world
 const upgrade=async()=>{
+  // the film picture shows the place now, so the photo behind the whole chat is off until you want it back
+  if(!S.film){S.film=1;S.look.placeBg=false;await saveS()}
   // the extra instructions used to be one text; now they are separate lines
   if(S.extra.trim()){S.notes=[...new Set([...S.notes,...S.extra.split('\n').map(x=>x.replace(/^\s*[-•]\s+/,'').trim()).filter(Boolean)])];S.extra='';await saveS()}
   for(const c of D.chars.values())if(c.cast?.length){let w=worldOf(c);if(!w){w={id:'w-'+c.id,name:c.name+"'s world",items:[]};D.worlds.set(w.id,w)}
@@ -931,7 +1036,7 @@ const upgrade=async()=>{
     for(const w of await tx('kv','readonly',s=>s.getAll(IDBKeyRange.bound('world:','world:\uffff'))))D.worlds.set(w.id,w);
     const s=await tx('kv','readonly',s=>s.get('settings'))||{};Object.assign(S,s,{look:{...LOOK0,...s.look}});
     wall=await tx('kv','readonly',s=>s.get('wall'))||'';wip=await tx('kv','readonly',s=>s.get('wip'))||{};
-    navigator.storage?.persist?.().catch(()=>{});await upgrade();
+    navigator.storage?.persist?.().catch(()=>{});const used=JSON.stringify([...D.worlds.values()].flatMap(w=>w.items.map(x=>x.own)))+JSON.stringify(Object.values(wip).map(x=>x.v?.own));for(const k of await tx('kv','readonly',s=>s.getAllKeys(IDBKeyRange.bound('snd:','snd:\uffff'))))if(!used.includes(k))del('kv',k);await upgrade();
   }catch(e){idb=null}
   applyLook();
   if(!idb||!(await tx('kv','readonly',s=>s.get('seeded')))){
