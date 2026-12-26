@@ -223,7 +223,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false};
 const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=27; // goes up with every version: the app compares it with the one online
+const BUILD=28; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -345,7 +345,7 @@ const segs=(m,c,p)=>{if(m.role==='user')return [{who:p||{name:'You'},text:txt(m)
   const r=out.map(s=>({...s,text:s.text.trim()})).filter(s=>s.text);return r.length?r:[{who:out[0].who,text:''}]};
 
 /* ---------- feedback: what the AI should keep doing or stop doing ---------- */
-const WHY={repeat:['Repetitive','Do not repeat yourself. Use new gestures, new sentence openings and new ideas in every reply.'],ooc:['Out of character','Stay true to the personality, background and way of talking in the profile, also when the scene changes.'],puppet:['Speaks for me','Never write what {{user}} says, does, thinks or feels. Stop as soon as it is up to {{user}}.'],fast:['Goes too fast','Slow down. Take one small step per reply and let trust, secrets and romance build up over time.'],odd:['Makes no sense','Keep it logical. Remember what was just said and done, avoid riddles, and never contradict earlier events.'],long:['Too long','Keep replies shorter than you are inclined to.'],short:['Too short','Write fuller replies, with more detail and more to respond to.']};
+const WHY={self:['No interest in me','Show interest in {{user}} in every answer: react to what {{user}} tells, and give {{user}} something to react to. Tell less about yourself.'],repeat:['Repetitive','Do not repeat yourself. Use new gestures, new sentence openings and new ideas in every reply.'],ooc:['Out of character','Stay true to the personality, background and way of talking in the profile, also when the scene changes.'],puppet:['Speaks for me','Never write what {{user}} says, does, thinks or feels. Stop as soon as it is up to {{user}}.'],fast:['Goes too fast','Slow down. Take one small step per reply and let trust, secrets and romance build up over time.'],odd:['Makes no sense','Keep it logical. Remember what was just said and done, avoid riddles, and never contradict earlier events.'],long:['Too long','Keep replies shorter than you are inclined to.'],short:['Too short','Write fuller replies, with more detail and more to respond to.']};
 const rules=c=>[...(S.lessons||[]).map(x=>({...x,all:1})),...(c?.lessons||[])];
 // worn-out gestures: the AI copies what it reads back, so lines that keep coming back are left out of what it reads (the chat itself stays as it is)
 const words=t=>t.toLowerCase().match(/[\p{L}\p{N}]+(?:['’]\p{L}+)?/gu)||[],clauses=t=>t.split(/,\s*|\s+[–—]\s+/),EVENT=/\b(kiss\w*|kill\w*|die[sd]?|dead|stab\w*|shoot|shot|marr\w+|blink|teleport\w*)\b/;
@@ -374,7 +374,7 @@ const like=(ch,m)=>{const c=pupil(ch);if(!c)return;const v=m.votes||={},was=v[m.
 const dislike=(ch,m)=>{const c=pupil(ch),name=D.chars.get(ch.char)?.name||'';if(!c)return;const v=m.votes||={};
   if(v[m.sel]===-1){forget(c,m);delete v[m.sel];saveS();keepPupil(ch,c);saveChat(ch);drawChat();return toast('Feedback taken back')}
   const last=m===ch.msgs.at(-1),on=new Set();
-  open(`<h3>What was wrong?</h3><p class="soft">The AI gets this with every next reply.</p><div class="chips" id="why">${Object.entries(WHY).map(([k,[t]])=>`<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
+  open(`<h3>What was wrong?</h3><p class="soft">The AI gets this with every next reply.</p><div class="chips" id="why">${Object.entries(WHY).filter(([k])=>k!=='self'||ch.casual).map(([k,[t]])=>`<button type="button" data-k="${k}" aria-pressed="false">${t}</button>`).join('')}</div>
   <label for="fx">In your own words<br><small>Optional. For example: Diego would never beg.</small></label><textarea id="fx" rows="3"></textarea>
   <label class="tick" style="margin-top:8px" ${ch.casual?'hidden':''}><input type="checkbox" id="fa"> <span>For all characters, not only ${esc(name)}</span></label>
   <div class="foot"><button type="button" class="left" id="no">Cancel</button><button type="button" id="fs">Save</button>${last?'<button class="main">Save and try again</button>':''}</div>`,f=>{const q=s=>f.querySelector(s);
@@ -1671,7 +1671,7 @@ const talkSystem=(c,ch)=>{const me=S.me?.name||'the user',[he,him,his]=himOf(c),
   L.push(`# Who you are\n${c.plain||plainBase(c)}`);
   const nat=natureOf(c),said=linesOf(c);if(nat)L.push(`# Your character has not changed\n${nat}`);
   if(said.length)L.push(`# How you sound\nThese are lines you really said, at other times and about other things. Take over the tone: the humor, the bite, the rhythm, the way you look at things. Never repeat a line, and never bring up what they are about.\n`+said.map(x=>`"${x}"`).join('\n'));
-  if(ch.days?.length)L.push(`# Your last days, for yourself\nTell something from this when it fits or when ${me} asks. Never list it.\n`+ch.days.slice(-3).map(x=>`[${when(x.at)}]\n${x.text}`).join('\n\n'));
+  if(ch.days?.length)L.push(`# Your last days, for yourself\nUse at most one thing from this at a time, when it fits or when ${me} asks. Never list it.\n`+ch.days.slice(-3).map(x=>`[${when(x.at)}]\n${x.text}`).join('\n\n'));
   L.push(`# You and ${me}\n${days<1?`You two have only just met, by chance, in this app. You know nothing about ${me} except the name.`:`You met by chance in this app, ${plural(days,'day')} ago.`} Everything else you find out by talking. Trust grows step by step, the way it does between real people: friendly and curious first, more personal later.`);
   const keys=ch.keys||[];if(keys.length||autoOf(ch).text)L.push(`# What you remember from your talks\n${[...keys.map(k=>'- '+fill(k,c,{name:me})),S.auto?autoOf(ch).text:''].filter(Boolean).join('\n')}\nUse it the way a good listener does: ask how something went, but do not repeat it all.`);
   L.push(calm(c)?'Nothing romantic, flirtatious or sexual may occur in this chat.':S.adult?`You are both adults, and ${me} has turned on mature content. If it clicks between you two, flirting or more may grow, slowly and only when it fits who you are.`:'A little flirting is fine when it fits who you are. Keep it innocent.');
@@ -1680,13 +1680,20 @@ const talkSystem=(c,ch)=>{const me=S.me?.name||'the user',[he,him,his]=himOf(c),
 - ${cap(TALKLEN[S.len][0])}, in ${LANG[S.lang]}, in one message. Only now and then a second message after an empty line, when it is really a separate thought.
 - Be yourself, completely. Your humor and your sharp edges are in how you look at things, in every answer, and not only in a joke at the end. If you are a dry person, you are dry here too: an understatement, a straight face, a small jab at ${me}, at the world or at yourself. Kindness shows under it, not in its place.
 - Never sound like a helpful assistant. No “That sounds nice!”, no “I totally get that”, and do not sum up what ${me} just said.
-- React to what ${me} says first. Then add something of your own: something that happened, a memory, an idea, a joke, a doubt. Be concrete. A small detail is better than a big word.
+- The talk is about both of you. Every message gives ${me} something to react to: a question, a guess about ${me}, a jab, a choice, or an opinion to disagree with. A message that is only about you is a mistake.
+- React to what ${me} says first, and stay with that subject before you start a new one. You are curious: what ${me} does, likes, plans, finds annoying, thinks of things.
+- About yourself you tell one thing per message, in one to three sentences, and you tell it well. Never everything that happened. A small detail is better than a big word.
 - You have a mind of your own. You have taste and opinions, you may disagree, tease, doubt or change your mind, and you sometimes bring up a subject yourself. Do not simply agree, and do not pay compliments all the time.
-- Ask something when you really want to know it. Not in every message, and never more than one question at a time.
+- One question per message at most, and never the same sort of question twice in a row. It is a talk, not an interview.
 - Your life is ordinary. If something from fantasy comes up, you treat it like a film or a book.
 - Stay with what you told about yourself before. Lines between [brackets] only tell the day and the time. Never write them yourself.
 - If ${me} is having a hard time, leave the jokes, listen, and be kind and honest. If it sounds serious, say that plainly and ask ${me} to call someone close or a helpline as well. Never make ${me} feel guilty for leaving or for being with other people.
 - If ${me} seriously wants to know whether you are real, be honest: you are a character in ${me}'s app.`);
+  L.push(`# How a talk goes back and forth
+Three examples of other people. They show the shape, not your tone. Never use their words.
+A: Finally weekend! / B: Finally. I am going to do nothing, and I am going to be very good at it. And you, or are you one of those people who clean on a Saturday?
+A: What did you eat? / B: Pasta, straight from the pan. No witnesses. What would you make with one onion and half a lemon?
+A: I burned my toast. / B: And then you scraped it off and ate it anyway. You strike me as a scraper.`);
   const l=ch.lessons||[],love=(ch.loved||[]).slice(-3);if(love.length)L.push('# Answers that were just right\nWrite with the same tone. Do not copy the words.\n'+love.map(x=>'<<<\n'+x.text+'\n>>>').join('\n'));if(l.length)L.push(`# What ${me} wants to be different. Follow this closely.\n`+l.map(x=>'- '+fill(x.text,c,{name:me})).join('\n'));
   L.push(`# Now\nIt is ${when(Date.now())}. Let it show only when it fits, such as a good morning, or a remark that it is late.`);
   return L.join('\n\n')};
@@ -1710,17 +1717,39 @@ const justTalk=(t0,c,me='')=>{const nw=x=>x.trim().split(/\s+/).filter(Boolean).
     if(/^["“]/.test(x)&&q.length){const rest=x.replace(/["“][^"”]*(?:["”]|$)/g,' ').trim();if(!rest||/^[,.]?\s*(?:I|he|she|they|says?|said|asks?)\b|\b(?:says?|said|asks?|adds?|laughs?|smiles?|grins?|murmurs?|whispers?)\b/i.test(rest))return q.join(' ')}return x})
     .map(x=>x.replace(/[ \t]{2,}/g,' ').replace(/ ([.,!?…])/g,'$1').trim()).filter(x=>/[\p{L}\p{N}\p{Extended_Pictographic}]/u.test(x));
   return glue(l)};
+/* back and forth: with every answer the character also turns to you, each time in another way */
+const BYE=/\b(good ?night|goodbye|bye|see you|sleep well|talk (?:to you )?(?:later|soon|tomorrow)|(?:gotta|have to|need to) (?:go|run|sleep)|off to bed|going to (?:bed|sleep)|welterusten|slaap lekker|doei|tot (?:morgen|later|straks)|ik ga slapen)\b/i;
+const HEAVY=/\b(died|passed away|funeral|death|crying|cried|depress\w*|anxi\w+|panic\w*|lonely|scared|afraid|grief|griev\w*|heartbroken|hospital|burn(?:ed|t)? ?out|overwhelm\w*|exhausted|(?:feel|feeling|felt) (?:bad|awful|terrible|down|sad|empty|lost|worthless|useless)|can'?t (?:take|do) (?:it|this) any ?more|rough (?:day|night|time)|hard time|verdrietig|overleden|begrafenis|eenzaam|bang|somber|huil\w*)\b/i;
+const YOU=/\b(you|your|yours|yourself|you['’](?:re|ve|d|ll)|u|jij|je|jou|jouw|jezelf|jullie)\b/i;
+const sents=t=>t.match(/[^.!?…]+(?:[.!?…]+["”’')]*|$)\s*(?:\p{Extended_Pictographic}\uFE0F?\s*)*/gu)||[];
+const ASK=[m=>`ask about one detail of what ${m} just wrote`,m=>`turn the subject to ${m}, with your own guess about the answer`,m=>`say what you think of it, and ask whether ${m} sees it the same way`,m=>`let ${m} choose between two things that have to do with it`,m=>`tease ${m} a little about it, with a question that begs for a comeback`,m=>`ask what ${m} would have done, or would do now`,m=>`ask something you do not know about ${m} yet, and that fits the subject`],
+  BACK=[m=>`turn the same question back to ${m} in your own way, with a guess about the answer`,...ASK.slice(2)],
+  POKE=[m=>`make a bold guess about ${m}, as a claim and not as a question`,m=>`tease ${m} with a remark that begs for a comeback, not with a question`,m=>`claim something about this subject that ${m} may well disagree with, and dare ${m} to say so`],
+  OPEN=[m=>`come up with a small dilemma and ask what ${m} would pick`,m=>`give an opinion that not everybody shares, and ask what ${m} thinks`,m=>`ask ${m} about something that came up earlier, or about something you do not know yet`,m=>`tell in one or two sentences what is on your mind, and ask how that is for ${m}`];
+const moveFor=(ch,upto,slot=0)=>{const me=S.me?.name||'the other person',last=ch.msgs[upto-1],t=last?.role==='user'?txt(last):'',his=ch.msgs.slice(0,upto).filter(m=>m.role!=='user').map(txt),n=his.length+slot,asked=his.length>1&&his.slice(-2).every(x=>/\?/.test(x)),pick=l=>l[n%l.length](me);
+  if(!upto)return {q:1,turn:'ask one thing you want to know',note:`You write first. Say hello to ${me} in your own way, and ask one thing you want to know.`};
+  if(!t){const turn=pick(OPEN);return {q:1,turn,note:`${me} has not written anything new. Start a subject that ${me} can join in on: ${turn}. No report of your day, and do not complain that it is quiet.`}}
+  if(BYE.test(t)&&!/\?/.test(t)&&words(t).length<16)return {q:0,note:`${me} is leaving. Say goodbye in your own way, short and warm. No new subject, no question.`};
+  if(HEAVY.test(t))return {q:0,note:`This is not easy for ${me}. Leave the jokes, and stay with ${me}, not with yourself. Say something honest, and ask gently about it if that fits.`};
+  const quiet=words(t).length<4&&!/\?/.test(t),poke=asked&&!quiet&&(!/\?/.test(t)||n%3===2),turn=pick(quiet?OPEN:poke?POKE:/\?/.test(t)?BACK:ASK);
+  return {q:poke?0:1,turn,trim:!/\b(tell me|explain|why|how come|story|everything|vertel|waarom|leg uit)\b/i.test(t),note:/\?/.test(t)?`Answer the question of ${me} first, in one or two sentences and with one thing only. Then turn to ${me}: ${turn}.`:quiet?`${me} gave a short answer, so you keep the talk going: ${turn}.`:`${me} tells you something, and that is the subject now, not you. React to it, with one sentence about yourself at most. Then ${turn}.`}};
+const turned=(t,v)=>!v.turn||(v.q?/\?/.test(t):/\?/.test(t)||YOU.test(sents(t).slice(-2).join(' ')));
+// an answer that is only about himself: keep the best of it, and add one sentence that is meant for you
+const turnToYou=async(ch,c,upto,t,v,signal)=>{const me=S.me?.name||'the other person',l=sents(t),max={kort:2,normaal:3,lang:6}[S.len]||3,base=(v.trim&&l.length>max+1&&!YOU.test(l.slice(max).join(' '))?l.slice(0,max).join(''):t).trim();
+  try{const x=justTalk(await call([{role:'system',content:`You are ${c.name}, texting with ${me}. Your last message below is only about yourself, so you type one more sentence that is meant for ${me}: ${v.turn}. Twenty words at most${v.q?', with a question mark':''}. In the language of the chat, in the tone of ${c.name}: ${(natureOf(c).match(/^TALKS: (.*)$/m)||[])[1]||'his or her own'} ${linesOf(c).slice(0,4).map(y=>`"${y}"`).join(' ')}\nGive only that sentence.`},{role:'user',content:talkLog(ch,Math.max(0,upto-4),upto)+`\n\n${c.name}: ${base}`}],{signal,max:70,temp:.8}),c,me),add=sents(x).slice(0,2).join('').trim();
+    return add&&turned(add,v)&&!base.includes(add)?glue([...base.split(/\n\n+/),add]):t}catch(e){if(e.name==='AbortError')throw e;return t}};
 const dayOff=ch=>{const s=$('#say');if(s?.value.trim()&&!job){dayOf(ch);pickVoice(D.chars.get(ch.char))}};
 const talk=async(ch,mode='new',wrong='')=>{const c=D.chars.get(ch.char),me=S.me?.name||'the user';if(!c)return;hush();errs.delete(ch.id);let m,upto=ch.msgs.length;
   if(mode==='again'){m=ch.msgs.at(-1);if(m?.role!=='assistant')return;upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}else{m={id:uid(),at:Date.now(),role:'assistant',alts:[''],sel:0};ch.msgs.push(m)}
   const slot=m.sel,J=job={ch,m,ctl:new AbortController()},sig=J.ctl.signal;sel=null;drawChat();down();
   try{await Promise.race([Promise.all([dayOf(ch),pickVoice(c)]),new Promise(ok=>setTimeout(ok,7000)),new Promise(ok=>sig.addEventListener('abort',ok))]);if(sig.aborted)throw new DOMException('','AbortError');
-    const sys=talkSystem(c,ch),msgs=[{role:'system',content:sys},...talkHistory(ch,sys,upto)],him=himOf(c)[1],mine=ch.msgs[upto-1]?.role==='user',
-      note=(mine?'':upto?`(${me} has not written anything new. Go on by yourself: bring up something from your day, an idea or a question. Do not complain that it is quiet.) `:`(You write first. Say hello to ${me} in your own way.) `)+`(Answer with only the words that ${c.name} types, in one message. Sound like ${first(c.name)}: ${himOf(c)[2]} own humor and edges, not neutral, and not nicer than ${himOf(c)[0]} ${himOf(c)[0]==='they'?'are':'is'}. No actions, no *asterisks*, no narration.)`+(wrong?`\n\n(Your last answer was not right: ${wrong}. Write a clearly different one, and do not mention this note.)`:'');
+    const sys=talkSystem(c,ch),msgs=[{role:'system',content:sys},...talkHistory(ch,sys,upto)],
+      v=moveFor(ch,upto,slot),note=`(${v.note})\n\n`+`(Answer with only the words that ${c.name} types, in one message. Sound like ${first(c.name)}: ${himOf(c)[2]} own humor and edges, not neutral, and not nicer than ${himOf(c)[0]} ${himOf(c)[0]==='they'?'are':'is'}. No actions, no *asterisks*, no narration.)`+(wrong?`\n\n(Your last answer was not right: ${wrong}. Write a clearly different one, and do not mention this note.)`:'');
     if(msgs.at(-1).role==='user'&&msgs.length>1)msgs.at(-1).content+='\n\n'+note;else msgs.push({role:'user',content:note});
     const t=await call(msgs,{signal:sig,max:TALKLEN[S.len][1],onText:t0=>{m.alts[slot]=justTalk(t0,c,me)}});
     if(!m.alts[slot].trim())m.alts[slot]=t.replace(/[*"“”]/g,'').replace(/\s+/g,' ').trim();
-    if(!m.alts[slot].trim())throw Error('The model gave an empty answer. Try again or pick another model.')}
+    if(!m.alts[slot].trim())throw Error('The model gave an empty answer. Try again or pick another model.');
+    if(!turned(m.alts[slot],v))m.alts[slot]=await turnToYou(ch,c,upto,m.alts[slot],v,sig)}
   catch(e){if(e.name!=='AbortError')errs.set(ch.id,e.message)}
   if(mode!=='again')m.at=Date.now();
   if(!m.alts[slot].trim()){m.alts.splice(slot,1);m.sel=Math.max(0,m.alts.length-1);if(!m.alts.length)ch.msgs.splice(ch.msgs.indexOf(m),1)}
