@@ -223,6 +223,10 @@ textarea.ink{font:400 1.2em/1.4 "IM Fell English","EB Garamond",Georgia,serif}
 .evp{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid var(--line)}.evp b{flex:1;font-weight:600;min-width:0}.evp .av{width:38px;height:38px}.evp button{width:46px;min-height:44px;padding:0;display:grid;place-items:center;opacity:.55}.evp button[aria-pressed=true]{background:var(--hot);color:var(--on);opacity:1}
 .tiles.t5{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.t5 button{font-size:13.500px}
 .msg.atkr .bub{background:#1b1414;color:#f1e6df;box-shadow:inset 0 0 0 1px #7a322c}.msg.atkr .n{color:#ef8f84}.msg.atkr .av{background:#2b1816;box-shadow:inset 0 0 0 1px #7a322c}
+/* the world underneath */
+.knw{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 18px 44px;padding:14px 16px;border-radius:16px;background:var(--panel);max-width:520px}.knw svg{margin-top:2px;color:var(--soft)}.knw p{margin:0;line-height:1.4}.knw>div{grid-column:2;display:flex;gap:8px;margin-top:8px}
+.lk{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--soft)}
+.msg>.av{width:var(--face,36px);height:var(--face,36px)}.quest .msg:not(.me)>.av{width:46px;height:46px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -242,9 +246,9 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
-const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false};
-const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=36; // goes up with every version: the app compares it with the one online
+const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false,faces:'normal'};
+const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,small:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
+const BUILD=37; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -304,7 +308,7 @@ const okHex=(h,d)=>/^#[0-9a-f]{6}$/i.test(h)?h:d;
 let theme='';
 const applyLook=(k=theme)=>{theme=k||'';const L=LK=withTheme(theme),r=document.documentElement.style,v=(k,x)=>r.setProperty('--'+k,x);
   const P=paint(L),bg=P.bg,mine=okHex(L.mine,LOOK0.mine),th=okHex(L.theirs,LOOK0.theirs),dark=P.ink!=='#1b1013';for(const k in P)v(k,P[k]);
-  v('mine',mine);v('mineink',inkOn(mine));v('theirs',th);v('theirsink',inkOn(th));v('fs',(+L.size||16)+'px');v('r',L.shape==='square'?'6px':L.shape==='soft'?'12px':'18px');
+  v('mine',mine);v('mineink',inkOn(mine));v('theirs',th);v('theirsink',inkOn(th));v('fs',(+L.size||16)+'px');v('face',{small:'28px',normal:'36px',large:'58px',huge:'84px'}[S.look.faces]||'36px');v('r',L.shape==='square'?'6px':L.shape==='soft'?'12px':'18px');
   r.colorScheme=dark?'dark':'light';$('meta[name=theme-color]').content=bg;
   const f=FONTS[L.font]!==undefined?L.font:'Figtree';v('font',`"${f}"`);const quest=theme==='grove',tf=quest?'IM Fell English':['Figtree','Lora','EB Garamond'].includes(f)?'EB Garamond':f;v('title',`"${tf}"`);
   for(const f of new Set([S.look.font in FONTS?S.look.font:'Figtree',tf,...(quest?['EB Garamond']:[])]))if(![...document.querySelectorAll('link[data-f]')].some(l=>l.dataset.f===f)){const l=document.createElement('link');l.rel='stylesheet';l.dataset.f=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(FONTS[f]?':'+FONTS[f]:'')+'&display=swap';document.head.append(l)}};
@@ -422,7 +426,7 @@ const LEN={kort:['1 short paragraph',400],normaal:['1 to 3 paragraphs',800],lang
 const LANG={auto:'the language the user writes in',nl:'Dutch',en:'English'};
 const autoOf=ch=>ch.autoLog.at(-1)||{upto:0,text:''};
 const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
-  const F=s=>fill(s,c,p),it=itemsOf(c),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
+  const who9=c.gm?[]:sms?.who||(sms&&groupOf(ch,sms)?groupOf(ch,sms).who:sms?[byId(c,sms)?sms:'main']:present(ch)),F=s=>c.gm?fill(s,c,p):veil(fill(s,c,p),ch,who9),it=itemsOf(c),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
   const here=it.filter(x=>x.kind==='person'&&on(x)),away=it.filter(x=>x.kind==='person'&&!on(x)&&grown(x)).slice(0,25),place=it.find(x=>x.kind==='place'&&x.id===ch.place);
   const extra=it.filter(x=>x.kind==='place'&&x!==place&&hit(x)),things=it.filter(x=>x.kind==='thing'&&(on(x)||hit(x))),lore=it.filter(x=>x.kind==='lore'&&hit(x)).slice(0,12);
   const gp=sms&&groupOf(ch,sms),ton=(sms?.who||(gp?gp.who:sms?[sms]:[])).map(x=>it.find(y=>y.id===x)).filter(x=>x&&!here.includes(x)),minor=!grown(c)||(p&&!grown(p))||[...here,...ton].some(x=>!grown(x)),L=[];
@@ -454,7 +458,8 @@ const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   if(c.gm&&ch.msgs.some(m=>m.kind==='scroll'))L.push('A block that starts with [scroll] is a letter that travels through this world. Only the writer, the reader and whoever gets to see it know what it says. The app brings the scrolls: never write [scroll] yourself, and do not write the text of an answer that has not arrived yet.');
   const keys=[...(c.keys||[]),...ch.keys];
   if(keys.length)L.push('# Key memories (always true, never contradict)\n'+keys.map(k=>'- '+F(k)).join('\n'));
-  if(S.auto&&autoOf(ch).text)L.push('# What happened earlier\n'+autoOf(ch).text);
+  if(S.auto&&autoOf(ch).text)L.push('# What happened earlier\n'+(c.gm?autoOf(ch).text:veil(autoOf(ch).text,ch,who9)));
+  if(!c.gm){const a=smallText(ch,c,p,who9,upto),b=secretText(ch,c,p,who9),d=[c,p,...here,...ton].filter((x,i,l)=>x&&l.indexOf(x)===i).map(bodyRule).filter(Boolean);if(d.length)L.push('# Bodies\n'+d.map(x=>'- '+x).join('\n'));if(a)L.push(a);if(b)L.push(b)}
   if(S.notes.length)L.push('# Extra instructions from the user\n'+S.notes.map(x=>'- '+F(x)).join('\n'));
   L.push(...feedback(c,p,ch,upto,minor));
   if(c.gm&&S.notes.length)L.push('The way you tell the story as game master goes before the other writing rules.');
@@ -539,7 +544,7 @@ const grown=x=>+x.age>=18&&!(has(x.seems)&&+x.seems<18);
 const ageText=x=>x.age+(has(x.seems)?` (looks about ${x.seems})`:x.age>120?' (looks like an adult)':'');
 
 /* ---------- questionnaire ---------- */
-const HEAD={species:'SPECIES',gender:'GENDER',looks:'APPEARANCE',person:'PERSONALITY',voice:'SPEECH',job:'JOB',past:'BACKGROUND',bonds:'RELATIONSHIPS',you:'RELATIONSHIP WITH {{user}}',powers:'POWERS',likes:'LIKES AND SECRETS',love:'ROMANCE',mood:'MOOD',use:'USE',gear:'WEAPONS AND GEAR',extra:'NOTES'};
+const HEAD={species:'SPECIES',gender:'GENDER',body:'BODY',looks:'APPEARANCE',person:'PERSONALITY',voice:'SPEECH',job:'JOB',past:'BACKGROUND',bonds:'RELATIONSHIPS',you:'RELATIONSHIP WITH {{user}}',powers:'POWERS',likes:'LIKES AND SECRETS',love:'ROMANCE',mood:'MOOD',use:'USE',gear:'WEAPONS AND GEAR',extra:'NOTES'};
 const ALIAS={LOOKS:'looks',CHARACTER:'person',HISTORY:'past',LIMITS:'powers',BOND:'bonds',BONDS:'bonds',LOVE:'love',VOICE:'voice',WORK:'job',RACE:'species',SECRETS:'likes',LIKES:'likes'};
 const byHead=Object.fromEntries(Object.entries(HEAD).map(([k,h])=>[h.toUpperCase(),k]));
 const build=q=>[q.intro,...Object.keys(HEAD).map(k=>q[k]?.trim()?HEAD[k]+': '+q[k].trim():'')].filter(s=>s?.trim()).map(s=>s.trim()).join('\n\n');
@@ -548,9 +553,9 @@ const split=d=>{const q={},rx=/^([A-Z][A-Z' ]{2,40}(?:\{\{user\}\})?):[ \t]*/gm;
   while(m=rx.exec(d)){add(d.slice(i,m.index));i=rx.lastIndex;const h=m[1].trim().toUpperCase();k=byHead[h]||ALIAS[h]||'extra';pre=byHead[h]?'':k==='extra'||h==='LIMITS'?h[0]+h.slice(1).toLowerCase()+': ':''}
   add(d.slice(i));return q};
 const ROOT=new Set(['name','age','seems','pic','scen','hello','ex','world','words','sound','noise','quote']);
-const STEPS={chars:['name','species','age','seems','gender','intro','looks','person','voice','sound','job','past','bonds','powers','likes','love','you','scen','hello','ex','quote','world','extra'],
-  personas:['name','species','age','seems','gender','intro','looks','person','quote','sound','job','past','bonds','powers','likes','extra'],
-  person:['name','species','age','seems','gender','intro','looks','person','voice','quote','sound','job','bonds','powers','ev','extra'],place:['name','looks','mood','noise','use','safe','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
+const STEPS={chars:['name','species','age','seems','gender','body','intro','looks','person','voice','sound','job','past','bonds','powers','likes','love','you','scen','hello','ex','quote','world','extra'],
+  personas:['name','species','age','seems','gender','body','intro','looks','person','quote','sound','job','past','bonds','powers','likes','extra'],
+  person:['name','species','age','seems','gender','body','intro','looks','person','voice','quote','sound','job','bonds','powers','ev','extra'],place:['name','looks','mood','noise','use','safe','words','extra'],thing:['name','looks','use','words','extra'],lore:['name','intro','words']};
 const WHAT={chars:'character',personas:'persona',person:'person',place:'place',thing:'thing',lore:'fact'};
 // short label, question, tip, quick picks
 const Q=(s,k,n,h)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='personas'?'your persona':'this character');return ({
@@ -559,6 +564,7 @@ const Q=(s,k,n,h)=>{const N=n||(k==='place'?'this place':k==='thing'?'it':k==='p
   species:h?['Race',`What is ${N}?`,'An elf, a dwarf, or something you make up yourself?',['human','elf','half-elf','dwarf','halfling','gnome','half-orc','dragonborn','tiefling','fairy','shapeshifter']]:['Species',`What is ${N}?`,'Human, or something else? You can also mix, such as half human, half god.',['human','vampire','werewolf','witch','warlock','demigod','god','demon','angel','shapeshifter','elf','ghost']],
   seems:['Looks how old',`How old does ${N} look?`,'For someone who ages differently, such as a vampire of 2000 who looks 30. Romance and 18+ scenes only work when everyone also looks 18 or older.'],
   gender:['Gender',`Is ${N} a man, a woman or something else?`,'This stops the AI from mixing up he and she.',['Man (he/him)','Woman (she/her)','Non-binary (they/them)']],
+  body:['Body',`What kind of body does ${N} have?`,'The app reminds the AI of this with every answer. You can add your own words.',['animal person on two legs','animal on four legs','human body with animal ears and tail','with wings','with a fish tail','no solid body']],
   intro:k==='lore'?['The fact','What should the AI know?','Write it as plain facts, as if you explain it to a new reader.']:['In short',`Who is ${N} in one or two sentences?`,'For example: a warlock who turned against his own family.'],
   looks:['Looks',k==='place'?`What does ${N} look like?`:k==='thing'?`What does ${N} look like?`:`What does ${N} look like?`,k==='place'?'Rooms, colors, light, furniture.':k==='thing'?'Shape, color, material, details.':'Height, build, hair, eyes, clothes, tattoos.',k==='place'||k==='thing'?null:['tall','short','muscular','slim','broad shoulders','long hair','short hair','blue eyes','brown eyes','beard','tattoos','glasses']],
   person:['Personality',`How does ${N} act and feel?`,'Good and bad sides make someone real.',['calm','charming','playful','stubborn','protective','shy','confident','sarcastic','jealous','loyal','mysterious','hot-tempered','gentle','dominant']],
@@ -599,7 +605,7 @@ const wizard=(kind,o,{world,done,pre,back,start,hero,only,carry,swap}={})=>{
   const odd=()=>+v.age>120||!!v.q.species&&!/^\W*(a )?(human|mens|man|woman)\W*$/i.test(v.q.species);
   // a hero gets a few extra questions, and a new hero skips what an adventure does not need
   const list=()=>{if(only)return only;if(!v.sheet)return v.casual&&!o?['name','age','gender','intro','person','voice','sound','job','likes','extra']:STEPS[kind];const l=STEPS[kind].filter(s=>o||!['job','powers','likes','bonds'].includes(s)),i=l.indexOf('species')+1,j=l.indexOf('extra');return [...l.slice(0,i),'cls',...l.slice(i,j),'gear','abil','skills',...l.slice(j)]};
-  const steps=()=>list().filter(s=>s==='love'?v.age===''||grown(v):s==='seems'?odd():s==='ev'?!v.sheet&&!isAdv(world):s==='safe'?!isAdv(world):true);
+  const steps=()=>list().filter(s=>s==='love'?v.age===''||grown(v):s==='seems'?odd():s==='body'?!v.sheet&&!!v.q.species&&!HUMAN.test(v.q.species):s==='ev'?!v.sheet&&!isAdv(world):s==='safe'?!isAdv(world):true);
   if(start){at=steps().indexOf(start);fromReview=true}
   const get=s=>s==='cls'?v.sheet.cls:ROOT.has(s)?v[s]:v.q[s]||'',set=(s,x)=>{if(s==='cls'){if(v.sheet.cls!==x){v.sheet.cls=x;if(!v.sheet.own||classOf(x))fitClass(v.sheet)}}else if(ROOT.has(s))v[s]=x;else v.q[s]=x};
   const wname=id=>id==='new'?'New world':D.worlds.get(id)?.name||'No world';
@@ -614,7 +620,7 @@ const wizard=(kind,o,{world,done,pre,back,start,hero,only,carry,swap}={})=>{
       if(at==='review'){
         box.innerHTML=top+`<h3>${esc(v.name||'Overview')}</h3><p class="soft">Tap a line to change it.${kept?' You had an unfinished draft; this is it.':''}</p>`+L.map((s,i)=>{const t=s==='world'?wname(v.world):s==='sound'?soundName(v.sound):s==='noise'?soundIn(v)?.name||'Silence':s==='cls'?(v.sheet.cls?`${v.sheet.cls}, level ${v.sheet.level}`:''):s==='abil'?Object.entries(ABIL).map(([a,[n]])=>n+' '+v.sheet.ab[a]).join(', '):s==='skills'?v.sheet.skills.join(', '):s==='ev'?evSay(evOf(v)):s==='safe'?(safeOf({safe:v.safe,desc:build(v.q)})?'Evil cannot get in':'Evil can get in'):String(get(s)).replace(/\s+/g,' ');return `<button type="button" class="row" data-go="${i}">${s==='name'&&kind!=='lore'?av(v,sq):''}<div><b>${Q(s,kind,v.name,v.sheet)[0]}</b><small>${t?esc(t.slice(0,160)):'Not filled in'}</small></div></button>`}).join('')
         +`<div class="foot">${o?'<button type="button" class="risk left" data-w="del">Delete</button>':''}${kept||!o?`<button type="button" class="risk" data-w="toss">Throw away ${o?'changes':'draft'}</button>`:''}<button type="button" class="main" data-w="save">Save</button></div>`}
-      else{at=Math.min(at,L.length-1);const s=L[at],[,qu,tip,chips]=Q(s,kind,v.name,v.sheet),val=get(s),long=!['name','age','seems','words','world','sound','noise','cls','abil','skills','ev','safe'].includes(s),ai=(long&&s!=='gender'&&s!=='species')||s==='words';
+      else{at=Math.min(at,L.length-1);const s=L[at],[,qu,tip,chips]=Q(s,kind,v.name,v.sheet),val=get(s),long=!['name','age','seems','words','world','sound','noise','cls','abil','skills','ev','safe'].includes(s),ai=(long&&s!=='gender'&&s!=='species'&&s!=='body')||s==='words';
         box.innerHTML=top+`<div class="prog" role="img" aria-label="Question ${at+1} of ${L.length}"><i style="width:${(at+1)/L.length*100}%"></i></div><div class="step"><h3><label for="w-in" style="margin:0;font-weight:inherit">${esc(qu)}</label></h3>${tip?`<p class="soft">${esc(tip)}</p>`:''}
         ${s==='name'?`${!o&&!only&&(kind==='chars'||kind==='personas'||swap)?modeSeg(v.sheet?'adventure':v.casual?'casual':'','w-mode',kind!=='personas'):''}<input id="w-in" data-s="name" autocomplete="off" value="${esc(val)}" placeholder="Name">${kind==='lore'?'':`<div class="pic"><span id="pv">${av(v,sq)}</span><div><button type="button" data-w="pic">Choose a photo</button> ${v.pic?'<button type="button" class="risk" data-w="nopic">Remove</button>':''}<input type="file" id="pf" accept="image/*" hidden></div></div>`}`
         :s==='cls'?`<div class="cls">${Object.entries(CLASS).map(([n,[d]])=>`<button type="button" data-cl="${n}" aria-pressed="${val===n}"><b>${n}</b><small>${d}</small></button>`).join('')}</div><input id="w-in" data-s="cls" autocomplete="off" value="${esc(val)}" placeholder="Or type your own">`
@@ -629,7 +635,7 @@ const wizard=(kind,o,{world,done,pre,back,start,hero,only,carry,swap}={})=>{
           <div id="w-own" ${val==='own'?'':'hidden'}><p><button type="button" data-w="file">${v.own?'Choose another file':'Choose a sound file'}</button><input type="file" id="sf" accept="audio/*" hidden></p></div>
           <div id="w-ld" ${val?'':'hidden'}><label for="w-loud">How loud</label><input type="range" id="w-loud" min="5" max="100" step="5" value="${esc(v.loud)}"><p style="margin-top:12px"><button type="button" data-w="tune">${demo?'Stop':'Listen'}</button></p></div>`
         :s==='words'?`<input id="w-in" data-s="words" autocomplete="off" value="${esc(val)}">`
-        :`<textarea id="w-in" data-s="${s}" rows="${s==='gender'||s==='species'?2:6}">${esc(val)}</textarea>`}</div>
+        :`<textarea id="w-in" data-s="${s}" rows="${s==='gender'||s==='species'||s==='body'?2:6}">${esc(val)}</textarea>`}</div>
         ${chips?`<div class="chips">${chips.map(c=>Array.isArray(c)?`<button type="button" data-c="${esc(c[1])}">${esc(c[0])}</button>`:`<button type="button" data-c="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
         ${ai||s==='looks'?`<div class="chips">${ai?`<button type="button" data-w="ai" ${busy?'disabled':''}>${busy==='ai'?'Writing…':'Help me write'}</button>`:''}${s==='looks'&&v.pic?`<button type="button" data-w="see" ${busy?'disabled':''}>${busy==='see'?'Looking…':'Describe the photo'}</button>`:''}${undo!=null?'<button type="button" data-w="undo">Undo</button>':''}</div>`:''}
         ${msg?`<p role="alert">${esc(msg)}</p>`:''}
@@ -692,6 +698,7 @@ const killPersona=p=>{D.personas.delete(p.id);del('personas',p.id);delete wip['p
 const onlyDeed=t=>/^\s*\*[^*]+\*(?:\s*\*[^*]+\*)*\s*$/.test(t)&&!/["“”]/.test(t);
 const bubbles=(m,c,p)=>m.kind==='scene'?film(m,c,cur?.msgs[0]===m,cur?.msgs.at(-1)===m):m.kind==='roll'?rollCard(m):m.kind==='scroll'?scrollCard(m,cur||{}):m.kind==='fight'?fightCard(m):m.kind==='call'?callCard(m):m.kind==='event'?evCard(m):m.foe?foeBub(m,c,p):m.grp?groupBubs(m,c,p):segs(m,c,p).map((s,i)=>{if(c.gm&&s.who===c&&m.role!=='user')return `<div class="tale ${!i&&cur?.msgs[cur.msgs.indexOf(m)-1]?.kind==='scene'&&/^[^\p{L}]{0,2}\p{L}/u.test(s.text)?'cap':''}">${s.text?fmt(s.text):'<span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>'}</div>`;const them=m.role!=='user',tel=them&&m.call?.who.includes(s.who===c?'main':s.who.id),deed=them&&!s.sms&&!tel&&job?.m!==m&&onlyDeed(s.text),label=s.sms||tel||(s.who!==c&&them)||them&&!!m.call;
   return `<div class="msg ${them?'':'me'}">${av(s.who)}<div class="bub ${s.sms?'sms':''} ${tel?'tel':''} ${deed?'deed':''}">${label?`<span class="n" ${them?`style="color:${readable(tint(s.who.name),okHex(deed?LK.bg:LK.theirs,LOOK0.theirs))}"`:''}>${s.sms?PHONE:tel?TEL:''}${esc(!them?'Text message':s.sms?s.who.name+', text message':s.who.name)}</span>`:''}${s.text?fmt(s.text):'<span class="dots" role="img" aria-label="writing"><i></i><i></i><i></i></span>'}</div></div>`}).join('');
+let fixing=false;
 const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   if(job)return;if(!ready())return needKey();if(ch.casual)return talk(ch,mode,wrong);if(mode==='again'&&ch.msgs.at(-1)?.foe)return foeTurn(ch,true,wrong);if(mode==='new'&&!by&&foeDue(ch))return foeTurn(ch);
   const c=D.chars.get(ch.char),p=personaOf(ch);if(!c)return;hush();
@@ -714,6 +721,7 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   if(m.call)notes.push(callNote(ch,c,p,m,upto));else if(ca)notes.push(roomNote(ch,c,p,ca));else if(m.grp)notes.push(groupNote(ch,c,p,grpOf(ch,m),m,upto));else if(m.sms)notes.push(`(${me} and ${N} are apart and are texting. Write only what appears on ${me}'s phone: one text message from ${N}, or two at the very most. Keep it short, the way people really text. Every message goes on its own line and starts with [text]. ${me} cannot see ${N}, so write no actions, no narration, no thoughts and no quotation marks. Anything ${me} wrote between asterisks happens on ${me}'s side and ${N} does not know about it. For this reply, these rules go before all other writing rules.)`);
   else if(ch.msgs.slice(0,upto).slice(-4).some(x=>x.sms||x.call&&x.kind!=='event'))notes.push(ch.msgs.slice(0,upto).slice(-4).findLast(x=>x.sms||x.call).call?`(The call is over, and nobody is on the phone now. Write only what happens in the scene${ch.msgs.slice(0,upto).slice(-4).some(x=>x.call&&!x.kind&&x.call.sp)?'':`. Somebody who was in the room only heard what ${me} said, and not the other side`}.)`:'(This is no longer by phone. Do not write text messages now.)');
   const prev1=ch.msgs[upto-1],foe=c.gm?null:foeOf(ch,upto);if(!c.gm){if(prev1?.kind==='event'){const n=evNote(ch,c,p,prev1.ev,upto);if(n)notes.push(n)}if(!m.sms&&!m.call){if(foe)notes.push(foeNote(ch,c,p,foe,prev1,only));else if(prev1?.ev?.k==='over')notes.push(`(It is over, and the attackers are gone. Write how ${first(c.name)} comes down from it: relief, a joke, a wound to look at, or the question who sent them. Keep it short, and stop so that ${me} can react.)`);else if(prev1?.ev?.k!=='visit'){const g=guestNote(ch,only);if(g)notes.push(g)}}}
+  if(!c.gm){const w=m.call?m.call.who:m.grp?m.grp.who:m.sms?[m.by||'main']:only?.length?only:present(ch),a=newsNote(ch,c,w,upto),b=m.sms?'':bodyNote([...w.map(x=>byId(c,x)),p].filter(Boolean));if(a)notes.push(a);if(b)notes.push(b)}
   if(msgs.at(-1).role!=='user')msgs.push({role:'user',content:[who||only?.length||m.grp||m.call?'':msgs.length===1?'(Start the scene.)':'(Continue the scene from here.)',...notes].filter(Boolean).join('\n\n')});else if(notes.length)msgs.at(-1).content+='\n\n'+notes.join('\n\n');
   if(wrong)msgs.at(-1).content+=`\n\n(Your last attempt at this reply was rejected. What was wrong: ${wrong}. Write a clearly different reply that fixes this, and do not mention this note.)`;
   const J=job={ch,m,ctl:new AbortController()};sel=null;if(!(c.gm&&ch.msgs.length===2))opening='';drawChat();down();
@@ -723,12 +731,16 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
     if(!t.trim()||!m.alts[slot].trim())throw Error('The model gave an empty answer. Try again or pick another model.')}
   catch(e){if(e.name!=='AbortError')errs.set(ch.id,e.message)}
   if(!m.alts[slot].trim()){m.alts.splice(slot,1);m.sel=Math.max(0,m.alts.length-1);if(!m.alts.length)ch.msgs.splice(ch.msgs.indexOf(m),1)}
+  if(ch.msgs.includes(m))m.here=present(ch);
+  if(!c.gm&&!fixing&&ch.msgs.at(-1)===m&&!errs.has(ch.id)&&!J.ctl.signal.aborted){const why=flawOf(ch,m,c,p);if(why){const old=m.alts.splice(slot,1)[0];m.sel=Math.max(0,m.alts.length-1);job=null;fixing=true;try{await generate(ch,'again','',why)}finally{fixing=false}
+      if(!ch.msgs.includes(m)){m.alts=[old];m.sel=0;ch.msgs.push(m);errs.delete(ch.id);await saveChat(ch);if(cur===ch)drawChat()}
+      if(mode!=='again')setTimeout(()=>maybeEvent(ch,m),700);return}}
   job=null;ringOff();if(m.call&&m.call.who.length===1&&!m.ask&&ch.msgs.includes(m)&&!errs.has(ch.id)&&HANGUP.test(raw)){endCall(ch,m.call.who[0],true);setTimeout(hungSound,300)}if(!c.gm&&ch.msgs.includes(m)&&!errs.has(ch.id)&&!m.sms&&!m.call)evEnd(ch,raw);if(c.gm)opening='';if(!D.chats.has(ch.id))return;
   await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m,true)}if(!c.gm&&mode!=='again'&&!errs.has(ch.id)&&ch.msgs.includes(m))setTimeout(()=>maybeEvent(ch,m),700);
-  if(!errs.has(ch.id)){remember(ch);warnLow();if(c.gm&&ch.msgs.includes(m)){keepBooks(ch,m);mode==='again'?dropMail(ch):mailStep(ch)}}};
+  if(!errs.has(ch.id)){remember(ch);warnLow();if(!c.gm&&ch.msgs.includes(m))noteSmall(ch,m);if(c.gm&&ch.msgs.includes(m)){keepBooks(ch,m);mode==='again'?dropMail(ch):mailStep(ch)}}};
 const needKey=()=>open(`<h3>Connect an AI first</h3><p>The app needs an API key and a model before anyone can answer. You only do this once.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">To settings</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='settings'}});
 const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready())return needKey();evPass(cur,t);
-  if(t){cur.msgs.push({id:uid(),at:Date.now(),role:'user',alts:[t],sel:0,sms:phoneOf(cur),...grpTag(cur),...(ca=>ca?{call:{who:ca.who,name:ca.name||'',sp:!!ca.sp}}:{})(callOf(cur))});i.value='';i.style.height='';drafts[cur.id]='';saveChat(cur);
+  if(t){cur.msgs.push({id:uid(),at:Date.now(),role:'user',alts:[t],sel:0,...(cur.casual?{}:{here:present(cur)}),sms:phoneOf(cur),...grpTag(cur),...(ca=>ca?{call:{who:ca.who,name:ca.name||'',sp:!!ca.sp}}:{})(callOf(cur))});i.value='';i.style.height='';drafts[cur.id]='';saveChat(cur);
     if(!phoneOf(cur)&&!callOf(cur)&&!foeOf(cur)&&picks(cur)?.length===0){sel=null;drawChat();return down()}} // everyone waits: only place the message
   generate(cur)};
 const line=d=>`<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.100" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -757,7 +769,7 @@ const drawChat=()=>{
     let a='';if(sel===m.id&&!mine&&(m.kind==='roll'||m.kind==='fight'||m.kind==='call'||m.kind==='event'))a=`${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;else if(sel===m.id&&!mine)a+=`${!u&&!m.foe&&m.kind!=='scroll'&&!(isLast&&ch.msgs.length>1)?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="read">${talking===m.id?'Stop reading':'Read aloud'}</button><button data-a="copy">Copy</button><button data-a="key">Remember</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
     if(isLast&&!u&&!mine&&ch.msgs.length>1&&m.kind!=='scroll')a=`${m.alts.length>1?`<button data-a="prev" aria-label="Previous version" ${m.sel?'':'disabled'}>‹</button><span>${m.sel+1} of ${m.alts.length}</span><button data-a="next" aria-label="Next version" ${m.sel<m.alts.length-1?'':'disabled'}>›</button>`:''}<button class="ic" data-a="again" aria-label="Try again">${ICON.again}</button>${m.foe?'':thumb(m,1)+thumb(m,-1)}`+(talking===m.id&&sel!==m.id?'<button data-a="read">Stop reading</button>':'')+a;
     if(isLast)a+=turns;
-    return `<div data-m="${esc(m.id)}"><div class="body">${bubbles(m,c,p)}</div>${adv&&!u&&!(mine&&isLast)?gains(m):''}${isLast&&!mine&&!u?askBox(ch,m):''}${isLast&&!mine&&adv&&(!u||ch.fight)?fightBox(ch,m)+(ch.fight?'':riseBox(ch)):''}${a?`<div class="acts ${u&&m.kind!=='roll'&&m.kind!=='fight'&&m.kind!=='call'&&m.kind!=='event'?'r':''}">${a}</div>`:''}</div>`}).join('')
+    return `<div data-m="${esc(m.id)}"><div class="body">${bubbles(m,c,p)}</div>${adv&&!u&&!(mine&&isLast)?gains(m):''}${!adv&&!mine&&m.out&&ch.msgs.indexOf(m)>ch.msgs.length-7?outCard(ch,m):''}${isLast&&!mine&&!u?askBox(ch,m):''}${isLast&&!mine&&adv&&(!u||ch.fight)?fightBox(ch,m)+(ch.fight?'':riseBox(ch)):''}${a?`<div class="acts ${u&&m.kind!=='roll'&&m.kind!=='fight'&&m.kind!=='call'&&m.kind!=='event'?'r':''}">${a}</div>`:''}</div>`}).join('')
     +(errs.has(ch.id)?`<div class="err" role="alert">${esc(errs.get(ch.id))}<br><button data-a="retry">Try again</button></div>`:'');
   $('#plus').innerHTML=here.length>1&&!ph&&!ca?`<span class="faces">${here.slice(0,3).map(x=>av(byId(c,x)).replace('class="av ',`class="av ${stateOf(ch,x)} `)).join('')}</span>`:ICON.plus;$('#plus').setAttribute('aria-label',here.length>1&&!ph&&!ca?'Who reacts, and more':'More');
   const pn=ph==='main'?c.name:itemsOf(c,'person').find(x=>x.id===ph)?.name;const foe=ph||ca||adv?null:foeOf(ch);$('#phone').hidden=!ph&&!ca&&!foe;$('#phone').innerHTML=foe?foeBar(foe):ca?callBar(ch,ca):ph?`${PHONE}${gr?`<span role="button" tabindex="0" data-ge>${esc(gr.name)}</span>`:`<span>Texting with ${esc(pn)}</span>`}<button>Put phone away</button>`:'';
@@ -773,6 +785,7 @@ const logClick=async e=>{
   if(a==='fight')return ch.fight&&!ch.fight.over?fightDlg(ch):m.fights?.[m.sel]&&startFight(ch,m.fights[m.sel]);if(a==='rise')return riseDlg(ch);if(a==='sheet')return sheetsDlg(ch);
   if(a==='open'){m.open=true;saveChat(ch);drawChat();if(i===ch.msgs.length-1)down();else document.querySelector(`[data-m="${m.id}"]`)?.scrollIntoView({block:'nearest'});if(m.loot?.[0]?.length)chime();return}if(a==='bag')return bagDlg(ch);if(a==='quests')return questsDlg(ch);
   if(a==='roll')return m.asks?.[m.sel]&&rollDlg(ch,m.asks[m.sel]);
+  if(a==='knows'||a==='notyet')return outTap(ch,m,+e.target.closest('[data-o]').dataset.o,a==='knows');
   if(a==='evyes')return job?toast('Wait until the current answer is done.'):evYes(ch,m);if(a==='evno')return evNo(ch,m);
   if(a==='again')return generate(ch,'again');
   if(a==='turn')return job?toast('Wait until the current answer is done.'):generate(ch,'new',e.target.closest('[data-t]').dataset.t,'',!!e.target.closest('[data-act]'));
@@ -918,7 +931,7 @@ const film=(m,c,first,last)=>{const {v,pl,title,sub,wet}=filmText(m,c);
 
 /* ---------- memory and scene ---------- */
 const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||=[];const all4=c.gm?'All chats of this adventure':`All chats with ${esc(c.name)}`;
-  open(`<h3>${ch.casual?`What ${esc(first(c.name))} knows`:'Memory'}</h3><p class="soft">${ch.casual?'Things that must never be forgotten. Your stories have a memory of their own.':'Key memories go along with every answer.'}</p><div id="ml"></div>
+  open(`<h3>${ch.casual?`What ${esc(first(c.name))} knows`:'Memory'}</h3><p class="soft">${ch.casual?'Things that must never be forgotten. Your stories have a memory of their own.':'Key memories go along with every answer.'}</p>${ch.casual||c.gm?'':`<div class="chips"><button type="button" id="m1">Small memories${factsOf(ch).length?` (${factsOf(ch).length})`:''}</button><button type="button" id="m2">Who knows what${ch.secrets?.length?` (${ch.secrets.length})`:''}</button></div>`}<div id="ml"></div>
   <label for="mt" id="mh">New key memory</label><textarea id="mt" rows="3" placeholder="${ch.casual?'For example: I have a dog':'For example: we met on the boat to Texel'}">${esc(preset)}</textarea>
   <label class="tick" ${ch.casual?'hidden':''}><input type="checkbox" id="mg"> <span>${c.gm?'For every time you play this adventure':`For all chats with ${esc(c.name)}`}</span></label>
   <button type="button" class="main" id="ma">Add</button>
@@ -941,6 +954,7 @@ const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||
     const keep=()=>{const v=q('#mz').value.trim();if(v!==base&&v!==autoOf(ch).text){ch.autoLog.push({upto:autoOf(ch).upto,text:v});saveChat(ch)}base=v};
     onClose=()=>{if(q('#mt').value.trim()&&q('#mt').value.trim()!==preset.trim())add();keep()};
     f.onsubmit=e=>{e.preventDefault();if(q('#mt').value.trim())add();shut()};
+    if(q('#m1')){q('#m1').onclick=()=>smallDlg(ch);q('#m2').onclick=()=>secretsDlg(ch)}
     q('#mf').onclick=()=>{if(q('#mt').value.trim()&&!preset)add();rulesDlg(ch)};
     q('#mu').onclick=async()=>{if(!ready())return needKey();keep();const b=q('#mu');b.disabled=true;b.textContent='Working…';await remember(ch,true);b.disabled=false;b.textContent='Update now';q('#mz').value=autoOf(ch).text;base=autoOf(ch).text};
   })};
@@ -1054,7 +1068,8 @@ const afterImport=(ch,newC,newP,note='')=>{const c=D.chars.get(ch.char),p=person
         else{const o=d==='c'?c:p,kind=d==='c'?'chars':'personas',pre=await profileFrom(ch,o,kind);if(f.isConnected)wizard(kind,o,{pre,done:()=>again('The profile is saved.'),back:again})}}
       catch(x){if(f.isConnected)again(x.message)}}})};
 
-const startChat=(c,persona)=>{const p=D.personas.get(persona),ch={id:uid(),char:c.id,persona,title:'',keys:[],autoLog:[],msgs:[],scene:[],place:'',phone:'',at:Date.now()};
+const startChat=(c,persona,o={})=>{const p=D.personas.get(persona),pl=itemsOf(c,'place').find(x=>x.id===o.place),ch={id:uid(),char:c.id,persona,title:'',keys:[],autoLog:[],msgs:[],scene:o.who||[],place:pl?.id||'',phone:'',at:Date.now()};
+  if(pl||o.text){const m={id:uid(),role:'user',kind:'scene',alts:[o.text||pl.name+'.'],sel:0,place:pl?.id||''};ch.msgs.push(m);opening=m.id;setTimeout(()=>{if(opening===m.id)opening=''},9000)}
   if(c.hello)ch.msgs.push({id:uid(),role:'assistant',alts:[fill(c.hello,c,p)],sel:0});
   D.chats.set(ch.id,ch);saveChat(ch);S.persona=persona;saveS();location.hash='chat-'+ch.id};
 /* ---------- the page of a character ---------- */
@@ -1131,8 +1146,8 @@ const wireWho=w=>{const {o,kind,world}=w,root=$('.wp');root.querySelectorAll('[d
     if(d.edit!==undefined)wizard(kind,o,world?{world}:{});if(d.sheet!==undefined)makeSheet(kind,o,world);if(d.lv){o.sheet.level=Math.max(1,Math.min(20,o.sheet.level+ +d.lv));keepWho(w);const y=$('#page').scrollTop;route();$('#page').scrollTop=y}
     if(d.theme!==undefined){o.theme=d.theme;keepWho(w);const y=$('#page').scrollTop;route();$('#page').scrollTop=y}
     if(d.talk!==undefined)return startTalk(o);
-    if(d.start!==undefined){const l=sorted(D.personas);if(l.length<2)return startChat(o,l[0]?.id||'');
-      open(`<h3>Who are you in this story?</h3>${l.map(p=>`<button type="button" class="row" data-p="${esc(p.id)}">${av(p)}<div><b>${esc(p.name)}</b></div></button>`).join('')}<button type="button" class="row" data-p=""><div><b>Nobody in particular</b></div></button><div class="foot"><button class="main">Cancel</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};f.onclick=e=>{const x=e.target.closest('[data-p]');if(x){shut();startChat(o,x.dataset.p)}}})}
+    if(d.start!==undefined){const l=sorted(D.personas);if(l.length<2)return openingDlg(o,l[0]?.id||'');
+      open(`<h3>Who are you in this story?</h3>${l.map(p=>`<button type="button" class="row" data-p="${esc(p.id)}">${av(p)}<div><b>${esc(p.name)}</b></div></button>`).join('')}<button type="button" class="row" data-p=""><div><b>Nobody in particular</b></div></button><div class="foot"><button class="main">Cancel</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};f.onclick=e=>{const x=e.target.closest('[data-p]');if(x){shut();openingDlg(o,x.dataset.p)}}})}
     if(d.copy!==undefined){const n={...structuredClone(o),id:uid(),name:o.name+' (copy)'};D.chars.set(n.id,n);put('chars',n);location.hash='who-'+n.id;toast('Copy made')}
     if(d.kill!==undefined){const chats=[...D.chats.values()].filter(x=>x.char===o.id).length;ask(`Delete ${o.name}?`,(kind==='personas'?'Your chats stay, but without this persona.':chats?`${plural(chats,'chat')} with ${o.name} will disappear too.`:'There are no chats with this character.')+' This cannot be undone.','Delete',()=>{kind==='chars'?killChar(o):killPersona(o);saveWip();location.hash=kind==='chars'?'characters':'personas'})}}};
 
@@ -1173,7 +1188,7 @@ let reading=null; // {ch, book, at, pages}
 const fileName=t=>t.replace(/[\\/:*?"<>|\u0000-\u001f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,80)||'Story';
 // the chat as chapters: every scene opens a new one
 const bookOf=ch=>{const c=D.chars.get(ch.char)||{name:'?'},p=personaOf(ch),first=n=>n.split(/\s+/)[0],chapters=[],seen=new Set();let cur1=null,said='';
-  const start=(title,sub,m,pl)=>{cur1={n:chapters.length+1,title,sub,id:m.id,place:pl||null,v:m.kind==='scene'?txt(m):'',blocks:[]};chapters.push(cur1);said=''};
+  const start=(title,sub,m,pl)=>{const own=m.kind==='scene'?m.chap:!chapters.length?ch.chap0:'';cur1={n:chapters.length+1,title:own||title,sub:own&&m.kind==='scene'?[title,sub].filter(Boolean).join('. '):sub,own,id:m.id,place:pl||null,v:m.kind==='scene'?txt(m):'',blocks:[]};chapters.push(cur1);said=''};
   for(const m of ch.msgs){if(m.kind==='scene'){const x=filmText(m,c);start(x.title,x.sub,m,x.pl);continue}
     if(m.kind==='roll'||m.kind==='fight'||m.kind==='event'&&!(ATTACK[m.ev.k]||m.ev.to==='me'&&/^(?:call|text)$/.test(m.ev.k)))continue;
     if(m.kind==='call'||m.kind==='event'){if(!cur1)start(ch.title||'The beginning','',m,null);cur1.blocks.push({who:'',text:txt(m),kind:'',id:m.id});said='';continue}
@@ -1199,7 +1214,11 @@ let readT=0;
 const turnTo=(n,still)=>{const f=$('#book .flow'),R=reading;if(!f||!R)return;n=Math.max(0,Math.min(R.pages-1,n));R.at=n;const w=f.parentNode.clientWidth;f.style.transform=`translateX(${-n*w}px)`;$('#book .bf span').textContent=`Page ${n+1} of ${R.pages}`;
   const c=[...f.querySelectorAll('.c')].findLast(x=>pageOfEl(x)<=n);R.place=c?R.book.chapters.find(x=>x.n===+c.dataset.c)?.place:null;ambience();
   if(!still){clearTimeout(readT);readT=setTimeout(()=>{if(reading!==R)return;const e=[...f.querySelectorAll('[data-i]')].find(x=>pageOfEl(x)>=n);R.ch.readAt=n?e?.dataset.i||R.ch.readAt:'';put('chats',R.ch)},700)}};
-const chaptersDlg=()=>{const l=reading.book.chapters,f0=$('#book .flow');open(`<h3>Chapters</h3>${l.map(x=>`<button type="button" class="row" data-g="${x.n}"><div><b>${esc(x.title)}</b><small>Chapter ${x.n}, page ${pageOfEl(f0.querySelector(`[data-c="${x.n}"]`))+1}</small></div></button>`).join('')}<div class="foot"><button class="main">Close</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};f.onclick=e=>{const g=e.target.closest('[data-g]')?.dataset.g;if(g){shut();turnTo(pageOfEl($(`#book [data-c="${g}"]`)))}}})};
+const chaptersDlg=()=>{const l=reading.book.chapters,ch=reading.ch,f0=$('#book .flow');open(`<h3>Chapters</h3>${l.map(x=>`<div class="grow"><button type="button" class="row" data-g="${x.n}"><div><b>${esc(x.title)}</b><small>Chapter ${x.n}, page ${pageOfEl(f0.querySelector(`[data-c="${x.n}"]`))+1}</small></div></button><button type="button" class="bare" data-r="${x.n}">Rename</button></div>`).join('')}<div class="foot"><button type="button" class="left" id="ct">Think of titles</button><button class="main">Close</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};
+  const redo=()=>{const at=reading.at;drawBook(ch);turnTo(at)};
+  f.onclick=async e=>{const g=e.target.closest('[data-g]')?.dataset.g,n=e.target.closest('[data-r]')?.dataset.r;if(g){shut();turnTo(pageOfEl($(`#book [data-c="${g}"]`)))}
+    if(n){const x=l.find(y=>y.n===+n);open(`<h3>Name of chapter ${n}</h3><label for="cn">Title</label><input id="cn" maxlength="60" value="${esc(x.title)}"><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,h=>{h.querySelector('#no').onclick=()=>chaptersDlg();h.onsubmit=z=>{z.preventDefault();setChapter(ch,x,h.querySelector('#cn').value.trim());saveChat(ch);redo();chaptersDlg()}})}
+    if(e.target.id==='ct'){if(!ready())return toast('Connect an AI in Settings first.');const b=e.target;b.disabled=true;b.textContent='Thinking…';try{await nameChapters(ch,l.every(x=>x.own));if(reading?.ch===ch&&f.isConnected){redo();chaptersDlg()}}catch(x){toast(x.message);b.disabled=false;b.textContent='Think of titles'}}}})};
 const aaDlg=ch=>open(`<h3>Letters and light</h3><label for="bz">Size of the letters</label><input type="range" id="bz" min="16" max="30" step="1" value="${+BK().size||20}"><label class="tick"><input type="checkbox" id="bd" ${BK().dark?'checked':''}> <span>Dark paper, for the evening</span></label><label class="tick"><input type="checkbox" id="bp" ${BK().pics?'checked':''}> <span>Pictures with the chapters</span></label><label class="tick"><input type="checkbox" id="bs" ${S.mute?'':'checked'}> <span>Background sound of the place</span></label><div class="foot"><button class="main">Done</button></div>`,f=>{const q=x=>f.querySelector(x);f.onsubmit=e=>{e.preventDefault();shut()};
   const here=()=>[...document.querySelectorAll('#book [data-i]')].find(x=>pageOfEl(x)>=reading.at)?.dataset.i;let spot=reading.at?here():'';
   q('#bz').oninput=e=>{S.book={...BK(),size:+e.target.value};saveS();layBook(spot)};q('#bd').onchange=e=>{S.book={...BK(),dark:e.target.checked};saveS();$('#book').classList.toggle('dark',e.target.checked)};q('#bs').onchange=e=>{S.mute=!e.target.checked;saveS();ambience()};
@@ -2138,6 +2157,93 @@ const foeText=(c,p,f)=>`# An attack is going on\n${FOE[f.k](c,p)}\nThe attackers
 const foeNote=(ch,c,p,f,prev,only)=>{const me=p?.name||'the user',C=first(c.name),begin=prev?.kind==='event',many=(only?.length||present(ch).length)>1,[he,him,his]=himOf(c);
   return `(${begin?`The attackers have only just appeared, and have not struck yet. Write how ${many?'everybody':C} reacts in this one second`:`${me} and ${C} fight side by side, in turns. ${many?'Everybody who reacts does':C+' does'} one thing now`}: one short line of speech and one action, in ${many?'two sentences each':'at most 50 words'}. Everything that is not spoken goes between *asterisks*.\nAn action is only a try: do not tell if it works, and do not tell what the attackers do. Their writer decides that after this. What comes at ${me} is for ${me}: ${C} does not solve it, but helps with a warning, a hand or a distraction. ${me} is strong, so nobody sends ${me} away. Do not write anything that ${me} does, says or feels, and stop as soon as ${me} can act.)`};
 
+/* ---------- the world underneath: small things people remember, and who knows what ---------- */
+// everything is counted from the messages, so "Back to here" also takes back what was remembered or told
+const namesOf=(c,ids)=>listed(ids.map(x=>byId(c,x)).filter(Boolean).map(x=>first(x.name)));
+// who was there to see or hear this message
+const witness=(ch,m)=>m.sms?m.grp?.who||[byId(D.chars.get(ch.char),m.sms)?m.sms:'main']:m.call&&!m.kind?[...new Set([...m.call.who,...(m.call.sp?m.here||[]:[])])]:m.here||present(ch);
+const factsOf=ch=>{const ed=ch.factEd||{};return [...ch.msgs.flatMap((m,i)=>(m.facts?.[m.sel]||[]).map(f=>({...f,i}))),...(ch.ownFacts||[]).map(f=>({...f,i:-1}))].filter(f=>ed[f.id]!==0).map(f=>({...f,...ed[f.id]}))};
+const bigWords=t=>new Set((String(t).toLowerCase().match(/\p{L}{4,}/gu)||[]).map(x=>x.replace(/(?:ing|ed|es|s)$/,'')).filter(x=>!/^(?:that|this|with|from|have|they|them|their|there|when|what|were|will|would|about|into|your|like|just|then|than|once|always|never|look|said|tell|told|want|does|been|very|some|because|really|over|only)$/.test(x)));
+const overlap=(a,b)=>{let n=0;for(const x of a)if(b.has(x))n++;return n};
+// the few that matter now: what the talk is about, and now and then an old one
+const smallText=(ch,c,p,who,upto)=>{if(S.small===false)return '';const names=bigWords([c,p,...itemsOf(c,'person')].filter(Boolean).map(x=>x.name).join(' ')),now=bigWords(ch.msgs.slice(Math.max(0,upto-4),upto).map(txt).join(' '));for(const x of names)now.delete(x);
+  const pool=factsOf(ch).filter(f=>f.i<upto-10&&f.who.some(x=>who.includes(x)));if(!pool.length)return '';let l=pool.map(f=>[overlap(bigWords(f.t),now),f]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]).slice(0,4).map(x=>x[1]);
+  const n=ch.msgs.slice(0,upto).filter(m=>m.role!=='user').length;if(!l.length&&n%5===0)l=[pool[(n*7)%pool.length]];
+  return l.length?`# Small things from before\nOnly the people named behind it know this. Use one at most, only when it really fits, as a short natural remark. Most of the time, say nothing about it.\n${l.map(f=>`- ${f.t} (${namesOf(c,f.who.filter(x=>who.includes(x)))})`).join('\n')}`:''};
+/* secrets */
+const knows=(ch,s,id)=>s.who.includes(id)||!!s.told?.[id]&&ch.msgs.some(m=>m.id===s.told[id]);
+const clue=s=>{const l=String(s.words||'').split(',').map(x=>x.trim()).filter(x=>x.length>2);return l.length?new RegExp(`(?<![\\p{L}\\p{N}])(?:${l.map(rxe).join('|')})(?:s|es|'s|’s|ly|al|hood)?(?![\\p{L}\\p{N}])`,'iu'):null};
+// what nobody who speaks can know is not even shown to the AI: it cannot tell what it has not read
+const veil=(t,ch,who)=>{const l=(ch.secrets||[]).filter(s=>!who.some(x=>knows(ch,s,x))).map(clue).filter(Boolean);if(!l.length||!t)return t;return String(t).split('\n').map(line=>{if(!l.some(r=>r.test(line)))return line;const h=line.match(/^(?:[A-Z][A-Z' ]{2,40}(?:\{\{user\}\}|[^:]{0,40})?:\s*|\s*[-•]\s+)/)?.[0]||'',rest=line.slice(h.length).split(/(?<=[.!?…]["”*)]*)\s+/).filter(x=>!l.some(r=>r.test(x))).join(' ');return rest.trim()?h+rest:null}).filter(x=>x!==null).join('\n')};
+const secretText=(ch,c,p,who)=>{const me=p?.name||'the user',L=[];for(const s of ch.secrets||[]){const yes=who.filter(x=>knows(ch,s,x)),no=who.filter(x=>!knows(ch,s,x)),mine=knows(ch,s,'me');if(!yes.length&&clue(s))continue;
+    L.push(`- ${s.t}\n  ${yes.length?`${namesOf(c,yes)} ${yes.length>1?'know':'knows'} this. `:''}${no.length?`${namesOf(c,no)} ${no.length>1?'do':'does'} NOT know this, does not suspect it, and never says or senses anything that points to it. `:''}${mine?'':`${me} does not know this either: whoever knows it keeps it hidden from ${me}.`}`.trimEnd())}
+  return L.length?'# Who knows what\n'+L.join('\n'):''};
+const newsNote=(ch,c,who,upto)=>{const ids=ch.msgs.slice(Math.max(0,upto-3),upto).map(m=>m.id),l=[];for(const s of ch.secrets||[]){const x=who.filter(y=>s.told?.[y]&&ids.includes(s.told[y]));if(x.length)l.push(`${namesOf(c,x)} ${x.length>1?'have':'has'} only just learned this: ${s.t}`)}return l.length?`(${l.join(' ')} It is news. Let that be felt, in a way that fits the character.)`:''};
+/* bodies */
+const HUMAN=/^\W*(?:a )?(?:human|mens|man|woman)\W*$/i;
+const bodyOf=x=>{if(!x)return '';const q=x.q||split(x.desc||''),b=String(q.body||''),s=b||String(q.species||'');return /\b(?:four legs|four-legged|all fours|quadruped)\b/i.test(s)?'four':/\b(?:animal person|anthro\w*)\b/i.test(s)?'anthro':''};
+const bodyRule=x=>({four:`${x.name} has the body of an animal and walks on four legs: no hands, fingers, arms or human skin. ${first(x.name)} picks things up with the mouth, and pushes or holds them with a leg.`,anthro:`${x.name} is an animal person on two legs: never human skin, a human face or human feet. Name the parts that belong to this body, such as fur, scales or feathers, ears, muzzle, claws and tail.`}[bodyOf(x)]||'');
+const bodyNote=l=>{const t=l.map(x=>({four:`${first(x.name)} has four legs and no hands`,anthro:`${first(x.name)} is an animal person, without human skin`}[bodyOf(x)])).filter(Boolean);return t.length?`(Keep the bodies right: ${t.join('; ')}.)`:''};
+/* a last look at the answer: a slip gives one silent new try */
+const flawOf=(ch,m,c,p)=>{if(m.foe||m.kind)return '';const t=txt(m),before=ch.msgs.slice(Math.max(0,ch.msgs.indexOf(m)-8),ch.msgs.indexOf(m)).map(txt).join('\n'),parts=segs(m,c,p);
+  for(const s of ch.secrets||[]){const r=clue(s);if(!r||r.test(before))continue;for(const x of parts){const id=x.who===c?'main':x.who.id;if(!knows(ch,s,id)&&r.test(x.text))return `${first(x.who.name)} cannot know or suspect this, so leave out “${x.text.match(r)[0]}” and everything that points to it`}}
+  if(m.sms)return '';for(const x of parts){const y=x.text.replace(/["“][^"”\n]*["”]?/g,' '),bad=(who,w)=>{const b=bodyOf(who),h=b&&y.match(new RegExp(`\\b${w} (?:\\p{L}+ ){0,2}?(?:${b==='four'?'hands?|fingers?|fingertips|arms?|fists?|skin':'(?:human |bare )?skin|fingernails'})\\b`,'iu'));return h?`${first(who.name)} ${b==='four'?'has four legs and no hands, fingers or arms':'is an animal person and has no human skin'}, so “${h[0]}” is wrong`:''},e=bad(x.who,'my')||bad(p,'your');if(e)return e}return ''};
+/* the bookkeeping: after a few answers the AI picks out what is worth remembering */
+const noting=new Set();
+const noteSmall=async(ch,m)=>{const c=D.chars.get(ch.char),p=personaOf(ch);if(!c||c.gm||ch.casual||S.small===false&&!ch.secrets?.length||noting.has(ch.id)||!ready())return;let a=-1;for(let i=ch.msgs.length-1;i>=0;i--)if(ch.msgs[i].noted){a=i;break}a=Math.max(a,ch.msgs.length-14);
+  const l=ch.msgs.slice(a+1).filter(x=>!x.kind&&!x.foe&&txt(x)),open=(ch.secrets||[]).filter(s=>witness(ch,m).some(x=>byId(c,x)&&!knows(ch,s,x)));
+  const near1=bigWords(l.slice(-3).map(txt).join(' ')),hot=open.some(s=>clue(s)?.test(l.slice(-3).map(txt).join('\n'))||overlap(bigWords(s.t),near1)>1);if(!l.length||l.filter(x=>x.role!=='user').length<3&&!hot)return;
+  // people who were not there cannot remember it: every group of listeners gets a part of its own
+  const runs=[];for(const x of l){const w=witness(ch,x).filter(y=>byId(c,y)).sort(),k=w.join();if(runs.at(-1)?.k===k)runs.at(-1).l.push(x);else runs.push({k,w,l:[x]})}
+  noting.add(ch.id);const marks=[];try{for(const r of runs.filter(r=>r.w.length&&r.l.some(x=>x.role!=='user')).slice(-2)){const z=r.l.at(-1),slot=z.sel,has=factsOf(ch),ask=open.filter(s=>r.w.some(x=>!knows(ch,s,x)));
+      const t=await call([{role:'system',content:`You keep the small memories of an interactive story. Read THIS PART and write down what one of these people would still remember weeks later: ${[p?.name||'the user',...r.w.map(x=>byId(c,x).name)].join(', ')}.
+Good: a favorite drink or dish, a nickname, a promise, a plan, a gift, a joke they share, something somebody dislikes or fears, a disagreement, the first time of something.
+Not good: what they do or feel at this moment, moves in a fight, sexual details, plain small talk, and what is already on the list.
+Write at most two lines, in this form:
+REMEMBER: one short sentence with names, in ${S.lang==='nl'?'Dutch':S.lang==='en'?'English':'the language of the story'}
+Most parts have nothing special. Then write only: NOTHING${ask.length?`\nAlso look at the secrets. Only when somebody clearly heard or saw the whole truth of it in this part, add a line: TOLD: the number, the name of who knows it now`:''}`},{role:'user',content:`${has.length?`ALREADY ON THE LIST\n${has.slice(-25).map(f=>'- '+f.t).join('\n')}\n\n`:''}${ask.length?`SECRETS\n${ask.map((s,i)=>`${i+1}. ${s.t} (not known by ${namesOf(c,r.w.filter(x=>!knows(ch,s,x)))})`).join('\n')}\n\n`:''}THIS PART\n${r.l.map(x=>told(x,c,p).slice(0,900)).join('\n\n').slice(-6000)}`}],{max:150,temp:.2});
+      if(!ch.msgs.includes(z)||z.sel!==slot)continue;const got=[],out=[];for(const s of t.split('\n')){const y=s.match(/^\W*REMEMBER\W*:\s*(.+)$/i);if(y&&S.small!==false&&got.length<2){const v=y[1].replace(/\*+/g,'').trim().slice(0,200),b=bigWords(v);if(b.size>1&&!/^nothing\b/i.test(v)&&!has.concat(got).some(f=>{const o=bigWords(f.t);return overlap(b,o)/Math.min(b.size,o.size||1)>.7}))got.push({id:uid(),t:v,who:r.w})}
+        const u=s.match(/^\W*TOLD\W*:\s*(\d+)\W+(.+)$/i),q=u&&ask[u[1]-1];if(q)for(const x of r.w)if(!knows(ch,q,x)&&u[2].toLowerCase().includes(first(byId(c,x).name).toLowerCase()))out.push({s:q.id,who:x})}
+      if(got.length)(z.facts||={})[slot]=got;if(out.length)(z.out||={})[slot]=out;marks.push(z)}
+    if(ch.msgs.includes(m))m.noted=1;await put('chats',ch);if(cur===ch&&marks.some(z=>z.out?.[z.sel]?.length)&&job?.ch!==ch){const s=near();drawChat();if(s)down()}}catch{}finally{noting.delete(ch.id)}};
+// "Silver may know it now"
+const outCard=(ch,m)=>{const c=D.chars.get(ch.char);return (m.out?.[m.sel]||[]).map((o,i)=>{const s=(ch.secrets||[]).find(x=>x.id===o.s),x=byId(c,o.who);return s&&x&&!o.no&&!knows(ch,s,o.who)?`<div class="knw">${LOCK}<p><b>Does ${esc(first(x.name))} know it now?</b><br>${esc(s.t)}</p><div><button data-a="notyet" data-o="${i}">Not yet</button><button class="main" data-a="knows" data-o="${i}">Yes</button></div></div>`:''}).join('')};
+const outTap=(ch,m,i,yes)=>{const o=m.out?.[m.sel]?.[i],s=o&&(ch.secrets||[]).find(x=>x.id===o.s);if(!s)return;if(yes)(s.told||={})[o.who]=ch.msgs.at(-1).id;else o.no=1;saveChat(ch);drawChat();if(yes)toast(`${first(byId(D.chars.get(ch.char),o.who).name)} knows it now`)};
+const LOCK=line('<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2.500"/>');
+/* the screens */
+const peopleTicks=(c,on,me)=>`${me?`<label class="tick"><input type="checkbox" data-w="me" ${on.includes('me')?'checked':''}>${av(me)}<span>${esc(me.name)} (you)</span></label>`:''}${[['main',c],...itemsOf(c,'person').map(x=>[x.id,x])].map(([id,x])=>`<label class="tick"><input type="checkbox" data-w="${esc(id)}" ${on.includes(id)?'checked':''}>${av(x)}<span>${esc(x.name)}</span></label>`).join('')}`;
+const ticked=f=>[...f.querySelectorAll('[data-w]')].filter(x=>x.checked).map(x=>x.dataset.w);
+const smallDlg=ch=>{const c=D.chars.get(ch.char),l=factsOf(ch).reverse();open(`<h3>Small memories</h3><p class="soft">Little things that somebody can come back to later. Only the people who were there know them.</p>
+  <label class="tick"><input type="checkbox" id="fs" ${S.small===false?'':'checked'}><span>Let the app notice them by itself</span></label>
+  ${l.map(f=>`<div class="mem"><div>${esc(f.t)}<br><small>${esc(namesOf(c,f.who)||'Nobody')} ${f.who.length>1?'know':'knows'} this</small></div><button type="button" class="bare" data-e="${esc(f.id)}">Edit</button><button type="button" class="risk bare" data-x="${esc(f.id)}">Delete</button></div>`).join('')||'<p>Nothing yet. After a few answers the first ones appear here.</p>'}
+  <div class="foot"><button type="button" class="left" id="fa">Add one yourself</button><button class="main">Done</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};f.querySelector('#fs').onchange=e=>{S.small=e.target.checked;saveS()};f.querySelector('#fa').onclick=()=>oneSmall(ch);
+    f.onclick=e=>{const d=e.target.closest('button')?.dataset;if(d?.e)return oneSmall(ch,l.find(x=>x.id===d.e));if(d?.x){(ch.factEd||={})[d.x]=0;ch.ownFacts=(ch.ownFacts||[]).filter(x=>x.id!==d.x);saveChat(ch);smallDlg(ch)}}})};
+const oneSmall=(ch,x)=>{const c=D.chars.get(ch.char);open(`<h3>${x?'Change this memory':'New small memory'}</h3><label for="ft">What is it?</label><textarea id="ft" rows="3" placeholder="For example: Luxor promised to bring sweet dates next time.">${esc(x?.t||'')}</textarea><label>Who knows it?</label>${peopleTicks(c,x?.who||present(ch))}<div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{f.querySelector('#no').onclick=()=>smallDlg(ch);
+  f.onsubmit=e=>{e.preventDefault();const t=f.querySelector('#ft').value.trim(),who=ticked(f);if(!t)return toast('Write it down first.');if(!who.length)return toast('Tick who knows it.');if(x)(ch.factEd||={})[x.id]={t,who};else (ch.ownFacts||=[]).push({id:uid(),t,who});saveChat(ch);smallDlg(ch)}})};
+const secretsDlg=ch=>{const c=D.chars.get(ch.char),p=personaOf(ch),l=ch.secrets||[],all=['me','main',...itemsOf(c,'person').map(x=>x.id)];open(`<h3>Who knows what</h3><p class="soft">Somebody who does not know a secret, cannot talk about it or guess it.</p>
+  ${l.map(s=>{const k=all.filter(x=>knows(ch,s,x));return `<button type="button" class="row" data-s="${esc(s.id)}"><span class="lk">${LOCK}</span><div><b>${esc(s.t)}</b><small>${k.length?`Known by ${esc(listed(k.map(x=>x==='me'?first(p?.name||'you'):first(byId(c,x).name))))}`:'Nobody knows this yet'}</small></div></button>`}).join('')||'<p>No secrets yet.</p>'}
+  <div class="foot"><button type="button" class="left" id="sa">New secret</button><button class="main">Done</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut();if(cur===ch)drawChat()};f.onclick=e=>{const b=e.target.closest('button');if(b?.id==='sa')oneSecret(ch);if(b?.dataset.s)oneSecret(ch,l.find(x=>x.id===b.dataset.s))}})};
+const oneSecret=(ch,s)=>{const c=D.chars.get(ch.char),p=personaOf(ch),all=['me','main',...itemsOf(c,'person').map(x=>x.id)],was=s?all.filter(x=>knows(ch,s,x)):['me'];
+  open(`<h3>${s?'This secret':'New secret'}</h3><label for="st">What is the secret?</label><textarea id="st" rows="3" placeholder="For example: Luxor is the crown prince of Arabia.">${esc(s?.t||'')}</textarea>
+  <label>Who knows it?</label><p class="soft" style="margin-top:0">${s?'Does somebody find out? Tick the name here.':'Tick everybody who knows it already.'}</p>${peopleTicks(c,was,p||{name:'You'})}
+  <label for="sw">Words that give it away</label><p class="soft" style="margin-top:0">With commas between them. The app keeps these words away from people who do not know the secret.</p><input id="sw" autocomplete="off" value="${esc(s?.words||'')}" placeholder="prince, crown, palace"><div class="chips"><button type="button" id="sg">Think of words</button></div>
+  <div class="foot">${s?'<button type="button" class="risk left" id="sx">Delete</button>':''}<button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{const q=x=>f.querySelector(x);q('#no').onclick=()=>secretsDlg(ch);if(s)q('#sx').onclick=e=>{if(!sure(e.target))return;ch.secrets=ch.secrets.filter(x=>x!==s);saveChat(ch);secretsDlg(ch)};
+    q('#sg').onclick=async e=>{const t=q('#st').value.trim();if(!t)return toast('Write the secret first.');if(!ready())return toast('Connect an AI in Settings first.');const b=e.target;b.disabled=true;b.textContent='Thinking…';try{const r=await call([{role:'user',content:`This is a secret in a story: “${t}”\nWhich words would give it away when somebody who does not know the secret says them? Give 3 to 8 single words or short names, separated by commas. No names of people that everybody may use, and no ordinary words such as "he" or "love". Only the list.`}],{max:80,temp:.2});const nm=new Set([c,p,...itemsOf(c,'person')].filter(Boolean).flatMap(x=>x.name.toLowerCase().split(/\s+/)));const l=r.replace(/[*"“”.\n]/g,' ').split(',').map(x=>x.trim().toLowerCase()).filter(x=>x.length>2&&x.length<30&&!nm.has(x));if(f.isConnected&&l.length)q('#sw').value=[...new Set([...q('#sw').value.split(',').map(x=>x.trim()).filter(Boolean),...l])].slice(0,10).join(', ')}catch(x){toast(x.message)}b.disabled=false;b.textContent='Think of words'};
+    f.onsubmit=e=>{e.preventDefault();const t=q('#st').value.trim(),who=ticked(f),words=q('#sw').value.trim();if(!t)return toast('Write the secret first.');if(!s)(ch.secrets||=[]).push({id:uid(),t,who,words});else{s.t=t;s.words=words;for(const x of all){if(who.includes(x)&&!was.includes(x)){if(ch.msgs.length)(s.told||={})[x]=ch.msgs.at(-1).id;else s.who.push(x)}if(!who.includes(x)&&was.includes(x)){s.who=s.who.filter(y=>y!==x);if(s.told)delete s.told[x]}}}saveChat(ch);secretsDlg(ch)}})};
+/* a story opens with a place */
+const openingDlg=(c,persona)=>{const L=itemsOf(c,'place'),P=itemsOf(c,'person'),guess=L.find(x=>mentions(x,[c.scen,c.hello].join(' ')));
+  open(`<h3>Where does it begin?</h3><p class="soft">The story opens with this place, and then ${esc(first(c.name))} begins.</p>
+  ${L.length?`<label for="op">The place</label><select id="op"><option value="">Nowhere in particular</option>${L.map(x=>`<option value="${esc(x.id)}" ${x===guess?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`:''}
+  <label for="ot">What is going on?</label><textarea id="ot" rows="3" placeholder="For example: Late at night. Mist creeps over the sand."></textarea>
+  <div class="chips">${['Early in the morning.','A rainy afternoon.','Just before sunset.','Late at night.'].map(x=>`<button type="button" data-q="${x}">${x.replace('.','')}</button>`).join('')}</div>
+  ${P.length?`<label>Who else is there?</label>${P.map(x=>`<label class="tick"><input type="checkbox" data-on="${esc(x.id)}">${av(x)}<span>${esc(x.name)}</span></label>`).join('')}`:''}
+  <div class="foot"><button type="button" class="left" id="os">Skip</button><button class="main">Begin</button></div>`,f=>{const q=x=>f.querySelector(x),t=q('#ot');q('#os').onclick=()=>{shut();startChat(c,persona)};
+    f.onclick=e=>{const v=e.target.dataset?.q;if(v)t.value=v+(t.value.trim()?' '+t.value.trim():'')};f.onsubmit=e=>{e.preventDefault();const place=q('#op')?.value||'',who=[...f.querySelectorAll('[data-on]')].filter(x=>x.checked).map(x=>x.dataset.on),text=t.value.trim();shut();startChat(c,persona,{place,text,who})}})};
+/* titles for the chapters */
+const nameChapters=async(ch,all)=>{const l=reading.book.chapters.filter(x=>all||!x.own).filter(x=>x.blocks.length);for(let i=0;i<l.length;i+=10){const part=l.slice(i,i+10),t=await call([{role:'system',content:`You give the chapters of a book beautiful titles. Write for every chapter one line: the number, a colon, the title. A title has 2 to 5 words, makes curious, and does not give the ending away. No quotation marks, no word "chapter", never the same title twice. Write in ${S.lang==='nl'?'Dutch':'the language of the text'}.`},{role:'user',content:part.map(x=>{const y=x.blocks.map(b=>b.text).join(' ');return `${x.n}. ${x.v||x.title}\n${y.length>900?y.slice(0,500)+' … '+y.slice(-400):y}`}).join('\n\n')}],{max:220,temp:.7});
+    for(const s of t.split('\n')){const m=s.match(/^\W*(?:chapter\s*)?(\d+)\s*[.:)\-–]+\s*(.+)$/i),x=m&&part.find(y=>y.n===+m[1]),v=m?.[2].replace(/[*"“”]/g,'').replace(/[.:]$/,'').trim();if(x&&v&&v.length<61)setChapter(ch,x,v)}}saveChat(ch)};
+const setChapter=(ch,x,v)=>{const m=ch.msgs.find(y=>y.id===x.id);if(m?.kind==='scene'){if(v)m.chap=v;else delete m.chap}else if(v)ch.chap0=v;else delete ch.chap0};
+
 /* ---------- start screen ---------- */
 const home=()=>{if(cur||picked||dlg.open||pageNow()!=='chats')return;const y=$('#page').scrollTop;route();$('#page').scrollTop=y};
 const pageNow=()=>{const h=location.hash.slice(1);return !h||h==='chats'?'chats':h};
@@ -2202,6 +2308,7 @@ const pages={
     <h2>Theme</h2><div class="themes">${Object.entries(THEMES).filter(x=>x[0]!=='grove').map(([k,t])=>`<button data-theme-id="${k}" class="${L.theme===k?'on':''}" style="background:${t[1]};color:${inkOn(t[1])}"><i>${t.slice(2).map(c=>`<s style="background:${c}"></s>`).join('')}</i>${t[0]}</button>`).join('')}</div>
     <h2>Your own colors</h2>${[['bg','Background'],['accent','Buttons'],['mine','Your messages'],['theirs','Their messages']].map(([k,t])=>`<label class="col" for="l-${k}">${t}<input type="color" id="l-${k}" data-l="${k}" value="${esc(L[k])}"></label>`).join('')}
     <h2>Letters</h2><label for="l-font">Font</label><select id="l-font" data-l="font">${opt(FONTNAME,L.font)}</select><label for="l-size">Text size</label><input type="range" id="l-size" data-l="size" min="13" max="24" step="1" value="${esc(L.size)}">
+    <label for="l-faces">Photos next to the messages</label><select id="l-faces" data-l="faces">${opt({small:'Small',normal:'Normal',large:'Large',huge:'Very large'},S.look.faces||'normal')}</select>
     <label for="l-shape">Shape of the messages</label><select id="l-shape" data-l="shape">${opt({round:'Round',soft:'A little round',square:'Square'},L.shape)}</select>
     <h2>Chat background</h2><div class="chips"><button id="bgpick">Choose a photo</button>${wall?'<button id="bgno" class="risk">Remove photo</button>':''}<input type="file" id="bgf" accept="image/*" hidden></div>
     <label for="l-dim">How strongly the photo is covered</label><input type="range" id="l-dim" data-l="dim" min="0" max="95" step="5" value="${esc(L.dim)}">
