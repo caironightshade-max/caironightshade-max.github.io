@@ -295,7 +295,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false,faces:'normal'};
 const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,small:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=49; // goes up with every version: the app compares it with the one online
+const BUILD=50; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -544,16 +544,19 @@ const creditDlg=()=>{const has=!!S.credit;open(`<h3>Your credit</h3>${has?`<p st
       S.credit={amount:v,used:spend,last:spend,key:keyMark(),local:!known};S.warned=0;saveS();shut();home();toast('Your credit is filled in')}})};
 // one warning when it gets low, one when it is almost gone
 const warnLow=async()=>{await tally();if(!isLow())return;const n=answers(),step=n<30?2:1;if(S.warned>=step)return;S.warned=step;saveS();toast(`Your credit is running low: about ${n} answers left.`)};
+// thinking eats the room for the answer, so it is off; a model that refuses that thinks a little and gets more room
+const thinks=new Set(),unthink=s=>s.replace(/^\s*<think>[\s\S]*?(?:<\/think>\s*|$)/,'');
 const call=async(messages,{signal,onText,max,temp,model})=>{
-  let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:model||S.model,messages,stream:!!onText,max_tokens:max,temperature:temp??S.temp,...(onText&&/openrouter\.ai/.test(S.base)?{repetition_penalty:1.05}:{})})})}
+  const mo=model||S.model,or=/openrouter\.ai/.test(S.base)&&!/cydonia/i.test(mo),deep=thinks.has(mo);
+  let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:mo,messages,stream:!!onText,max_tokens:deep&&max?max+2000:max,...(or?{reasoning:{effort:deep?'low':'none'}}:{}),temperature:temp??S.temp,...(onText&&/openrouter\.ai/.test(S.base)?{repetition_penalty:1.05}:{})})})}
   catch(e){if(e.name==='AbortError')throw e;throw Error('No connection to the AI service. Check your internet and the address in Settings.')}
-  if(!r.ok)throw Error(explain(r.status,await r.json().catch(()=>null)));
-  if(!onText){const j=await r.json();if(j.error)throw Error(explain(j.error.code,j));paid(j.usage?.cost);return j.choices?.[0]?.message?.content||''}
+  if(!r.ok){const j=await r.json().catch(()=>null);if(or&&!deep&&r.status===400&&/reason|think/i.test(JSON.stringify(j))){thinks.add(mo);return call(messages,{signal,onText,max,temp,model})}throw Error(explain(r.status,j))}
+  if(!onText){const j=await r.json();if(j.error)throw Error(explain(j.error.code,j));paid(j.usage?.cost);return unthink(j.choices?.[0]?.message?.content||'')}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='',cost=0;
   const line=l=>{if(!l.startsWith('data:'))return;const d=l.slice(5).trim();if(!d||d==='[DONE]')return;let j;try{j=JSON.parse(d)}catch{return}
-    if(j.error)throw Error(explain(j.error.code,j));if(j.usage)cost=j.usage.cost;const t=j.choices?.[0]?.delta?.content;if(t){all+=t;onText(all)}};
+    if(j.error)throw Error(explain(j.error.code,j));if(j.usage)cost=j.usage.cost;const t=j.choices?.[0]?.delta?.content;if(t){all+=t;const o=unthink(all);if(o)onText(o)}};
   for(;;){const {done,value}=await rd.read();buf+=done?dec.decode():dec.decode(value,{stream:true});const ls=buf.split('\n');buf=done?'':ls.pop();ls.forEach(l=>line(l.trim()));if(done)break}
-  paid(cost,true);return all};
+  paid(cost,true);return unthink(all)};
 const ready=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
 const busyMem=new Set();
 // returns true when a piece was added to the memory
