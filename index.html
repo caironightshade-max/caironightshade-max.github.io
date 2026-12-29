@@ -274,6 +274,9 @@ dialog.over{z-index:9}.pres{display:block;width:100%;max-height:58dvh;object-fit
 dialog.over form:focus,.mbig:focus{outline:none}.tick.mf{align-items:center;padding:5px 0;margin:0}
 .hero .go button:not(:first-child){width:52px;border-radius:26px;padding:0;display:grid;place-items:center}
 .pic #pv{flex:none}.pic>div{display:flex;flex-wrap:wrap;gap:8px;min-width:0}[data-w=paint]{display:inline-flex;align-items:center;gap:8px}
+.chkng{display:block;margin-top:8px;color:var(--soft)}.mnd p{margin:2px 0 12px;font-family:"EB Garamond",Georgia,serif;font-size:18px}.seg.play{margin:14px 0 4px}
+/* the border of a chat */
+#chat[data-edge]:after,#demo[data-edge]:after{content:'';position:absolute;inset:0;z-index:3;pointer-events:none}#demo{position:relative}[data-edge=line]:after{border:3px solid var(--edge)}[data-edge=double]:after{border:9px double var(--edge)}[data-edge=glow]:after{box-shadow:inset 0 0 0 1px var(--edge),inset 0 0 44px -6px var(--edge)}[data-edge=corners]:after{--c:var(--edge) 0 0;inset:5px!important;background:conic-gradient(var(--edge) 0 0) 0 0/64px 4px,conic-gradient(var(--edge) 0 0) 0 0/4px 64px,conic-gradient(var(--edge) 0 0) 100% 0/64px 4px,conic-gradient(var(--edge) 0 0) 100% 0/4px 64px,conic-gradient(var(--edge) 0 0) 0 100%/64px 4px,conic-gradient(var(--edge) 0 0) 0 100%/4px 64px,conic-gradient(var(--edge) 0 0) 100% 100%/64px 4px,conic-gradient(var(--edge) 0 0) 100% 100%/4px 64px;background-repeat:no-repeat}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -295,7 +298,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false,faces:'normal'};
 const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,small:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=50; // goes up with every version: the app compares it with the one online
+const BUILD=51; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -342,6 +345,7 @@ const sure=b=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent='Sur
 
 /* ---------- look ---------- */
 const THEMES={rose:['Night rose','#1c1119','#ff7a66','#ff7a66','#2a1a26'],sea:['Deep sea','#0d1b2a','#5cc8ff','#1f6f9f','#1b2f45'],forest:['Forest','#14201a','#9ed36a','#3f7d4e','#22342a'],velvet:['Velvet','#1f1030','#d9a6ff','#7a45b0','#301d47'],black:['Black','#000000','#f2c14e','#3f3f43','#1c1c1f'],ember:['Ember','#1d1310','#ffab5c','#9c3f1d','#30201a'],paper:['Paper','#faf6ee','#8a3b2a','#8a3b2a','#ffffff'],sky:['Daylight','#e9f3ff','#0a5cc2','#0a5cc2','#ffffff'],blossom:['Blossom','#fff0f4','#b8185a','#b8185a','#ffffff'],whisky:['Whisky','#10191a','#e3a65b','#2c4b4c','#1d2a2b'],moon:['Moonlight','#10141f','#b7c8ec','#38486b','#1c2333'],grove:['Enchanted forest','#0e1f1b','#cfe0da','#2f5a4b','#17342c'],wine:['Red wine','#1c0e13','#eaa0a8','#7c2c3f','#2e1820']};
+let ownLook=null; // the look of the chat that is open, if it has one
 let LK=null; // the look that is on the screen now
 const withTheme=k=>{const t=THEMES[k];return t?{...S.look,bg:t[1],accent:t[2],mine:t[3],theirs:t[4]}:S.look};
 const paint=L=>{const bg=okHex(L.bg,LOOK0.bg),hot=okHex(L.accent,LOOK0.accent),ink=inkOn(bg)==='#ffffff'?'#fbf2ee':'#1b1013',dark=ink!=='#1b1013';return {bg,ink,panel:mix(bg,ink,.07),raise:mix(bg,ink,.15),line:mix(bg,ink,.25),soft:mix(bg,ink,.74),hot,on:inkOn(hot),risk:dark?'#ffabab':'#a3151f'}};
@@ -353,13 +357,14 @@ const inkOn=h=>1.05/(lum(h)+.05)>(lum(h)+.05)/(lum('#1b1013')+.05)?'#ffffff':'#1
 const mix=(a,b,t)=>{const x=rgb(a),y=rgb(b);return '#'+x.map((v,i)=>Math.round(v+(y[i]-v)*t).toString(16).padStart(2,'0')).join('')};
 const okHex=(h,d)=>/^#[0-9a-f]{6}$/i.test(h)?h:d;
 let theme='';
-const applyLook=(k=theme)=>{theme=k||'';const L=LK=withTheme(theme),r=document.documentElement.style,v=(k,x)=>r.setProperty('--'+k,x);
+const applyLook=(k=theme)=>{theme=k||'';const L=LK=ownLook?{...withTheme(theme),...ownLook,faces:S.look.faces}:withTheme(theme),r=document.documentElement.style,v=(k,x)=>r.setProperty('--'+k,x);
   const P=paint(L),bg=P.bg,mine=okHex(L.mine,LOOK0.mine),th=okHex(L.theirs,LOOK0.theirs),dark=P.ink!=='#1b1013';for(const k in P)v(k,P[k]);
   v('mine',mine);v('mineink',inkOn(mine));v('theirs',th);v('theirsink',inkOn(th));v('fs',(+L.size||16)+'px');v('face',{small:'28px',normal:'36px',large:'58px',huge:'84px'}[S.look.faces]||'36px');v('r',L.shape==='square'?'6px':L.shape==='soft'?'12px':'18px');
+  v('edge',okHex(L.edgeCol,L.accent));for(const x of [$('#chat'),$('#demo')])if(x){if(L.edge)x.dataset.edge=L.edge;else delete x.dataset.edge}
   r.colorScheme=dark?'dark':'light';$('meta[name=theme-color]').content=bg;
   const f=FONTS[L.font]!==undefined?L.font:'Figtree';v('font',`"${f}"`);const quest=theme==='grove',tf=quest?'IM Fell English':['Figtree','Lora','EB Garamond'].includes(f)?'EB Garamond':f;v('title',`"${tf}"`);
-  for(const f of new Set([S.look.font in FONTS?S.look.font:'Figtree',tf,...(quest?['EB Garamond']:[])]))if(![...document.querySelectorAll('link[data-f]')].some(l=>l.dataset.f===f)){const l=document.createElement('link');l.rel='stylesheet';l.dataset.f=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(FONTS[f]?':'+FONTS[f]:'')+'&display=swap';document.head.append(l)}};
-const backdrop=(el,ch)=>{if(!el)return;if(advOf(ch)){el.style.backgroundImage='';el.classList.remove('wall');return}const L=LK||S.look,pl=ch&&L.placeBg?itemsOf(D.chars.get(ch.char)).find(x=>x.id===ch.place):null,p=okPic(pl?.pic)?pl.pic:okPic(wall)?wall:'';
+  for(const f of new Set([L.font in FONTS?L.font:'Figtree',tf,...(quest?['EB Garamond']:[])]))if(![...document.querySelectorAll('link[data-f]')].some(l=>l.dataset.f===f)){const l=document.createElement('link');l.rel='stylesheet';l.dataset.f=f;l.href='https://fonts.googleapis.com/css2?family='+f.replace(/ /g,'+')+(FONTS[f]?':'+FONTS[f]:'')+'&display=swap';document.head.append(l)}};
+const backdrop=(el,ch)=>{if(!el)return;if(advOf(ch)&&!ownLook?.wall){el.style.backgroundImage='';el.classList.remove('wall');return}const L=LK||S.look,pl=ch&&L.placeBg?itemsOf(D.chars.get(ch.char)).find(x=>x.id===ch.place):null,p=okPic(pl?.pic)?pl.pic:ownLook?ownPic():okPic(wall)?wall:'';
   const [r,g,b]=rgb(okHex(L.bg,LOOK0.bg)),a=Math.min(95,Math.max(0,+L.dim))/100;
   el.style.backgroundImage=p?`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${p})`:'';el.classList.toggle('wall',!!p)};
 // a color as close as possible to the one you want, but always readable
@@ -464,13 +469,23 @@ const rulesDlg=ch=>{const c=pupil(ch),name=D.chars.get(ch.char)?.name||'',rules1
     f.onclick=e=>{const d=e.target.closest('button')?.dataset||{};if(d.r){c.lessons=c.lessons.filter(x=>x.id!==d.r);S.lessons=S.lessons.filter(x=>x.id!==d.r)}else if(d.v)c.loved=c.loved.filter(x=>x.id!==d.v);else return;saveS();keep();list()};
     f.onsubmit=e=>{e.preventDefault();add();shut()}})};
 
-const told=(m,c,p,me='User')=>m.foe?foeWho(m.foe).name+': '+txt(m):m.kind==='scene'?'[scene] '+txt(m)+sceneMore(m):m.kind==='call'?'[call] '+txt(m):m.kind==='event'?evTold(c,p,m):m.kind==='roll'?'[dice] '+txt(m):m.kind==='fight'?'[fight] '+(p?m.fight.facts:txt(m)):m.kind==='scroll'?(m.role==='user'?`[scroll] ${p?.name||me} writes to ${m.scroll.to}: `:`[scroll] ${m.scroll.from} writes to ${p?.name||me}: `)+txt(m):`${m.role==='user'?p?.name||me:c.name}: ${m.role==='user'&&m.sms?'[text] ':m.role==='user'&&m.call?'(on the phone) ':''}${txt(m)}`;
+const sayerOf=(m,c)=>{const id=m.by||m.sms;return m.role!=='user'&&id&&id!=='main'&&!m.grp&&!c.gm?byId(c,id):null};
+const spoken=(m,c,p,me,file)=>{let s=txt(m);if(m.role==='user'){const to=!file&&m.sms&&m.sms!=='main'?byId(c,m.sms):null;return `${p?.name||me}: ${m.sms?to?`[text to ${to.name}] `:'[text] ':m.call?'(on the phone) ':''}${s}`}
+  const o=sayerOf(m,c),l=s.match(/^\s*\*\*([^*\n:]{2,40}):\*\*\s*/);if(file)return `${c.name}: ${o&&!l?`**${o.name}:** `:''}${s}`;return l&&!c.gm?`${l[1]}: ${s.slice(l[0].length)}`:`${(o||c).name}: ${s}`};
+const told=(m,c,p,me='User',file)=>m.foe?foeWho(m.foe).name+': '+txt(m):m.kind==='scene'?'[scene] '+txt(m)+sceneMore(m):m.kind==='call'?'[call] '+txt(m):m.kind==='event'?evTold(c,p,m):m.kind==='roll'?'[dice] '+txt(m):m.kind==='fight'?'[fight] '+(p?m.fight.facts:txt(m)):m.kind==='scroll'?(m.role==='user'?`[scroll] ${p?.name||me} writes to ${m.scroll.to}: `:`[scroll] ${m.scroll.from} writes to ${p?.name||me}: `)+txt(m):spoken(m,c,p,me,file);
 // who you are texting with: '' = nobody, 'main' = the character, otherwise a person
 const phoneOf=ch=>!ch.phone?'':groupOf(ch)?ch.phone:ch.phone==='main'||!itemsOf(D.chars.get(ch.char),'person').some(x=>x.id===ch.phone)?'main':ch.phone;
 
 /* ---------- prompt and memory ---------- */
 const LEN={kort:['1 short paragraph',400],normaal:['1 to 3 paragraphs',800],lang:['3 to 6 rich paragraphs',1600]};
 const LANG={auto:'the language the user writes in',nl:'Dutch',en:'English'};
+const rawKey=t=>t.length>140&&(/^\s*\*/.test(t)||/[*"“”]\s*I\b/.test(t)&&/\*[^*]+\*/.test(t));
+const keyFrom=(ch,t)=>{const k=t.trim().slice(0,70);return ch.msgs.find(m=>!m.foe&&txt(m).includes(k))};
+const keyText=(ch,c,p,t)=>{if(c.gm||!rawKey(t))return t;const m=keyFrom(ch,t);return m?`This happened in the story, in the words of who is named first. ${told(m,c,p).replace(/\s*\n+\s*/g,' ')}`:t};
+// one message becomes one or two facts that everybody can read
+const shortKey=async(ch,m,text)=>{const c=D.chars.get(ch.char),p=personaOf(ch),i=m?ch.msgs.indexOf(m):-1;
+  const o=await call([{role:'system',content:`You write down what must never be forgotten in a story${c.gm?'':` between ${c.name} and ${p?.name||'the user'}`}. Turn THE MESSAGE into one to three short facts, together at most 60 words, in the language of the story. Tell what happened or what is true from now on, and who told or saw it. Write in the third person with names: never "I", "you" or "me". No quotes, no gestures, no looks, no asterisks. Add nothing that is not there. Answer with the facts only, one per line, starting with "- ".`},{role:'user',content:`${i>0?'JUST BEFORE\n'+ch.msgs.slice(Math.max(0,i-3),i).map(x=>told(x,c,p).slice(0,700)).join('\n\n')+'\n\n':''}THE MESSAGE\n${m?told(m,c,p):text}`}],{max:220,temp:.2});
+  const l=o.split('\n').map(x=>x.replace(/^\s*(?:[-*•]|\d+[.)])\s*/,'').replace(/\*+/g,'').trim()).filter(x=>x.length>8).slice(0,3).join(' ');if(!l)throw Error('That did not work. Write it down in your own words.');return l.slice(0,600)};
 const autoOf=ch=>ch.autoLog.at(-1)||{upto:0,text:''};
 const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   const who9=listeners(ch,c,sms),shy=closed(ch,who9),F=s=>c.gm?fill(s,c,p):veil(fill(s,c,p),ch,who9),it=itemsOf(c).filter(x=>!shy.length||x.id===ch.place||(ch.scene||[]).includes(x.id)||who9.includes(x.id)||!shy.some(r=>r.test(x.name))),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
@@ -505,7 +520,7 @@ const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   if(c.gm)L.push(carryText(ch,p));
   if(c.gm&&ch.msgs.some(m=>m.kind==='scroll'))L.push('A block that starts with [scroll] is a letter that travels through this world. Only the writer, the reader and whoever gets to see it know what it says. The app brings the scrolls: never write [scroll] yourself, and do not write the text of an answer that has not arrived yet.');
   const keys=[...(c.keys||[]),...ch.keys];
-  if(keys.length)L.push('# Key memories (always true, never contradict)\n'+keys.map(k=>'- '+F(k)).join('\n'));
+  if(keys.length)L.push('# Key memories (always true, never contradict)\n'+keys.map(k=>'- '+F(keyText(ch,c,p,k))).join('\n'));
   if(S.auto&&autoOf(ch).text)L.push('# What happened earlier\n'+(c.gm?autoOf(ch).text:veil(autoOf(ch).text,ch,who9)));
   if(clockOn(ch))L.push(timeText(ch,c,p,upto));
   if(bondOk(ch)){const x=bondText(ch,c,p,who9,upto);if(x)L.push(x)}
@@ -514,7 +529,7 @@ const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   L.push(...feedback(c,p,ch,upto,minor).map(x=>c.gm?x:veil(x,ch,who9)));
   if(c.gm&&S.notes.length)L.push('The way you tell the story as game master goes before the other writing rules.');
   return L.join('\n\n')};
-const history=(ch,sys,upto,sms=false)=>{const who8=listeners(ch,D.chars.get(ch.char),sms),shy=closed(ch,who8).length;let room=S.ctx*3.5-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me),c=D.chars.get(ch.char),nm=namer(c);
+const history=(ch,sys,upto,sms=false,wide=0)=>{const who8=listeners(ch,D.chars.get(ch.char),sms),shy=closed(ch,who8).length;let room=(wide||S.ctx*3.5)-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me),c=D.chars.get(ch.char),nm=namer(c);
   for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.foe?'user':m.role;let t=role==='user'||m.grp||m.call?txt(m):m.sms?onlyTexts(txt(m))||txt(m):freshen(txt(m),w,me);if(!t)continue;let gap8=m;if(shy&&m.kind==='scene'){t=veil(t,ch,who8)||(m.tw?'':'Some time has passed.');gap8={...m,gap:veil(m.gap||'',ch,who8)}}else if(shy&&role==='user'&&!m.foe&&!m.kind)t=veilOwn(t,ch,who8);if(m.foe)t='[event] '+foeWho(m.foe).name+': '+t;else if(m.kind==='scene')t='[scene] '+t+sceneMore(gap8);else if(m.kind==='call')t='[call] '+t+(m.call.on?` ${groupNames(c,m.call.who)} ${m.call.who.length>1?'are':'is'} somewhere else.${m.call.sp?' The phone is on speaker.':''}`:' The call is over.');else if(m.call&&role==='user')t='[on the phone] '+t;else if(m.kind==='event')t=evTold(c,personaOf(ch),m);else if(m.kind==='roll')t=rollAI(m.roll);else if(m.kind==='fight')t=fightAI(m);else if(m.fights?.[m.sel])t+=`\n[fight: ${crowd(m.fights[m.sel].foes).replace(/ ×(\d)/g,' x$1')}, ${m.fights[m.sel].threat}]`;else if(m.kind==='scroll')t=scrollAI(m,ch,personaOf(ch));else if(m.asks?.[m.sel]){const a=m.asks[m.sel];t+=`\n[roll: ${a.who==='me'?'':first(rollerOf(ch,a.who).name)+', '}${a.what}, ${hardName(a.need).toLowerCase()}]`}else if(m.grp&&role==='user')t=`[text to the group “${grpOf(ch,m).name}”: ${groupNames(c,m.grp.who)}] `+t;else if(m.sms&&role==='user')t=(m.sms!=='main'&&byId(c,m.sms)?`[text to ${byId(c,m.sms).name}] `:'[text] ')+t;else if(role!=='user'&&m.by&&byId(c,m.by)&&m.by!=='main'&&!nm(t.split('\n')[0]))t=`**${byId(c,m.by).name}:** `+t;room-=t.length;if(room<0&&n>=4)break;n++;
     if(out[0]?.role===role)out[0].content=t+'\n\n'+out[0].content;else out.unshift({role,content:t})}
   return out};
@@ -547,7 +562,7 @@ const warnLow=async()=>{await tally();if(!isLow())return;const n=answers(),step=
 // thinking eats the room for the answer, so it is off; a model that refuses that thinks a little and gets more room
 const thinks=new Set(),unthink=s=>s.replace(/^\s*<think>[\s\S]*?(?:<\/think>\s*|$)/,'');
 const call=async(messages,{signal,onText,max,temp,model})=>{
-  const mo=model||S.model,or=/openrouter\.ai/.test(S.base)&&!/cydonia/i.test(mo),deep=thinks.has(mo);
+  const mo=model||(!onText&&S.check)||S.model,or=/openrouter\.ai/.test(S.base)&&!/cydonia/i.test(mo),deep=thinks.has(mo);
   let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:mo,messages,stream:!!onText,max_tokens:deep&&max?max+2000:max,...(or?{reasoning:{effort:deep?'low':'none'}}:{}),temperature:temp??S.temp,...(onText&&/openrouter\.ai/.test(S.base)?{repetition_penalty:1.05}:{})})})}
   catch(e){if(e.name==='AbortError')throw e;throw Error('No connection to the AI service. Check your internet and the address in Settings.')}
   if(!r.ok){const j=await r.json().catch(()=>null);if(or&&!deep&&r.status===400&&/reason|think/i.test(JSON.stringify(j))){thinks.add(mo);return call(messages,{signal,onText,max,temp,model})}throw Error(explain(r.status,j))}
@@ -569,14 +584,16 @@ const remember=async(ch,force,quiet)=>{
   const anchor=ch.msgs[upto-1].id,base=cur.text,me1=S.me?.name||'the user';
   busyMem.add(ch.id);
   try{
-    const out=(await call([{role:'system',content:ch.casual?`You keep the memory of ${c.name}, who talks with ${me1} in a chat app. Merge the current memory with the new messages. Return only a bulleted list (lines starting with "- "), at most 40 bullets, in the language of the chat. Keep what ${me1} told about his or her own life: people, work, home, tastes, plans, worries, good news. Keep what ${c.name} told about his or her own life and opinions, so that nothing contradicts it later. Keep jokes and habits the two share, and one line about how well they know each other now. Start every bullet with the name of the person it is about. Lines between [brackets] tell the day and the time: write real dates in place of words like tomorrow or next week. Drop small talk. Add nothing that was not said.`:`You maintain the memory of ${c.gm?`an ongoing adventure of the hero ${p?.name||'the user'}, told by a game master`:`an ongoing story between ${c.name} and ${p?.name||'the user'}`}. Merge the current memory with the new messages. Return only a bulleted list (lines starting with "- "), at most 30 bullets, in the language of the story. Keep facts, names, promises, places, relationship changes and unresolved plot points. Drop small talk. Describe intimate moments only briefly and neutrally. ${c.gm?'Also keep who asked for help, what was promised, what was found, won or lost, and the names of people and places. ':''}Lines with [scene] tell where and when things happen; lines with [text] are phone messages. Add nothing that did not happen.`},
-      {role:'user',content:`CURRENT MEMORY:\n${base||'(empty)'}\n\nNEW MESSAGES:\n${ch.casual?talkLog(ch,cur.upto,upto):ch.msgs.slice(cur.upto,upto).map(m=>told(m,c,p)).join('\n\n')}`}],{max:1500,temp:.3})).trim();
+    const out=(await call([{role:'system',content:ch.casual?`You keep the memory of ${c.name}, who talks with ${me1} in a chat app. Merge the current memory with the new messages. Return only a bulleted list (lines starting with "- "), at most 40 bullets, in the language of the chat. Keep what ${me1} told about his or her own life: people, work, home, tastes, plans, worries, good news. Keep what ${c.name} told about his or her own life and opinions, so that nothing contradicts it later. Keep jokes and habits the two share, and one line about how well they know each other now. Start every bullet with the name of the person it is about. Lines between [brackets] tell the day and the time: write real dates in place of words like tomorrow or next week. Drop small talk. Add nothing that was not said.`:`You maintain the memory of ${c.gm?`an ongoing adventure of the hero ${p?.name||'the user'}, told by a game master`:`an ongoing story between ${c.name} and ${p?.name||'the user'}`}. Merge the current memory with the new messages. Return only a bulleted list (lines starting with "- "), at most 40 bullets, in the language of the story. The name in front of a message tells who speaks. Always write names, never "I" or "you". Keep facts, names, promises, places, relationship changes, powers and how they change, who told what to whom, who was there, and unresolved plot points. Drop small talk. Describe intimate moments only briefly and neutrally. ${c.gm?'Also keep who asked for help, what was promised, what was found, won or lost, and the names of people and places. ':''}Lines with [scene] tell where and when things happen; lines with [text] are phone messages. Add nothing that did not happen.`},
+      {role:'user',content:`CURRENT MEMORY:\n${base||'(empty)'}\n\nNEW MESSAGES:\n${ch.casual?talkLog(ch,cur.upto,upto):ch.msgs.slice(cur.upto,upto).map(m=>told(m,c,p)).join('\n\n')}`}],{max:2200,temp:.3})).trim();
     const lines=out.split('\n').filter(l=>/^\s*[-*•]\s/.test(l)).map(l=>l.replace(/^\s*[-*•]\s+/,'- '));
     if(ch.msgs[upto-1]?.id!==anchor||autoOf(ch).text!==base)return false;
     if(!lines.length)throw Error('The model did not give a usable summary.');
     ch.autoLog.push({upto,text:lines.join('\n')});ch.autoLog=ch.autoLog.slice(-12);await saveChat(ch);
     if(!quiet&&!fighting&&!ch.casual)toast('Memory updated');return true;
   }catch(e){if(quiet)throw e;if(force)toast(e.message);return false}finally{busyMem.delete(ch.id)}};
+// forgets the automatic memory and reads the story again from the first message
+const rebuild=async(ch,step)=>{if(busyMem.has(ch.id)){toast('The memory is busy. Try again in a moment.');return false}const old=ch.autoLog;ch.autoLog=[];try{while(autoOf(ch).upto<ch.msgs.length){const was=autoOf(ch).upto;step?.(Math.round(was/ch.msgs.length*100));if(!await remember(ch,true,true)||autoOf(ch).upto<=was)break}if(!ch.autoLog.length)throw Error('The memory could not be made. The old one is still there.');return true}catch(e){ch.autoLog=old;await saveChat(ch);toast(e.message);return false}};
 // after rewinding: forget summaries of things that no longer happened
 const trimAuto=(ch,n)=>{ch.autoLog=ch.autoLog.filter(a=>a.upto<=n)};
 
@@ -751,7 +768,7 @@ const wizard=(kind,o,{world,done,pre,back,start,hero,only,carry,swap}={})=>{
         const n=o||{id:uid()};n.name=v.name;n.q=v.q;n.desc=build(v.q);if(kind!=='lore')n.pic=v.pic;if(STEPS[kind].includes('age')){n.age=+v.age;n.seems=has(v.seems)?+v.seems:'';n.sound=v.sound;n.quote=v.quote}if(v.sheet)n.sheet=v.sheet;
         if(isItem){n.kind=kind;n.words=v.words;if(kind==='person'){if(v.ev)n.ev=v.ev;else delete n.ev}if(kind==='place'){if(o?.own&&o.own!==v.own)dropSound(o.own);n.noise=v.noise==='own'&&!v.own?'':v.noise;n.loud=v.loud;n.own=v.own;n.ownName=v.ownName;if(typeof v.safe==='boolean')n.safe=v.safe;else delete n.safe;n.hours=v.hours}if(!o)world.items.push(n);saveWorld(world)}
         else{if(kind==='chars'){n.keys||=[];n.scen=v.scen;n.hello=v.hello;n.ex=v.ex;n.world=v.world;if(v.casual)n.casual=true;if(v.world==='new'){n.world='';needWorld(n)}}
-          D[kind].set(n.id,n);put(kind,n);if(kind==='personas'&&D.personas.size===1){S.persona=n.id;saveS()}}
+          D[kind].set(n.id,n);put(kind,n);if(kind==='personas'&&!o)persTab=playOf(n)==='adventure'?'adventure':'story';if(kind==='personas'&&D.personas.size===1){S.persona=n.id;saveS()}}
         saved=true;delete wip[k];saveWip();shut();done?done(n):route()}};
     draw()})};
 
@@ -805,8 +822,8 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
         // it may try twice; whatever is wrong after that, the app takes out
         for(let k=0;k<2&&why.leak&&ch.msgs.includes(m)&&!errs.has(ch.id);k++){why=flawOf(ch,m,c,p);if(!why.leak)break;if(k){for(let q=0;q<6&&why.leak;q++){const v=cutLeak(txt(m),[new RegExp(`(?<![\\p{L}])${rxe(why.leak)}`,'iu')]);if(!v)break;m.alts[m.sel]=v;why=flawOf(ch,m,c,p)}break}m.alts.splice(m.sel,1);m.sel=Math.max(0,m.alts.length-1);await generate(ch,'again','',why.why)}}finally{fixing=false}
       if(!ch.msgs.includes(m)){m.alts=[old];m.sel=0;ch.msgs.push(m);errs.delete(ch.id);await saveChat(ch);if(cur===ch)drawChat()}
-      saidIt(ch,m);await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down()}if(mode!=='again')setTimeout(()=>maybeEvent(ch,m),700);return}}
-  job=null;ringOff();if(m.call&&m.call.who.length===1&&!m.ask&&ch.msgs.includes(m)&&!errs.has(ch.id)&&HANGUP.test(raw)){endCall(ch,m.call.who[0],true);setTimeout(hungSound,300)}if(!c.gm&&ch.msgs.includes(m)&&!errs.has(ch.id)&&!m.sms&&!m.call)evEnd(ch,raw);if(c.gm)opening='';if(!D.chats.has(ch.id))return;
+      await checkIt(ch,m);if(!D.chats.has(ch.id))return;saidIt(ch,m);await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down()}if(mode!=='again')setTimeout(()=>maybeEvent(ch,m),700);return}}
+  if(!fixing&&!J.ctl.signal.aborted)await checkIt(ch,m);job=null;ringOff();if(m.call&&m.call.who.length===1&&!m.ask&&ch.msgs.includes(m)&&!errs.has(ch.id)&&HANGUP.test(raw)){endCall(ch,m.call.who[0],true);setTimeout(hungSound,300)}if(!c.gm&&ch.msgs.includes(m)&&!errs.has(ch.id)&&!m.sms&&!m.call)evEnd(ch,raw);if(c.gm)opening='';if(!D.chats.has(ch.id))return;
   if(!fixing&&ch.msgs.includes(m)&&!errs.has(ch.id))saidIt(ch,m);await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m,true)}if(!c.gm&&mode!=='again'&&!errs.has(ch.id)&&ch.msgs.includes(m))setTimeout(()=>maybeEvent(ch,m),700);
   if(!errs.has(ch.id)){remember(ch);warnLow();if(!c.gm&&ch.msgs.includes(m)){noteSmall(ch,m).then(()=>noteBond(ch,m));planDue(ch)}if(c.gm&&ch.msgs.includes(m)){keepBooks(ch,m);mode==='again'?dropMail(ch):mailStep(ch)}}};
 const needKey=()=>open(`<h3>Connect an AI first</h3><p>The app needs an API key and a model before anyone can answer. You only do this once.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">To settings</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='settings'}});
@@ -837,7 +854,7 @@ const drawChat=()=>{
   $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mute'){S.mute=!S.mute;saveS();drawChat();toast(S.mute?'Sound off':soundIn(place)?'Background sound: '+soundIn(place).name:'Music on')}if(h==='clock')clockDlg(ch);if(h==='sheet')sheetsDlg(ch);if(h==='adv')location.hash='world-'+adv.id;if(h==='who'&&D.chars.has(ch.char))location.hash='who-'+ch.char;if(h==='menu')menuDlg(ch)};
   $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Send the first message, or tap the arrow to let ${esc(c.gm?'the game master':c.name)} start.</div>`)+ch.msgs.map(m=>{
     const u=m.role==='user',isLast=m===last;
-    let a='';if(sel===m.id&&!mine&&(m.kind==='roll'||m.kind==='fight'||m.kind==='call'||m.kind==='event'))a=`${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;else if(sel===m.id&&!mine)a+=`${!u&&!m.foe&&m.kind!=='scroll'&&!(isLast&&ch.msgs.length>1)?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="read">${talking===m.id?'Stop reading':'Read aloud'}</button><button data-a="copy">Copy</button><button data-a="key">Remember</button><button data-a="mile">Milestone</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
+    let a='';if(sel===m.id&&!mine&&(m.kind==='roll'||m.kind==='fight'||m.kind==='call'||m.kind==='event'))a=`${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;else if(sel===m.id&&!mine)a+=`${!u&&!m.foe&&m.kind!=='scroll'&&!(isLast&&ch.msgs.length>1)?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="read">${talking===m.id?'Stop reading':'Read aloud'}</button><button data-a="copy">Copy</button><button data-a="key">Remember</button>${m.mend?.[m.sel]?.length?'<button data-a="mend">What was repaired</button>':''}<button data-a="mile">Milestone</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
     if(isLast&&!u&&!mine&&ch.msgs.length>1&&m.kind!=='scroll')a=`${m.alts.length>1?`<button data-a="prev" aria-label="Previous version" ${m.sel?'':'disabled'}>‹</button><span>${m.sel+1} of ${m.alts.length}</span><button data-a="next" aria-label="Next version" ${m.sel<m.alts.length-1?'':'disabled'}>›</button>`:''}<button class="ic" data-a="again" aria-label="Try again">${ICON.again}</button>${m.foe?'':thumb(m,1)+thumb(m,-1)}`+(talking===m.id&&sel!==m.id?'<button data-a="read">Stop reading</button>':'')+a;
     if(isLast)a+=turns;
     return `<div data-m="${esc(m.id)}"><div class="body">${bubbles(m,c,p)}</div>${m.magic?magicTag(ch,m):''}${adv&&!u&&!(mine&&isLast)?gains(m):''}${!adv&&!mine&&(m.out||m.plans)&&ch.msgs.indexOf(m)>ch.msgs.length-7?outCard(ch,m)+planCard(ch,m):''}${!adv&&!mine&&(m.tm||m.spots)&&ch.msgs.indexOf(m)>ch.msgs.length-9?thingCard(ch,m):''}${!adv&&!mine&&m.pages&&ch.msgs.indexOf(m)>ch.msgs.length-9?pageCard(ch,m):''}${!adv&&!mine&&(m.bond||m.mom||m.limits||m.trads)&&ch.msgs.indexOf(m)>ch.msgs.length-13?bondCard(ch,m):''}${isLast&&!mine&&!u?askBox(ch,m):''}${isLast&&!mine&&adv&&(!u||ch.fight)?fightBox(ch,m)+(ch.fight?'':riseBox(ch)):''}${a?`<div class="acts ${u&&m.kind!=='roll'&&m.kind!=='fight'&&m.kind!=='call'&&m.kind!=='event'?'r':''}">${a}</div>`:''}</div>`}).join('')
@@ -868,7 +885,7 @@ const logClick=async e=>{
   if(a==='dislike')return dislike(ch,m);
   if(a==='prev'||a==='next'){m.sel+=a==='next'?1:-1;trimAuto(ch,i)}
   if(a==='copy'){try{await navigator.clipboard.writeText(txt(m));toast('Copied')}catch{toast('Copying did not work')}return}
-  if(a==='key')return memDlg(ch,txt(m));if(a==='mile')return mileDlg(ch,m);
+  if(a==='key')return memDlg(ch,txt(m),m);if(a==='mile')return mileDlg(ch,m);if(a==='mend')return mendDlg(ch,m);
   if(a==='edit')return open(`<h3>Edit message</h3><label for="ed">Text</label><textarea id="ed" rows="${m.kind==='scene'?5:10}">${esc(txt(m))}</textarea>${m.kind==='scene'&&!advOf(ch)?`<label for="eg">What happened in between?</label><textarea id="eg" rows="3">${esc(m.gap||'')}</textarea>`:''}<div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{
     f.querySelector('#no').onclick=shut;f.onsubmit=ev=>{ev.preventDefault();const v=f.querySelector('#ed').value.trim();if(!v)return;m.alts[m.sel]=v;const g=f.querySelector('#eg');if(g){m.gap=g.value.trim();if(!m.gap)delete m.gap}trimAuto(ch,i);saveChat(ch);shut();drawChat()}});
   if(a==='back')return ask('Back to here?',`The ${plural(ch.msgs.length-1-i,'message')} after this one will disappear, and the automatic memory goes back too.`,'Go back',()=>{undoVisits(ch,ch.msgs.slice(i+1));ch.msgs.length=i+1;trimAuto(ch,i+1);sel=null;errs.delete(ch.id);saveChat(ch);drawChat()});
@@ -1004,7 +1021,7 @@ const film=(m,c,first,last)=>{const {v,pl,title,sub,wet}=filmText(m,c);
   return `<section class="film ${first?'first':''} ${last?'last':''} ${opening===m.id?'open':''}"><div class="shot">${okPic(pl?.pic)?`<img alt="${esc(pl.name)}" src="${picUrl(pl.pic)}">`:sceneArt(c,m.t!=null&&!/\b(?:morning|night|evening|noon|afternoon|dawn|sunset|dusk)\b/i.test(v)?v+' '+artWord(m.t):v,m.id,wet)}</div><div class="t"><h2>${esc(title)}</h2>${m.tw?`<p class="fwhen">${esc(m.tw)}${m.fest?`, ${esc(m.fest)}`:''}</p>`:''}${sub?`<p>${fmt(sub)}</p>`:''}</div></section>`};
 
 /* ---------- memory and scene ---------- */
-const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||=[];const all4=c.gm?'All chats of this adventure':`All chats with ${esc(c.name)}`;
+const memDlg=(ch,preset='',from=null)=>{const ask9=from&&!ch.casual&&ready()&&txt(from).length>90;if(ask9)preset='';const c=D.chars.get(ch.char);if(!c)return;c.keys||=[];const all4=c.gm?'All chats of this adventure':`All chats with ${esc(c.name)}`;
   open(`<h3>${ch.casual?`What ${esc(first(c.name))} knows`:'Memory'}</h3><p class="soft">${ch.casual?'Things that must never be forgotten. Your stories have a memory of their own.':'Key memories go along with every answer.'}</p>${ch.casual||c.gm?'':`<div class="chips"><button type="button" id="m1">Small memories${factsOf(ch).length?` (${factsOf(ch).length})`:''}</button><button type="button" id="m2">Who knows what${ch.secrets?.length?` (${ch.secrets.length})`:''}</button></div>`}<div id="ml"></div>
   <label for="mt" id="mh">New key memory</label><textarea id="mt" rows="3" placeholder="${ch.casual?'For example: I have a dog':'For example: we met on the boat to Texel'}">${esc(preset)}</textarea>
   <label class="tick" ${ch.casual?'hidden':''}><input type="checkbox" id="mg"> <span>${c.gm?'For every time you play this adventure':`For all chats with ${esc(c.name)}`}</span></label>
@@ -1012,24 +1029,30 @@ const memDlg=(ch,preset='')=>{const c=D.chars.get(ch.char);if(!c)return;c.keys||
   <h2>Your feedback</h2><p class="soft">What you liked and did not like about the replies.</p><button type="button" id="mf">See your feedback</button>
   <h2>${ch.casual?'What you two told each other':'Automatic memory'}</h2><p class="soft">${S.auto?`Updated after about every ${S.every} messages. You can change it yourself.`:'Turned off in Settings.'}</p>
   <textarea id="mz" rows="8" aria-label="Automatic memory" placeholder="Still empty">${esc(autoOf(ch).text)}</textarea>
-  <div class="foot"><button type="button" id="mu">Update now</button><button class="main">Done</button></div>`,f=>{
+  <div class="foot">${ch.casual?'':'<button type="button" class="left" id="mr">Read it all again</button>'}<button type="button" id="mu">Update now</button><button class="main">Done</button></div>`,f=>{
     const q=s=>f.querySelector(s);let ed=null;
     const list=()=>{const all=[...(ch.casual?[]:c.keys).map((t,i)=>[t,i,1]),...ch.keys.map((t,i)=>[t,i,0])];
-      q('#ml').innerHTML=all.map(([t,i,g])=>`<div class="mem"><div>${esc(t)}${g?`<br><small>${all4}</small>`:''}</div><button type="button" class="bare" data-e="${i}" data-g="${g}">Edit</button><button type="button" class="risk bare" data-x="${i}" data-g="${g}">Delete</button></div>`).join('')||'<p>No key memories yet.</p>'};
+      q('#ml').innerHTML=all.map(([t,i,g])=>`<div class="mem"><div>${esc(t)}${g?`<br><small>${all4}</small>`:''}${!c.gm&&!ch.casual&&rawKey(t)?`<p class="soft">This is a whole message from the story. A short fact works better.</p><button type="button" data-s9="${i}" data-g="${g}">Make it short</button>`:''}</div><button type="button" class="bare" data-e="${i}" data-g="${g}">Edit</button><button type="button" class="risk bare" data-x="${i}" data-g="${g}">Delete</button></div>`).join('')||'<p>No key memories yet.</p>'};
     const store=g=>g?put('chars',c):saveChat(ch),arr=g=>g?c.keys:ch.keys,clear=()=>{ed=null;q('#ma').textContent='Add';q('#mh').textContent='New key memory'};list();
     q('#ml').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=+b.dataset.g;
+      if(b.dataset.s9!==undefined){const i=+b.dataset.s9,was=arr(g)[i];return shorten(keyFrom(ch,was),was,()=>{ed=[i,g];q('#mg').checked=!!g;q('#ma').textContent='Save change';q('#mh').textContent='Change key memory'})}
       if(b.dataset.x!==undefined){arr(g).splice(+b.dataset.x,1);clear();store(g);list()}
       else{ed=[+b.dataset.e,g];q('#mt').value=arr(g)[ed[0]];q('#mg').checked=!!g;q('#ma').textContent='Save change';q('#mh').textContent='Change key memory';q('#mt').focus()}};
     const add=()=>{const v=q('#mt').value.trim(),g=q('#mg').checked?1:0;if(!v)return;
       if(ed&&ed[1]===g)arr(g)[ed[0]]=v;else{if(ed){arr(ed[1]).splice(ed[0],1);store(ed[1])}arr(g).push(v)}
       store(g);q('#mt').value='';q('#mg').checked=false;clear();list()};
     q('#ma').onclick=add;
+    // the AI writes it down in short; nothing is kept until you tap the button
+    const shorten=async(m,text,then)=>{if(!ready())return needKey();const a=q('#mt'),b=q('#ma');a.value='';a.disabled=b.disabled=true;a.rows=5;a.placeholder='Writing it down in short…';a.scrollIntoView({block:'center'});let v=text;try{v=await shortKey(ch,m,text)}catch(e){toast(e.message)}if(!f.isConnected||!q('#mt'))return;a.disabled=b.disabled=false;a.placeholder='';a.value=preset=v;then?.()};
+    if(ask9)shorten(from,txt(from));
     let base=autoOf(ch).text;
     const keep=()=>{const v=q('#mz').value.trim();if(v!==base&&v!==autoOf(ch).text){ch.autoLog.push({upto:autoOf(ch).upto,text:v});saveChat(ch)}base=v};
     onClose=()=>{if(q('#mt').value.trim()&&q('#mt').value.trim()!==preset.trim())add();keep()};
     f.onsubmit=e=>{e.preventDefault();if(q('#mt').value.trim())add();shut()};
     if(q('#m1')){q('#m1').onclick=()=>smallDlg(ch);q('#m2').onclick=()=>secretsDlg(ch)}
     q('#mf').onclick=()=>{if(q('#mt').value.trim()&&!preset)add();rulesDlg(ch)};
+    if(q('#mr'))q('#mr').onclick=async e=>{const b=e.target;if(!ready())return needKey();if(!sure(b))return;const z=q('#mz');b.disabled=q('#mu').disabled=z.disabled=true;base=z.value.trim();
+      const ok=await rebuild(ch,n=>{b.textContent=`Reading… ${n}%`});if(!q('#mr')||!f.contains(b))return;b.disabled=q('#mu').disabled=z.disabled=false;b.textContent='Read it all again';z.value=base=autoOf(ch).text;if(ok)toast('The memory is new')};
     q('#mu').onclick=async()=>{if(!ready())return needKey();keep();const b=q('#mu');b.disabled=true;b.textContent='Working…';await remember(ch,true);b.disabled=false;b.textContent='Update now';q('#mz').value=autoOf(ch).text;base=autoOf(ch).text};
   })};
 const moreDlg=ch=>{const c=D.chars.get(ch.char),ph=phoneOf(ch);if(!c)return;const here=present(ch),ca=callOf(ch),many=here.length>1&&!ph&&!ca;
@@ -1086,20 +1109,20 @@ const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];cons
       if(d.ed||d.snd){const x=w.items.find(x=>x.id===(d.ed||d.snd));wizard(x.kind,x,{world:w,done:again,back:again,start:d.snd?'noise':''})}
       if(d.add)wizard(d.add,null,{world:needWorld(c),back:again,done:n=>{if(n.kind==='place')ch.place=n.id;else ch.scene.push(n.id);saveChat(ch);again()}});
       if(d.map!==undefined){shut();location.hash='map-'+ch.id}if(d.world!==undefined){shut();location.hash='world-'+w.id}}})};
-const personaOpts=v=>`<option value="">No persona</option>`+sorted(D.personas).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
-const menuDlg=ch=>open(`<h3>Chat options</h3><label for="cn">Name of this chat</label><input id="cn" value="${esc(ch.title||'')}" placeholder="For example: Evening at the harbor"><label for="cp">Your persona</label><select id="cp">${personaOpts(ch.persona)}</select>
+const personaOpts=(v,k='story')=>`<option value="">No persona</option>`+personasFor(k,v).map(p=>`<option value="${esc(p.id)}" ${p.id===v?'selected':''}>${esc(p.name)}</option>`).join('');
+const menuDlg=ch=>open(`<h3>Chat options</h3><label for="cn">Name of this chat</label><input id="cn" value="${esc(ch.title||'')}" placeholder="For example: Evening at the harbor"><label for="cp">Your persona</label><select id="cp">${personaOpts(ch.persona,D.chars.get(ch.char)?.gm?'adventure':'story')}</select>
   <h2>This chat</h2><div class="chips"><button type="button" id="cb">Read as a book</button><button type="button" id="ce">Export as text</button><button type="button" id="cc">${advOf(ch)?'About this adventure':'Edit character'}</button><button type="button" id="cl">Change the look</button><button type="button" id="cx">Extra instructions</button><button type="button" class="risk" id="cd">Delete chat</button></div><div class="foot"><button class="main">Save</button></div>`,f=>{
   f.onsubmit=e=>{e.preventDefault();ch.title=f.querySelector('#cn').value.trim();ch.persona=f.querySelector('#cp').value;saveChat(ch);shut();drawChat()};
   f.querySelector('#ce').onclick=()=>{exportChat(ch);toast('The chat is saved in your downloads.')};
   f.querySelector('#cb').onclick=()=>{if(ch.msgs.length<2)return toast('This story still has to begin.');shut();location.hash='book-'+ch.id};
   f.querySelector('#cx').onclick=notesDlg;
-  f.querySelector('#cl').onclick=()=>{shut();location.hash='look'};
+  f.querySelector('#cl').onclick=()=>{shut();location.hash='look-'+ch.id};
   f.querySelector('#cc').onclick=()=>{const c=D.chars.get(ch.char);if(c?.gm){shut();location.hash='world-'+c.world}else if(c)wizard('chars',c)};
   f.querySelector('#cd').onclick=()=>ask('Delete chat?','All messages and the memory of this chat disappear. This cannot be undone.','Delete',()=>{killChat(ch);location.hash='chats'})});
 
 /* ---------- export and import ---------- */
 const exportChat=ch=>{const c=D.chars.get(ch.char)||{name:'Character'},p=personaOf(ch);
-  saveFile(`${(c.name+(ch.title?' '+ch.title:'')).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_|_$/g,'')}_chat_export_${stamp()}.txt`,ch.msgs.map(m=>told(m,c,p,'You')).join('\n')+'\n','text/plain')};
+  saveFile(`${(c.name+(ch.title?' '+ch.title:'')).replace(/[^\p{L}\p{N}]+/gu,'_').replace(/^_|_$/g,'')}_chat_export_${stamp()}.txt`,ch.msgs.map(m=>told(m,c,p,'You',1)).join('\n')+'\n','text/plain')};
 const parseChat=(t,file)=>{const rx=/^([^\s"“*(\[][^:"“*\n]{0,39}?):(?:\s|$)/,n=new Map(),lines=t.replace(/^\uFEFF/,'').replace(/\r\n?/g,'\n').split('\n');
   for(const l of lines){const m=l.match(rx);if(m)n.set(m[1],(n.get(m[1])||0)+1)}
   const names=[...n].sort((a,b)=>b[1]-a[1]).slice(0,2).map(x=>x[0]);if(names.length<2)return null;
@@ -1171,7 +1194,7 @@ const blobOf=d=>fromData(d);
 const whoPage=w=>{const {o,kind,world}=w,p=D.personas.get(S.persona)||null,him=genderOf(o),q=quoteOf(o,p),sp=speciesOf(o),ties=tiesOf(w),f=s=>fill(s,o,p),talked=kind==='chars'?talkOf(o):null,chats=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>!x.casual&&(x.char===o.id||x.persona===o.id)),parts=o.q&&build(o.q)===o.desc?o.q:split(o.desc||'');
   const more=Object.keys(HEAD).filter(k=>!['species','gender'].includes(k)&&parts[k]?.trim());
   return `<div class="wp"><div class="ph">${av(o)}</div><div class="tb"><button data-back="${kind==='chars'?'characters':kind==='personas'?'personas':'world-'+world.id}" aria-label="Back" style="padding:0;width:44px;display:grid;place-items:center">${ICON.back}</button><button data-edit>Edit</button></div><div class="in">
-    <h1>${esc(o.name)}</h1><p class="sub">${esc([ageText(o),/^human$/i.test(sp)?'':sp].filter(Boolean).join(', '))}</p>${q?`<p class="q">“${esc(q)}”</p>`:''}
+    <h1>${esc(o.name)}</h1><p class="sub">${esc([ageText(o),/^human$/i.test(sp)?'':sp].filter(Boolean).join(', '))}</p>${kind==='personas'?`<p class="soft" style="margin:14px 0 0">Where do you play ${genderOf(o)||'this persona'}?</p><div class="seg play">${Object.entries(PLAY).map(([k,n])=>`<button type="button" data-play9="${k}" aria-pressed="${playOf(o)===k}">${n}</button>`).join('')}</div>`:''}${q?`<p class="q">“${esc(q)}”</p>`:''}
     ${kind==='chars'&&o.casual&&!chats.length?`<div class="go"><button class="main" data-talk>${talked?'Go on talking':'Just talk'}</button><button class="line" data-start>Start a story</button></div>`:kind==='chars'?`<div class="go">${chats.length?`<button class="main" data-chat="${esc(chats[0].id)}">Continue the story</button><button class="line" data-start>New chat</button>`:'<button class="main" data-start>Start a story</button>'}</div><div class="go two"><button class="line" data-talk>${TALK_ICON}${talked?`Go on talking with ${esc(first(o.name))}`:`Just talk with ${esc(first(o.name))}`}</button></div>`:''}
     ${o.sheet?`<div class="hd"><h2>Hero sheet</h2><button class="bare" data-sheet>Change</button></div>${sheetBox(o,1)}`:kind==='personas'||isAdv(world)?`<p style="margin-top:18px"><button data-sheet>Make a hero sheet</button><br><small>For an adventure with a game master and dice</small></p>`:''}<div class="hd"><h2>Close to ${him||esc(o.name.split(' ')[0])}</h2><button class="bare" data-ties>${ties.length?'Change':'Add'}</button></div>${ties.length?`<div class="ties">${ties.map(t=>`<button data-who="${esc(t.id)}">${av(t.who)}<b>${esc(t.who.name.split(' ')[0])}</b>${esc(t.label||'')}</button>`).join('')}</div>`:'<p class="soft">Nobody yet.</p>'}
     <div class="hd"><h2>Photos</h2></div><div class="shots">${(o.photos||[]).map((k,i)=>`<button data-photo="${i}" aria-label="Photo ${i+1} of ${esc(o.name)}"><img alt="" data-pk="${esc(k)}"></button>`).join('')}<button class="add" data-addphoto>Add a photo</button><input type="file" id="gf" accept="image/*" multiple hidden></div>
@@ -1221,8 +1244,9 @@ const wireWho=w=>{const {o,kind,world}=w,root=$('.wp');root.querySelectorAll('[d
     if(d.back)location.hash=d.back;if(d.who)location.hash='who-'+d.who;if(d.photo!==undefined)photoDlg(w,+d.photo);if(d.addphoto!==undefined)$('#gf').click();if(d.ties!==undefined)tiesDlg(w);
     if(d.edit!==undefined)wizard(kind,o,world?{world}:{});if(d.sheet!==undefined)makeSheet(kind,o,world);if(d.lv){o.sheet.level=Math.max(1,Math.min(20,o.sheet.level+ +d.lv));keepWho(w);const y=$('#page').scrollTop;route();$('#page').scrollTop=y}
     if(d.theme!==undefined){o.theme=d.theme;keepWho(w);const y=$('#page').scrollTop;route();$('#page').scrollTop=y}
+    if(d.play9){o.play=d.play9;persTab=d.play9==='both'?persTab:d.play9;put('personas',o);const y=$('#page').scrollTop;route();$('#page').scrollTop=y;return}
     if(d.talk!==undefined)return startTalk(o);
-    if(d.start!==undefined){const l=sorted(D.personas);if(l.length<2)return openingDlg(o,l[0]?.id||'');
+    if(d.start!==undefined){const l=personasFor('story');if(l.length<2)return openingDlg(o,l[0]?.id||'');
       open(`<h3>Who are you in this story?</h3>${l.map(p=>`<button type="button" class="row" data-p="${esc(p.id)}">${av(p)}<div><b>${esc(p.name)}</b></div></button>`).join('')}<button type="button" class="row" data-p=""><div><b>Nobody in particular</b></div></button><div class="foot"><button class="main">Cancel</button></div>`,f=>{f.onsubmit=e=>{e.preventDefault();shut()};f.onclick=e=>{const x=e.target.closest('[data-p]');if(x){shut();openingDlg(o,x.dataset.p)}}})}
     if(d.copy!==undefined){const n={...structuredClone(o),id:uid(),name:o.name+' (copy)'};D.chars.set(n.id,n);put('chars',n);location.hash='who-'+n.id;toast('Copy made')}
     if(d.kill!==undefined){const chats=[...D.chats.values()].filter(x=>x.char===o.id).length;ask(`Delete ${o.name}?`,(kind==='personas'?'Your chats stay, but without this persona.':chats?`${plural(chats,'chat')} with ${o.name} will disappear too.`:'There are no chats with this character.')+' This cannot be undone.','Delete',()=>{kind==='chars'?killChar(o):killPersona(o);saveWip();location.hash=kind==='chars'?'characters':'personas'})}}};
@@ -1400,7 +1424,7 @@ const questDlg=(w,done)=>open(`<h3>What is ${esc(w.name)} about?</h3><p class="s
       try{const t=(await call([{role:'system',content:`You invent the plot of a fantasy adventure for a tabletop game. Write 3 or 4 clear sentences: what is going on, who asks for help or who is in trouble, and one strange detail that makes people curious. Give away no solution. ${old?'Keep everything the user wrote and build on it.':''} Avoid clichés. No title, no introduction. Write in ${S.lang==='nl'?'Dutch':old?'the language of the user':'English'}.`},{role:'user',content:`NAME OF THE ADVENTURE\n${w.name}\n\nWHAT THE USER ALREADY WROTE\n${old||'(nothing yet)'}`}],{max:400,temp:1})).trim();if(t&&f.isConnected)q('#qt').value=t}
       catch(x){toast(x.message)}if(b.isConnected){b.disabled=false;b.textContent='Help me write'}};
     f.onsubmit=e=>{e.preventDefault();w.quest=q('#qt').value.trim();saveWorld(w);end()}});
-const beginDlg=(w,st={})=>{const heroes=sorted(D.personas,(a,b)=>!!b.sheet-!!a.sheet||a.name.localeCompare(b.name)),P=w.items.filter(x=>x.kind==='person');st.hero??=heroes.find(x=>x.id===w.hero)?.id||heroes[0]?.id||'';st.with??=(w.party||P.filter(x=>x.sheet).slice(0,2).map(x=>x.id)).filter(i=>P.some(x=>x.id===i));
+const beginDlg=(w,st={})=>{const own9=personasFor('adventure',st.hero||w.hero),heroes=(own9.length?own9:sorted(D.personas)).sort((a,b)=>!!b.sheet-!!a.sheet||a.name.localeCompare(b.name)),P=w.items.filter(x=>x.kind==='person');st.hero??=heroes.find(x=>x.id===w.hero)?.id||heroes[0]?.id||'';st.with??=(w.party||P.filter(x=>x.sheet).slice(0,2).map(x=>x.id)).filter(i=>P.some(x=>x.id===i));
   const keep=f=>{st.with=[...f.querySelectorAll('[data-on]:checked')].map(x=>x.dataset.on);st.start=f.querySelector('#bs').value},again=()=>beginDlg(w,st);
   open(`<h3>Begin ${esc(w.name)}</h3><h2>Who is your hero?</h2>${heroes.map(o=>`<div class="item"><label class="tick"><input type="radio" name="hero" value="${esc(o.id)}" ${o.id===st.hero?'checked':''}>${av(o)}<span>${esc(o.name)}<br><small>${o.sheet?esc(kindLine(o)):'No hero sheet yet'}</small></span></label></div>`).join('')}<p><button type="button" data-h="hero">Make a new hero</button></p>
   <h2>Who travels with you?</h2>${P.map(o=>`<div class="item"><label class="tick"><input type="checkbox" data-on="${esc(o.id)}" ${st.with.includes(o.id)?'checked':''}>${av(o)}<span>${esc(o.name)}<br><small>${o.sheet?esc(kindLine(o)):'No hero sheet'}</small></span></label></div>`).join('')||'<p class="soft">Nobody yet. One or two companions work best.</p>'}<p><button type="button" data-h="mate">Make a companion</button></p>
@@ -1941,7 +1965,7 @@ const meDlg=ch=>open(`<h3>About you</h3><p class="soft">For all casual chats. Th
 const talkMore=ch=>{const c=D.chars.get(ch.char);if(!c)return;const [he,him,his]=himOf(c),n=first(c.name);
   open(`<div class="tiles">${[['idea','talk','New subject'],['mem','mem',`What ${he} ${he==='they'?'know':'knows'}`],['life','who',`${cap(his)} life`],['tune','tune','Music']].map(([k,i,t])=>`<button type="button" data-k="${k}"><i>${i==='talk'?TALK_ICON:ICON[i]}</i>${t}</button>`).join('')}</div>`,f=>{f.onclick=e=>{const k=e.target.closest('[data-k]')?.dataset.k;if(k==='mem')memDlg(ch);if(k==='life')plainDlg(c,ch);if(k==='tune')talkMusic(ch);if(k==='idea'){if(job)return toast('Wait until the current answer is done.');if(!ready())return needKey();shut();talk(ch,'new')}}})};
 const talkMenu=ch=>{const c=D.chars.get(ch.char),n=esc(first(c?.name||''));open(`<h3>Chat options</h3><div class="chips"><button type="button" id="cy">About you</button><button type="button" id="ce">Export as text</button><button type="button" id="cl">Change the look</button><button type="button" id="cz">Meet again from the beginning</button><button type="button" class="risk" id="cd">Delete chat</button></div><div class="foot"><button class="main">Close</button></div>`,f=>{const q=s=>f.querySelector(s);f.onsubmit=e=>{e.preventDefault();shut()};
-  q('#cy').onclick=()=>meDlg(ch);q('#ce').onclick=()=>{exportChat(ch);toast('The chat is saved in your downloads.')};q('#cl').onclick=()=>{shut();location.hash='look'};
+  q('#cy').onclick=()=>meDlg(ch);q('#ce').onclick=()=>{exportChat(ch);toast('The chat is saved in your downloads.')};q('#cl').onclick=()=>{shut();location.hash='look-'+ch.id};
   q('#cz').onclick=()=>ask('Meet again from the beginning?',`All messages disappear, and ${first(c.name)} forgets what you told. You two are strangers again.`,'Start again',()=>{if(job?.ch===ch)job.ctl.abort();Object.assign(ch,{msgs:[],keys:[],autoLog:[],days:[],lessons:[],loved:[]});errs.delete(ch.id);sel=null;saveChat(ch);drawChat()});
   q('#cd').onclick=()=>ask('Delete chat?','All messages and the memory of this chat disappear. This cannot be undone.','Delete',()=>{killChat(ch);location.hash='chats'})})};
 
@@ -2830,7 +2854,7 @@ const spotDlg=({w,ch},x,again=()=>{})=>{const c=ch&&D.chars.get(ch.char),me=()=>
     f.onsubmit=e=>{e.preventDefault();ch&&!here?go():shut()};q('#wm').onchange=e=>{placeMap(w,x).setOff(!e.target.checked);again();const y=dlg.scrollTop;me();dlg.scrollTop=y};q('#wh').onchange=e=>{placeMap(w,x).setWhole(e.target.checked);again();const y=dlg.scrollTop;me();dlg.scrollTop=y};const mg=q('#sm');if(mg)mg.onclick=()=>go(true);q('#se').onclick=()=>wizard('place',x,{world:w,back:me,done:()=>{shut();again()}});const sf=q('#sf');if(sf)sf.onclick=()=>open(`<h3>Who is usually at ${esc(x.name)}?</h3>${hosts.map(([k,y])=>`<label class="tick"><input type="checkbox" data-f9="${esc(k)}" ${x.folk?.includes(k)?'checked':''}>${av(y)}<span>${esc(y.name)}</span></label>`).join('')}<div class="foot"><button class="main">Save</button></div>`,g=>{g.onsubmit=e=>{e.preventDefault();const l=[...g.querySelectorAll('[data-f9]')].filter(y=>y.checked).map(y=>y.dataset.f9);x.folk=[...l,...(x.folk||[]).filter(y=>y==='main'&&!c)];for(const y of w.items)if(y!==x&&y.kind==='place'&&y.folk)y.folk=y.folk.filter(z=>!l.includes(z));saveWorld(w);again();me()}});
     const sn=q('#sn');if(sn)sn.onclick=()=>open(`<h3>${esc(x.name)}</h3><label for="s1">Who?</label><select id="s1">${opt(Object.fromEntries([['me',man(ch,'me').name],...hosts.map(([k,y])=>[k,y.name])]),'main')}</select><label for="s2">What?</label><select id="s2">${opt({likes:'Loves this place',avoids:'Avoids this place'},'likes')}</select><label for="s3">Why? You can leave this empty</label><input id="s3" maxlength="90" autocomplete="off" placeholder="For example: this is where he lost his brother"><div class="foot"><button class="main">Save</button></div>`,g=>{g.onsubmit=e=>{e.preventDefault();const v=y=>g.querySelector(y).value.trim();(ch.spots||=[]).push({id:uid(),place:x.id,who:v('#s1'),k:v('#s2'),t:v('#s3').replace(/\.$/,'')});saveChat(ch);me()}});
     f.onclick=e=>{const d=e.target.closest('button')?.dataset||{};if(d.sx&&sure(e.target)){(ch.spotEd||={})[d.sx]='no';ch.spots=(ch.spots||[]).filter(y=>y.id!==d.sx);saveChat(ch);me()}if(d.goto){shut();showMsg(ch,d.goto)}}})};
-const mapPics=()=>[...[...D.worlds.values()].map(w=>w.map?.pic),...milePics()].filter(Boolean);
+const mapPics=()=>[...[...D.worlds.values()].map(w=>w.map?.pic),...milePics(),...[...D.chats.values()].map(x=>x.look?.wall)].filter(Boolean);
 
 ICON.spark=line('<path d="M12 3.500c.7 4.500 2.500 7 8 8.500-5.500 1.500-7.300 4-8 8.500-.7-4.500-2.500-7-8-8.500 5.500-1.500 7.300-4 8-8.500z"/>');
 /* ---------- how close: counted from what really happened ---------- */
@@ -3033,6 +3057,60 @@ const mileOpen=(ch,x)=>{const i=mileAt(ch,x);open(`<div class="mbig" tabindex="-
   if(i>=0){q('#mg1').onclick=()=>{keep();shut();showMsg(ch,x.m)};q('#mg2').onclick=()=>{keep();mileDlg(ch,ch.msgs[i],'',x,()=>{shut();route()})}}q('#mg3').onclick=async()=>{const b=await tx('kv','readonly',s=>s.get(x.pic));if(b)saveFile(fileName(x.t)+'.jpg',b,'image/jpeg')};q('#mg4').onclick=e=>{if(!sure(e.target))return;ch.miles=ch.miles.filter(y=>y!==x);saveChat(ch);dropPhoto(x.pic);shut();route()}})};
 const wireMiles=ch=>{const r=$('#page');hangPics(r);r.querySelectorAll('[data-mo]').forEach(b=>b.onclick=()=>mileOpen(ch,milesOf(ch).find(x=>x.id===b.dataset.mo)));r.querySelectorAll('[data-mm]').forEach(b=>b.onclick=()=>mileDlg(ch,ch.msgs.find(m=>m.id===b.dataset.mm),b.dataset.mt,null,route))};
 
+/* ---------- write and check: one model writes, a second one compares it with the facts ---------- */
+const CHECKRULE=(N,me)=>`You are the fact checker of an interactive story. Another writer plays the characters. You do not write: you only find mistakes in THE ANSWER, and repair the words that are wrong.
+A mistake is only this:
+- somebody forgot or denies something that he or she saw, heard, did or was told earlier in the story, or reacts as if something known is new;
+- it contradicts the facts: names, family, who is present, the place, clothes, wounds, objects, powers, the form or body somebody has now, or what just happened;
+- somebody says or thinks something that he or she cannot know;
+- it decides words, actions or feelings for ${me}, who is played by the user.
+No mistake: style, humor, opinions, exaggeration, teasing, a character who lies or hides something on purpose, new small details, romance or intimate scenes. When you are not sure, it is no mistake. Never add a secret, and never explain more than the answer did.
+When nothing is wrong, answer only: OK
+Otherwise give at most three repairs, each on exactly two lines:
+WRONG: the exact words from THE ANSWER, copied letter by letter, one sentence or one action at most
+RIGHT: the same words repaired, in the same voice, about as long, with the same stars and quotation marks around it
+Repair as little as possible, so that it still sounds like ${N}.`;
+const samey=s=>s.replace(/[“”„]/g,'"').replace(/[‘’]/g,"'").replace(/…/g,'...');
+const mends=(t,out)=>{const l=[],rx=/WRONG:[ \t]*([^\n]+)\n+\s*RIGHT:[ \t]*([^\n]*)/gi;let m;while((m=rx.exec(out.replace(/\*\*(WRONG|RIGHT):?\*\*:?/gi,'$1:')))&&l.length<3){let a=m[1].trim(),b=m[2].trim();
+    // the words must really stand there, once; also when the model put quotes around them
+    let i=t.indexOf(a);if(i<0&&a.length>6){const flat=samey(t).length===t.length;for(const x of [a,a.replace(/^["“'](.*)["”']$/,'$1'),a.replace(/^\*([^*]*)\*$/,'$1')]){const j=flat?samey(t).indexOf(samey(x)):t.indexOf(x);if(j>=0){if(x!==a)b=a[0]==='*'?b.replace(/^\*([^*]*)\*$/,'$1'):b.replace(/^["“'](.*)["”']$/,'$1');i=j;a=t.slice(j,j+x.length);break}}}
+    if(i<0||a.length<6||!b||a===b||b.length>a.length*2+80||t.indexOf(a,i+1)>=0||/\b(?:WRONG|RIGHT):/.test(b))continue;
+    const stars=s=>(s.match(/\*/g)||[]).length,quotes=s=>(s.match(/["“”]/g)||[]).length;if(stars(a)!==stars(b)||quotes(a)!==quotes(b))continue;
+    t=t.slice(0,i)+b+t.slice(i+a.length);l.push([a,b])}return {t,l}};
+const checks=ch=>!!S.check&&!ch.casual&&!D.chars.get(ch.char)?.gm;
+const checkIt=async(ch,m)=>{if(!checks(ch)||!ch.msgs.includes(m)||m.foe||m.kind||errs.has(ch.id))return;const c=D.chars.get(ch.char),p=personaOf(ch),slot=m.sel,was=txt(m),upto=ch.msgs.indexOf(m);if(was.length<25||!c)return;
+  const J=job={ch,m,ctl:new AbortController()},tm=setTimeout(()=>J.ctl.abort(),30000);
+  if(cur===ch){const b=document.querySelector(`[data-m="${m.id}"] .body`);b?.insertAdjacentHTML('beforeend','<small class="chkng" role="status">Checking the facts…</small>');if(near())down()}
+  try{const sms=m.call||m.sms||false,sys=system(c,p,ch,upto,sms),h=history(ch,sys,upto,sms,46000+sys.length),N=(byId(c,m.by)||c).name,me=p?.name||'the user';
+    const out=await call([{role:'system',content:CHECKRULE(N,me)},{role:'user',content:`THE FACTS, as the writer got them\n<<<\n${sys}\n>>>\n\nTHE STORY SO FAR\n${h.map(x=>x.role==='user'?(/^\[/.test(x.content)?'':me+': ')+x.content:(/^\*\*[^*\n]+:\*\*/.test(x.content)?'':c.name+': ')+x.content).join('\n\n')}\n\nTHE ANSWER${m.sms?' (text messages)':m.call?' (on the phone)':''}, by ${N}\n${was}`}],{signal:J.ctl.signal,max:500,temp:.1,model:S.check});
+    if(!J.ctl.signal.aborted&&ch.msgs.includes(m)&&m.sel===slot&&txt(m)===was){const r=mends(was,out);if(r.l.length){m.alts[slot]=r.t;if(!r.t.trim()||flawOf(ch,m,c,p)&&!flawOf(ch,{...m,alts:m.alts.map((x,i)=>i===slot?was:x)},c,p))m.alts[slot]=was;else (m.mend||={})[slot]=r.l}}}
+  catch(e){if(e.name!=='AbortError')console.warn('check',e.message)}
+  finally{clearTimeout(tm);if(job===J)job=null;document.querySelector('.chkng')?.remove()}};
+const mendDlg=(ch,m)=>{const l=m.mend?.[m.sel]||[];open(`<h3>What was repaired</h3><p class="soft">The second model found something that did not fit the story.</p>${l.map(([a,b])=>`<div class="item mnd"><small>First it said</small><p>${esc(a)}</p><small>Now it says</small><p>${esc(b)}</p></div>`).join('')}<div class="foot"><button type="button" id="mb">Put the old words back</button><button class="main">Close</button></div>`,f=>{f.querySelector('#mb').onclick=()=>{let t=txt(m);for(const [a,b] of [...l].reverse())if(t.includes(b))t=t.replace(b,()=>a);m.alts[m.sel]=t;delete m.mend[m.sel];saveChat(ch);shut();drawChat()}})};
+/* ---------- personas for stories and for adventures ---------- */
+const PLAY={story:'Story',adventure:'Adventure',both:'Both'};
+const playOf=p=>{if(PLAY[p.play])return p.play;let s=0,a=0;for(const x of D.chats.values())if(x.persona===p.id&&!x.casual)D.chars.get(x.char)?.gm?a++:s++;return s&&a?'both':a||p.sheet&&!s?'adventure':'story'};
+const personasFor=(k,keep='')=>sorted(D.personas).filter(p=>p.id===keep||playOf(p)===k||playOf(p)==='both');
+let persTab='';
+
+/* ---------- every chat can have a look of its own ---------- */
+const EDGES={'':'No border',line:'A line',double:'A double line',corners:'Corners',glow:'A soft glow'};
+const ownPic=()=>ownLook?.wall?picBlobs.get(ownLook.wall)||'':'';
+// the photo comes from the storage; when it is there, it is drawn
+const ownReady=()=>{const k=ownLook?.wall;if(!k||picBlobs.has(k))return;picBlob(k).then(u=>{if(!u||ownLook?.wall!==k)return;backdrop(cur?$('#log'):$('#demo'),cur)})};
+const setOwn=(ch,k)=>{const L=ch?.look||null;if(L===ownLook&&(THEMES[k]?k:'')===theme&&!L)return;ownLook=L;applyLook(k);ownReady()};
+const lookSave=new Map(),keepLook=ch=>{clearTimeout(lookSave.get(ch.id));lookSave.set(ch.id,setTimeout(()=>{lookSave.delete(ch.id);if(D.chats.has(ch.id))put('chats',ch)},300))};
+// begins as a copy of what you see now
+const makeOwn=async(ch,from)=>{const c=D.chars.get(ch.char),old=ch.look?.wall,L=from?.look?{...from.look}:{...withTheme(THEMES[c?.theme]&&!c.gm?c.theme:c?.gm?'grove':'')};delete L.faces;L.edge||='';L.edgeCol||=L.accent;
+  if(!from){L.wall='';if(okPic(wall)&&!c?.gm){const k='pic:'+uid();await put('kv',blobOf(wall),k);L.wall=k}}ch.look=L;await put('chats',ch);if(old&&old!==L.wall)dropPhoto(old)};
+const lookTop=ch=>{const c=D.chars.get(ch.char),on=!!ch.look,l=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>x!==ch&&x.look);
+  return `<div class="top"><h1>Look of this chat</h1><button data-go="chat-${esc(ch.id)}">Back</button></div><p class="soft">${esc(c?.gm?ch.title||worldOf(c)?.name||'':(c?.name||'')+(ch.casual?', just talking':ch.title?' – '+ch.title:''))}</p>
+    <div class="seg two"><button type="button" data-own="0" aria-pressed="${!on}">Like the rest</button><button type="button" data-own="1" aria-pressed="${on}">A look of its own</button></div>
+    ${l.length?`<label for="lk-from">Take over the look of another chat</label><select id="lk-from"><option value="">Choose a chat</option>${l.map(x=>{const y=D.chars.get(x.char);return `<option value="${esc(x.id)}">${esc((y?.gm?x.title||'Adventure':y?.name||'?')+(x.casual?' (Casual)':x.title&&!y?.gm?' – '+x.title:''))}</option>`}).join('')}</select>`:''}
+    ${on?'':`<p class="soft">Now this chat follows the standard look${c?.theme&&!c.gm?` and the colors of ${esc(first(c.name))}`:''}. With a look of its own it gets its own colors, letters, border and background. It begins as a copy of what you see now, and nothing changes in your other chats.</p>`}`};
+const wireOwn=ch=>{const r=$('#page');r.querySelectorAll('[data-own]').forEach(b=>b.onclick=async()=>{if(b.dataset.own==='1'){if(!ch.look)await makeOwn(ch)}else if(ch.look){if(!sure(b))return;const k=ch.look.wall;delete ch.look;await put('chats',ch);if(k)dropPhoto(k)}route()});
+  const s=r.querySelector('#lk-from');if(s)s.onchange=async()=>{const x=D.chats.get(s.value);if(x)await makeOwn(ch,x);route()}};
+
 /* ---------- start screen ---------- */
 const home=()=>{if(cur||picked||dlg.open||pageNow()!=='chats')return;const y=$('#page').scrollTop;route();$('#page').scrollTop=y};
 const pageNow=()=>{const h=location.hash.slice(1);return !h||h==='chats'?'chats':h};
@@ -3094,21 +3172,22 @@ const pages={
   characters(){const l=sorted(D.chars).filter(c=>!c.gm);
     return `<div class="top"><h1>Characters</h1><button class="main" data-new="chars">New</button></div><div class="bar">${pickBar(l.length)}</div>${l.length>5?'<input id="find" type="search" placeholder="Search" aria-label="Search characters" style="margin-bottom:16px">':''}
     <div class="grid">${l.map(c=>`<button class="card" data-char="${esc(c.id)}" data-n="${esc(c.name.toLowerCase())}">${av(c)}${pickBox(c.id)}<span class="t"><b>${esc(c.name)}</b><small>${esc(c.age)} years old</small></span></button>`).join('')}</div>${l.length?'':'<div class="empty">Make your first character.</div>'}`},
-  personas(){const l=sorted(D.personas);
-    return `<div class="top"><h1>Personas</h1><button class="main" data-new="personas">New</button></div><p class="soft">A persona is who you are in the story.</p><div class="bar">${pickBar(l.length)}</div>${l.map(p=>`<button class="row" data-persona="${esc(p.id)}">${pickBox(p.id)}${av(p)}<div><b>${esc(p.name)}</b><small>${esc(brief(fill(p.desc,p,p)))}</small></div></button>`).join('')||'<div class="empty">Make a persona with a name and a photo.</div>'}`},
+  personas(){const all=sorted(D.personas),n=k=>personasFor(k).length,tab=persTab||(n('adventure')&&(tabNow()==='adventure'||!n('story'))?'adventure':'story'),l=personasFor(tab);
+    return `<div class="top"><h1>Personas</h1><button class="main" data-new="personas">New</button></div><p class="soft">A persona is who you are in the story.</p>${all.length?`<div class="ktabs" role="tablist">${['story','adventure'].map(k=>`<button type="button" role="tab" data-pt9="${k}" aria-selected="${k===tab}">${PLAY[k]}${n(k)?`<small>${n(k)}</small>`:''}</button>`).join('')}</div>`:''}<div class="bar">${pickBar(l.length)}</div>${l.map(p=>`<button class="row" data-persona="${esc(p.id)}">${pickBox(p.id)}${av(p)}<div><b>${esc(p.name)}</b><small>${esc(brief(fill(p.desc,p,p)))}</small></div></button>`).join('')||(all.length?`<div class="empty"><p>Nobody here yet.</p><p class="soft">Make a new one, or open a persona and tap ${PLAY[tab]}.</p></div>`:'<div class="empty">Make a persona with a name and a photo.</div>')}`},
   worlds(){const l=sorted(D.worlds);
     return `<div class="top"><h1>Worlds</h1><button class="main" data-neww>New</button></div><p class="soft">A world holds the people, places, things and facts of a story. Several characters can share one.</p>${l.map(w=>`<button class="row" data-world="${esc(w.id)}">${av(okPic(w.pic)?{name:w.name,pic:w.pic}:w.items.find(x=>x.kind==='place'&&x.pic)?{name:w.name,pic:w.items.find(x=>x.kind==='place'&&x.pic).pic}:isAdv(w)?{gm:1}:w,1)}<div><b>${esc(w.name)}</b><small>${isAdv(w)?'Adventure':''}${isAdv(w)&&w.items.length?', ':''}${Object.keys(KIND).map(k=>[w.items.filter(x=>x.kind===k).length,KIND[k][1]]).filter(x=>x[0]).map(([n,t])=>t==='person'&&n>1?n+' people':plural(n,t)).join(', ')||(isAdv(w)?'':'Still empty')}</small></div></button>`).join('')||'<div class="empty">Make a world, for example Charmed.</div>'}`},
-  look(){const L=S.look;return `<div class="top"><h1>Look</h1><button data-go="settings">Back</button></div>
+  look(ch){const L=ch?.look||S.look,photo=ch?L.wall:wall;if(ch&&!ch.look)return lookTop(ch);return (ch?lookTop(ch):`<div class="top"><h1>Look</h1><button data-go="settings">Back</button></div><p class="soft">This is the standard look. A chat can also have one of its own: open the chat, tap the three dots, and choose Change the look.</p>`)+`
     <div id="demo" class="log"><div class="msg">${av({name:'Diego'})}<div class="bub">${fmt('*I lean against the door and smile.* "Do you like it?"')}</div></div><div class="msg me">${av({name:'You'})}<div class="bub">${fmt('"Give me a second." *I take a good look.*')}</div></div></div>
     <h2>Theme</h2><div class="themes">${Object.entries(THEMES).filter(x=>x[0]!=='grove').map(([k,t])=>`<button data-theme-id="${k}" class="${L.theme===k?'on':''}" style="background:${t[1]};color:${inkOn(t[1])}"><i>${t.slice(2).map(c=>`<s style="background:${c}"></s>`).join('')}</i>${t[0]}</button>`).join('')}</div>
     <h2>Your own colors</h2>${[['bg','Background'],['accent','Buttons'],['mine','Your messages'],['theirs','Their messages']].map(([k,t])=>`<label class="col" for="l-${k}">${t}<input type="color" id="l-${k}" data-l="${k}" value="${esc(L[k])}"></label>`).join('')}
     <h2>Letters</h2><label for="l-font">Font</label><select id="l-font" data-l="font">${opt(FONTNAME,L.font)}</select><label for="l-size">Text size</label><input type="range" id="l-size" data-l="size" min="13" max="24" step="1" value="${esc(L.size)}">
-    <label for="l-faces">Photos next to the messages</label><select id="l-faces" data-l="faces">${opt({small:'Small',normal:'Normal',large:'Large',huge:'Very large'},S.look.faces||'normal')}</select>
+    ${ch?'<!--':''}<label for="l-faces">Photos next to the messages</label><select id="l-faces" data-l="faces">${opt({small:'Small',normal:'Normal',large:'Large',huge:'Very large'},S.look.faces||'normal')}</select>${ch?'-->':''}
     <label for="l-shape">Shape of the messages</label><select id="l-shape" data-l="shape">${opt({round:'Round',soft:'A little round',square:'Square'},L.shape)}</select>
-    <h2>Chat background</h2><div class="chips"><button id="bgpick">Choose a photo</button>${wall?'<button id="bgno" class="risk">Remove photo</button>':''}<input type="file" id="bgf" accept="image/*" hidden></div>
+    <h2>Border</h2><label for="l-edge">Around the chat</label><select id="l-edge" data-l="edge">${opt(EDGES,L.edge||'')}</select><label class="col" for="l-edgeCol">Color of the border<input type="color" id="l-edgeCol" data-l="edgeCol" value="${esc(okHex(L.edgeCol,L.accent))}"></label>
+    <h2>Chat background</h2><div class="chips"><button id="bgpick">Choose a photo</button>${photo?'<button id="bgno" class="risk">Remove photo</button>':''}<input type="file" id="bgf" accept="image/*" hidden></div>
     <label for="l-dim">How strongly the photo is covered</label><input type="range" id="l-dim" data-l="dim" min="0" max="95" step="5" value="${esc(L.dim)}">
     <label class="tick"><input type="checkbox" id="l-placeBg" data-l="placeBg" ${L.placeBg?'checked':''}> <span>Show the photo of the place you are in</span></label>
-    <p style="margin-top:20px"><button id="l0">Back to standard</button></p>`},
+    ${ch?'':'<p style="margin-top:20px"><button id="l0">Back to standard</button></p>'}`},
   settings(){
     return `${news()}<div class="top"><h1>Settings</h1></div>
     ${standalone()?'':`<button class="row" id="s-app" style="border-top:1px solid var(--line)"><div><b>Put the app on your home screen</b><small>With its own icon and without the address bar</small></div></button>`}
@@ -3116,6 +3195,7 @@ const pages={
     <h2>Connect an AI</h2><p class="soft">Make an account and a key at <a href="https://openrouter.ai/settings/keys" target="_blank" rel="noopener">openrouter.ai</a>. The key stays in this browser and only goes to the AI service.</p>
     <label for="s-key">API key</label><input id="s-key" type="password" autocomplete="off" data-s="key" value="${esc(S.key)}">
     <label for="s-pick">Model for chatting</label><button id="s-pick" style="width:100%;text-align:left">${esc(S.model||'Pick a model')}</button>
+    <label for="s-check">Second model that checks<br><small>For Story mode. It compares every answer with the facts and repairs only what is wrong. It also does the small jobs in the background, such as the memory.</small></label><button id="s-check" style="width:100%;text-align:left">${esc(S.check||'Off')}</button>
     <label for="s-eyes">Model that looks at photos<br><small>Only used when you tap “Describe the photo”. The photo goes to that model.</small></label><button id="s-eyes" style="width:100%;text-align:left">${esc(S.vision||'Automatic (a cheap one)')}</button>
     <p style="margin-top:12px"><button id="s-test">Test the connection</button></p>
     <h2>Content</h2><label class="tick"><input type="checkbox" id="s-adult" ${S.adult?'checked':''}> <span>18+ mode</span></label><p class="soft">Allows explicit scenes between adults. Only works when everyone in the scene is 18 or older and looks it, and when the model allows it.</p>
@@ -3144,12 +3224,12 @@ const pages={
 const worldPage=w=>`<div class="top"><h1>${esc(w.name)}</h1><button data-go="worlds">Back</button></div>
   <div class="bar"><button data-w="name">Rename</button><button data-w="link">Characters</button><button data-w="map">Map</button><button data-w="magic">Magic book</button><button data-w="del" class="risk">Delete world</button></div>${coverBox(w)}
   ${Object.entries(KIND).map(([k,[t,one]])=>`<h2>${t}</h2>${k==='lore'?'<p class="soft">The AI gets a fact when it comes up in the chat.</p>':''}${w.items.filter(x=>x.kind===k).map(x=>`<button class="row" data-item="${esc(x.id)}">${k==='lore'?'':av(x,k!=='person')}<div><b>${esc(x.name)}</b><small>${esc(brief(named(x.desc,w))||'No description yet')}</small></div></button>`).join('')}<p><button data-additem="${k}">Add a ${one}</button></p>`).join('')}`;
-const wireLook=()=>{const again=()=>{const p=$('#page'),t=p.scrollTop;applyLook();saveS();route();p.scrollTop=t};backdrop($('#demo'));
-  document.querySelectorAll('[data-l]').forEach(e=>e.oninput=()=>{const k=e.dataset.l;S.look[k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;if(e.type==='color')S.look.theme='own';applyLook();backdrop($('#demo'));saveS();if(e.type==='color')document.querySelectorAll('.themes .on').forEach(b=>b.classList.remove('on'))});
-  document.querySelectorAll('[data-theme-id]').forEach(b=>b.onclick=()=>{const t=THEMES[b.dataset.themeId];Object.assign(S.look,{theme:b.dataset.themeId,bg:t[1],accent:t[2],mine:t[3],theirs:t[4]});again()});
-  $('#bgpick').onclick=()=>$('#bgf').click();$('#bgf').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{wall=await shrink(x,1280);put('kv',wall,'wall');again()}catch{toast('This picture cannot be opened.')}};
-  const no=$('#bgno');if(no)no.onclick=()=>{wall='';del('kv','wall');again()};
-  $('#l0').onclick=()=>{S.look={...LOOK0};again()}};
+const wireLook=ch=>{if(ch)wireOwn(ch);if(ch&&!ch.look)return;const T=ch?ch.look:S.look,save=()=>ch?keepLook(ch):saveS(),again=()=>{const p=$('#page'),y=p.scrollTop;applyLook();save();route();p.scrollTop=y};applyLook();backdrop($('#demo'));ownReady();
+  document.querySelectorAll('[data-l]').forEach(e=>e.oninput=()=>{const k=e.dataset.l,col=e.type==='color'&&k!=='edgeCol';T[k]=e.type==='checkbox'?e.checked:e.type==='range'?+e.value:e.value;if(col)T.theme='own';applyLook();backdrop($('#demo'));save();if(col)document.querySelectorAll('.themes .on').forEach(b=>b.classList.remove('on'))});
+  document.querySelectorAll('[data-theme-id]').forEach(b=>b.onclick=()=>{const x=THEMES[b.dataset.themeId];Object.assign(T,{theme:b.dataset.themeId,bg:x[1],accent:x[2],mine:x[3],theirs:x[4]});again()});
+  $('#bgpick').onclick=()=>$('#bgf').click();$('#bgf').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{const u=await shrink(x,1280);if(ch){const was=T.wall,k='pic:'+uid();await put('kv',blobOf(u),k);T.wall=k;await picBlob(k);if(was)dropPhoto(was)}else{wall=u;put('kv',wall,'wall')}again()}catch{toast('This picture cannot be opened.')}};
+  const no=$('#bgno');if(no)no.onclick=()=>{if(ch){const was=T.wall;T.wall='';dropPhoto(was)}else{wall='';del('kv','wall')}again()};
+  if($('#l0'))$('#l0').onclick=()=>{S.look={...LOOK0};again()}};
 const saveBackup=async()=>{const {key,credit,costs,warned,...s}=S,sounds={},photos={};for(const o of everybody())for(const k of o.photos||[]){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const k of mapPics()){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const w of [...D.worlds.values(),{items:[...D.chats.values()].filter(x=>x.mytune).map(x=>({own:x.mytune.key}))}])for(const x of [...w.items,...w.items.filter(x=>x.mytune).map(x=>({own:x.mytune.key})),...(w.tune?[{own:w.tune.key}]:[])])if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,photos,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
 const wireSettings=()=>{
   document.querySelectorAll('[data-s]').forEach(e=>e.oninput=()=>{const k=e.dataset.s;S[k]=e.type==='checkbox'?e.checked:NUM.has(k)?+e.value:e.value.trim();if(k==='base'||k==='key')models=null;saveS()});
@@ -3161,9 +3241,9 @@ const wireSettings=()=>{
     ask('Turn on 18+ mode?','With this you confirm that you are 18 or older.','I am 18 or older',()=>{S.adult=true;saveS();t.checked=true})};
   $('#s-notes').onclick=notesDlg;const ap=$('#s-app');if(ap)ap.onclick=install;
   $('#s-new').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Looking…';const y=await lookForNew(true);if(y){$('#page').scrollTop=0;return}b.disabled=false;b.textContent='Look for a new version';toast(navigator.onLine?'You have the newest version.':'You are offline now.')};
-  $('#s-pick').onclick=()=>modelDlg('model');$('#s-eyes').onclick=()=>modelDlg('vision');
+  $('#s-pick').onclick=()=>modelDlg('model');$('#s-eyes').onclick=()=>modelDlg('vision');$('#s-check').onclick=()=>modelDlg('check');
   $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
-    try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
+    try{await call([{role:'user',content:'Say hi.'}],{max:200,model:S.model});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
     b.disabled=false;b.textContent='Test the connection'};
   $('#s-out').onclick=saveBackup;wireCloud();
   $('#s-in').onclick=()=>$('#s-file').click();
@@ -3175,34 +3255,34 @@ const wireSettings=()=>{
       if(j.settings){const {key,base,adult,look,credit,costs,warned,...r}=j.settings;for(const n in r)if(n in S)S[n]=r[n];if(look){S.look={...LOOK0,...look};S.film=j.settings.film||0}saveS()}
       if(okPic(j.wall)){wall=j.wall;put('kv',wall,'wall')}
       await upgrade();applyLook('');route();toast('The copy is back')})}};
-const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3><input id="mq" type="search" placeholder="Search by name" aria-label="Search models">${eye?'':'<div class="chips"><button type="button" data-q="cydonia">cydonia</button><button type="button" data-q="uncensored">uncensored</button><button type="button" data-q="roleplay">roleplay</button><button type="button" data-q=":free">free</button></div>'}<p class="soft">Price per million tokens, for reading and writing.</p><div id="mo"><p>Loading…</p></div>`);
+const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3><input id="mq" type="search" placeholder="Search by name" aria-label="Search models">${eye?'':'<div class="chips"><button type="button" data-q="deepseek">deepseek</button><button type="button" data-q="cydonia">cydonia</button><button type="button" data-q="uncensored">uncensored</button><button type="button" data-q="roleplay">roleplay</button><button type="button" data-q=":free">free</button></div>'}<p class="soft">Price per million tokens, for reading and writing.</p><div id="mo"><p>Loading…</p></div>`);
   const f=dlg.firstChild,q=f.querySelector('#mq'),box=f.querySelector('#mo');
   const pick=id=>{S[what]=id;saveS();shut();route()};
   const draw=()=>{const s=q.value.trim().toLowerCase(),l=(models||[]).filter(m=>(!eye||sees(m))&&(m.id+' '+m.name+' '+(m.description||'')).toLowerCase().includes(s)).slice(0,60),pr=v=>v==null||+v<0?'?':'$'+(+v*1e6).toFixed(2);
-    box.innerHTML=(eye?'<button type="button" class="row" data-id=""><div><b>Automatic</b><small>The app picks a cheap one</small></div></button>':'')+(l.map(m=>`<button type="button" class="row" data-id="${esc(m.id)}"><div><b>${esc(m.name||m.id)}</b><small>${m.pricing?`${pr(m.pricing.prompt)} / ${pr(m.pricing.completion)}`:esc(m.id)}</small></div></button>`).join('')||'<p>Nothing found.</p>');
+    box.innerHTML=(eye?'<button type="button" class="row" data-id=""><div><b>Automatic</b><small>The app picks a cheap one</small></div></button>':what==='check'?'<button type="button" class="row" data-id=""><div><b>Off</b><small>One model does everything</small></div></button>':'')+(l.map(m=>`<button type="button" class="row" data-id="${esc(m.id)}"><div><b>${esc(m.name||m.id)}</b><small>${m.pricing?`${pr(m.pricing.prompt)} / ${pr(m.pricing.completion)}`:esc(m.id)}</small></div></button>`).join('')||'<p>Nothing found.</p>');
     if(s)box.innerHTML+=`<button type="button" class="row" data-id="${esc(q.value.trim())}"><div><b>Use “${esc(q.value.trim())}”</b><small>If you know the exact name of the model</small></div></button>`};
   q.oninput=draw;f.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.q){q.value=b.dataset.q;draw()}if(b.dataset.id!==undefined)pick(b.dataset.id)};
   try{await loadModels();if(f.isConnected)draw()}
   catch{if(f.isConnected){draw();box.insertAdjacentHTML('afterbegin','<p>The list of models could not be loaded. Type the exact model name in the search box.</p>')}}};
-const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}h={karakters:'characters',"persona's":'personas',instellingen:'settings'}[h]||h||'chats';const ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null,bk=h.startsWith('book-')?D.chats.get(h.slice(5)):null,per=h.startsWith('who-')?whoIs(h.slice(4)):null,mb=h.startsWith('magic-')?mapFor(h.slice(6)):null,ml=h.startsWith('miles-')?D.chats.get(h.slice(6)):null,mp=mb||(h.startsWith('map-')?mapFor(h.slice(4)):null);if(!mp){mapZoom=1;mapMove=false;mapRoad=false;roadA=''}
+const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}h={karakters:'characters',"persona's":'personas',instellingen:'settings'}[h]||h||'chats';const ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null,bk=h.startsWith('book-')?D.chats.get(h.slice(5)):null,per=h.startsWith('who-')?whoIs(h.slice(4)):null,mb=h.startsWith('magic-')?mapFor(h.slice(6)):null,ml=h.startsWith('miles-')?D.chats.get(h.slice(6)):null,lk=h.startsWith('look-')?D.chats.get(h.slice(5)):null,mp=mb||(h.startsWith('map-')?mapFor(h.slice(4)):null);if(!mp){mapZoom=1;mapMove=false;mapRoad=false;roadA=''}
   if(/^dropbox-[a-z0-9]+$/i.test(h)){const k=h.slice(8);location.replace('#settings');if(cloudOn())toast('This device is connected already.');else setTimeout(()=>{$('#cl')?.scrollIntoView();cloudDlg(k)},300);return}
   if(per?.o.gm){location.replace('#world-'+per.o.world);return}
-  const col=ch||bk?D.chars.get((ch||bk).char)?.theme:per?.kind==='chars'?per.o.theme:mp&&!isAdv(mp.w)&&mp.ch?D.chars.get(mp.ch.char)?.theme:isAdv(per?.world)||isAdv(mp?.w)||h.startsWith('world-')&&isAdv(D.worlds.get(h.slice(6)))?'grove':'';if((THEMES[col]?col:'')!==theme)applyLook(col);
+  const lc=ch||bk||lk||ml,col=lc?D.chars.get(lc.char)?.theme:per?.kind==='chars'?per.o.theme:mp&&!isAdv(mp.w)&&mp.ch?D.chars.get(mp.ch.char)?.theme:isAdv(per?.world)||isAdv(mp?.w)||h.startsWith('world-')&&isAdv(D.worlds.get(h.slice(6)))?'grove':'';setOwn(lc,col);
   if(ear&&bk!==ear.ch)earOff();if(!bk&&reading){reading=null;$('#book').hidden=true;$('#book').innerHTML=''}
   if(h.startsWith('who-')&&!per){location.replace('#characters');return}
   if(ch||bk)kindTab=kindOfChat(ch||bk);
   if(bk){if(cur)hush();cur=null;picked=null;delete $('#chat').dataset.id;$('#chat').hidden=$('#page').hidden=$('#nav').hidden=true;$('#book').hidden=false;drawBook(bk);return}
   if(ch){const fresh=cur!==ch;if(fresh)opening='';cur=ch;picked=null;$('#page').hidden=$('#nav').hidden=true;$('#chat').hidden=false;if(fresh){sel=null;hush()}drawChat();if(fresh){down();if(ch.mail)setTimeout(()=>{if(cur===ch)dropMail(ch)},900)}return}
   if(cur)hush();cur=null;ambience();delete $('#chat').dataset.id;$('#chat').hidden=true;$('#page').hidden=$('#nav').hidden=false;
-  if(ml)kindTab=kindOfChat(ml);const w=h.startsWith('world-')?D.worlds.get(h.slice(6)):null,n=w||mp?'worlds':per?{chars:'characters',personas:'personas',person:'worlds'}[per.kind]:pages[h]?h:'chats';if(n!==pickPage)picked=null;
-  $('#page').innerHTML=(idb?'':'<div class="note">This browser saves nothing here. Open the app through a web address (https), or everything is gone when you close it.</div>')+(w?isAdv(w)?advPage(w):worldPage(w):per?whoPage(per):ml?milesPage(ml):mb?magicPage(mb):mp?mapPage(mp):pages[n]());if(per)wireWho(per);if(ml)wireMiles(ml);if(mb)wireMagic(mb);else if(mp)wireMap(mp);
-  document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+(n==='look'?'settings':n);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
+  if(ml)kindTab=kindOfChat(ml);const w=h.startsWith('world-')?D.worlds.get(h.slice(6)):null,n=w||mp?'worlds':per?{chars:'characters',personas:'personas',person:'worlds'}[per.kind]:lk?'look':pages[h]?h:'chats';if(n!==pickPage)picked=null;
+  $('#page').innerHTML=(idb?'':'<div class="note">This browser saves nothing here. Open the app through a web address (https), or everything is gone when you close it.</div>')+(w?isAdv(w)?advPage(w):worldPage(w):per?whoPage(per):ml?milesPage(ml):mb?magicPage(mb):mp?mapPage(mp):lk?pages.look(lk):pages[n]());if(per)wireWho(per);if(ml)wireMiles(ml);if(mb)wireMagic(mb);else if(mp)wireMap(mp);
+  document.querySelectorAll('nav a').forEach(a=>{const on=a.hash==='#'+(lk?'chats':n==='look'?'settings':n);a.classList.toggle('on',on);on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')});
   if(n==='chats'&&!picked&&!per)setTimeout(()=>{if(!cur&&pageNow()==='chats')wake()},400);
-  if(n==='settings')wireSettings();if(n==='look')wireLook();
+  if(n==='settings')wireSettings();if(n==='look')wireLook(lk);
   const inp=$('#ifile');if(inp)inp.onchange=e=>{const l=[...e.target.files];e.target.value='';if(l.length)importFiles(l)};
   const fi=$('#find');if(fi)fi.oninput=()=>document.querySelectorAll('.card').forEach(c=>c.hidden=!c.dataset.n.includes(fi.value.toLowerCase().trim()))};
 const nameDlg=(title,val,fn)=>open(`<h3>${title}</h3><label for="nm">Name</label><input id="nm" autocomplete="off" value="${esc(val)}"><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.onsubmit=e=>{e.preventDefault();const v=f.querySelector('#nm').value.trim();if(!v)return toast('Fill in a name first.');shut();fn(v)}});
-$('#page').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.cov)return coverTap(D.worlds.get(location.hash.slice(7)),d.cov);if(d.kt){kindTab=d.kt;picked=null;return route()}
+$('#page').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.cov)return coverTap(D.worlds.get(location.hash.slice(7)),d.cov);if(d.pt9){persTab=d.pt9;picked=null;return route()}if(d.kt){kindTab=d.kt;picked=null;return route()}
   if(d.credit!==undefined)return creditDlg();if(d.update!==undefined)return update();
   if(d.go)location.hash=d.go;
   if(d.p==='import')$('#ifile').click();
