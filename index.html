@@ -224,7 +224,7 @@ textarea.ink{font:400 1.2em/1.4 "IM Fell English","EB Garamond",Georgia,serif}
 .tiles.t5{grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}.t5 button{font-size:13.500px}
 .msg.atkr .bub{background:#1b1414;color:#f1e6df;box-shadow:inset 0 0 0 1px #7a322c}.msg.atkr .n{color:#ef8f84}.msg.atkr .av{background:#2b1816;box-shadow:inset 0 0 0 1px #7a322c}
 /* the world underneath */
-.knw{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 18px 44px;padding:14px 16px;border-radius:16px;background:var(--panel);max-width:520px}.knw svg{margin-top:2px;color:var(--soft)}.knw p{margin:0;line-height:1.4}.knw>div{grid-column:2;display:flex;gap:8px;margin-top:8px}
+.knw{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0 0 18px 44px;padding:14px 16px;border-radius:16px;background:var(--panel);max-width:520px}.knw svg{margin-top:2px;color:var(--soft)}.knw p{margin:0;line-height:1.4}.knw button{white-space:nowrap}.knw>div{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .lk{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--soft)}
 .msg>.av{width:var(--face,36px);height:var(--face,36px)}.quest .msg:not(.me)>.av{width:46px;height:46px}
 /* time in the story */
@@ -239,6 +239,9 @@ textarea.ink{font:400 1.2em/1.4 "IM Fell English","EB Garamond",Georgia,serif}
 #book .er [data-b=epl]{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--tx);color:var(--pg);padding:0}
 #book .er button{display:grid;place-items:center}#book .bt [aria-pressed=true]{color:var(--nm)}
 #book .rd{background:color-mix(in srgb,var(--nm) 15%,transparent);border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
+/* all your devices */
+.steps{padding-left:1.4em;margin:12px 0;line-height:1.5}.steps li{margin:0 0 14px;padding-left:4px}.cp{display:flex;align-items:center;gap:10px;margin:8px 0 0}.cp code{flex:1;min-width:0;overflow-wrap:anywhere;background:var(--bg);padding:10px 12px;border-radius:10px;font-size:14px}
+p.risk{color:var(--risk)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -260,7 +263,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false,faces:'normal'};
 const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,small:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=39; // goes up with every version: the app compares it with the one online
+const BUILD=41; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -273,8 +276,8 @@ const tx=(store,mode,fn)=>new Promise((ok,no)=>{const t=idb.transaction(store,mo
   t.oncomplete=()=>ok(q?.result);t.onerror=t.onabort=()=>no(t.error)});
 const ME=uid();let rev='';
 const mark=()=>{rev=ME+':'+uid();return tx('kv','readwrite',s=>s.put(rev,'rev')).catch(()=>{})};
-const put=async(store,o,key=o.id)=>{if(!idb)return;try{await tx(store,'readwrite',s=>s.put(o,key));mark()}catch(e){toast('Saving failed: '+(e?.message||'unknown error'))}};
-const del=async(store,id)=>{if(idb)try{await tx(store,'readwrite',s=>s.delete(id));mark()}catch(e){toast('Deleting failed')}};
+const put=async(store,o,key=o.id)=>{if(!idb)return;try{await tx(store,'readwrite',s=>s.put(o,key));mark();cloudMark(store,key)}catch(e){toast('Saving failed: '+(e?.message||'unknown error'))}};
+const del=async(store,id)=>{if(idb)try{await tx(store,'readwrite',s=>s.delete(id));mark();cloudMark(store,id,true)}catch(e){toast('Deleting failed')}};
 const saveS=()=>put('kv',{...S},'settings');
 const saveChat=c=>{c.at=Date.now();return put('chats',c)};
 const saveWorld=w=>put('kv',w,'world:'+w.id);
@@ -438,7 +441,7 @@ const LEN={kort:['1 short paragraph',400],normaal:['1 to 3 paragraphs',800],lang
 const LANG={auto:'the language the user writes in',nl:'Dutch',en:'English'};
 const autoOf=ch=>ch.autoLog.at(-1)||{upto:0,text:''};
 const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
-  const who9=c.gm?[]:sms?.who||(sms&&groupOf(ch,sms)?groupOf(ch,sms).who:sms?[byId(c,sms)?sms:'main']:present(ch)),F=s=>c.gm?fill(s,c,p):veil(fill(s,c,p),ch,who9),it=itemsOf(c),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
+  const who9=listeners(ch,c,sms),shy=closed(ch,who9),F=s=>c.gm?fill(s,c,p):veil(fill(s,c,p),ch,who9),it=itemsOf(c).filter(x=>!shy.length||x.id===ch.place||(ch.scene||[]).includes(x.id)||who9.includes(x.id)||!shy.some(r=>r.test(x.name))),on=x=>(ch.scene||[]).includes(x.id),recent=ch.msgs.slice(-6).map(txt).join('\n'),hit=x=>mentions(x,recent);
   const here=it.filter(x=>x.kind==='person'&&on(x)),away=it.filter(x=>x.kind==='person'&&!on(x)&&grown(x)).slice(0,25),place=it.find(x=>x.kind==='place'&&x.id===ch.place);
   const extra=it.filter(x=>x.kind==='place'&&x!==place&&hit(x)),things=it.filter(x=>x.kind==='thing'&&(on(x)||hit(x))),lore=it.filter(x=>x.kind==='lore'&&hit(x)).slice(0,12);
   const gp=sms&&groupOf(ch,sms),ton=(sms?.who||(gp?gp.who:sms?[sms]:[])).map(x=>it.find(y=>y.id===x)).filter(x=>x&&!here.includes(x)),minor=!grown(c)||(p&&!grown(p))||[...here,...ton].some(x=>!grown(x)),L=[];
@@ -474,11 +477,11 @@ const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   if(clockOn(ch))L.push(timeText(ch,c,p,upto));
   if(!c.gm){const a=smallText(ch,c,p,who9,upto),b=secretText(ch,c,p,who9),d=[c,p,...here,...ton].filter((x,i,l)=>x&&l.indexOf(x)===i).map(bodyRule).filter(Boolean);if(d.length)L.push('# Bodies\n'+d.map(x=>'- '+x).join('\n'));if(a)L.push(a);if(b)L.push(b)}
   if(S.notes.length)L.push('# Extra instructions from the user\n'+S.notes.map(x=>'- '+F(x)).join('\n'));
-  L.push(...feedback(c,p,ch,upto,minor));
+  L.push(...feedback(c,p,ch,upto,minor).map(x=>c.gm?x:veil(x,ch,who9)));
   if(c.gm&&S.notes.length)L.push('The way you tell the story as game master goes before the other writing rules.');
   return L.join('\n\n')};
-const history=(ch,sys,upto)=>{let room=S.ctx*3.5-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me),c=D.chars.get(ch.char),nm=namer(c);
-  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.foe?'user':m.role;let t=role==='user'||m.grp||m.call?txt(m):m.sms?onlyTexts(txt(m))||txt(m):freshen(txt(m),w,me);if(!t)continue;if(m.foe)t='[event] '+foeWho(m.foe).name+': '+t;else if(m.kind==='scene')t='[scene] '+t+sceneMore(m);else if(m.kind==='call')t='[call] '+t+(m.call.on?` ${groupNames(c,m.call.who)} ${m.call.who.length>1?'are':'is'} somewhere else.${m.call.sp?' The phone is on speaker.':''}`:' The call is over.');else if(m.call&&role==='user')t='[on the phone] '+t;else if(m.kind==='event')t=evTold(c,personaOf(ch),m);else if(m.kind==='roll')t=rollAI(m.roll);else if(m.kind==='fight')t=fightAI(m);else if(m.fights?.[m.sel])t+=`\n[fight: ${crowd(m.fights[m.sel].foes).replace(/ ×(\d)/g,' x$1')}, ${m.fights[m.sel].threat}]`;else if(m.kind==='scroll')t=scrollAI(m,ch,personaOf(ch));else if(m.asks?.[m.sel]){const a=m.asks[m.sel];t+=`\n[roll: ${a.who==='me'?'':first(rollerOf(ch,a.who).name)+', '}${a.what}, ${hardName(a.need).toLowerCase()}]`}else if(m.grp&&role==='user')t=`[text to the group “${grpOf(ch,m).name}”: ${groupNames(c,m.grp.who)}] `+t;else if(m.sms&&role==='user')t=(m.sms!=='main'&&byId(c,m.sms)?`[text to ${byId(c,m.sms).name}] `:'[text] ')+t;else if(role!=='user'&&m.by&&byId(c,m.by)&&m.by!=='main'&&!nm(t.split('\n')[0]))t=`**${byId(c,m.by).name}:** `+t;room-=t.length;if(room<0&&n>=4)break;n++;
+const history=(ch,sys,upto,sms=false)=>{const who8=listeners(ch,D.chars.get(ch.char),sms),shy=closed(ch,who8).length;let room=S.ctx*3.5-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me),c=D.chars.get(ch.char),nm=namer(c);
+  for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.foe?'user':m.role;let t=role==='user'||m.grp||m.call?txt(m):m.sms?onlyTexts(txt(m))||txt(m):freshen(txt(m),w,me);if(!t)continue;let gap8=m;if(shy&&m.kind==='scene'){t=veil(t,ch,who8)||(m.tw?'':'Some time has passed.');gap8={...m,gap:veil(m.gap||'',ch,who8)}}else if(shy&&role==='user'&&!m.foe&&!m.kind)t=veilOwn(t,ch,who8);if(m.foe)t='[event] '+foeWho(m.foe).name+': '+t;else if(m.kind==='scene')t='[scene] '+t+sceneMore(gap8);else if(m.kind==='call')t='[call] '+t+(m.call.on?` ${groupNames(c,m.call.who)} ${m.call.who.length>1?'are':'is'} somewhere else.${m.call.sp?' The phone is on speaker.':''}`:' The call is over.');else if(m.call&&role==='user')t='[on the phone] '+t;else if(m.kind==='event')t=evTold(c,personaOf(ch),m);else if(m.kind==='roll')t=rollAI(m.roll);else if(m.kind==='fight')t=fightAI(m);else if(m.fights?.[m.sel])t+=`\n[fight: ${crowd(m.fights[m.sel].foes).replace(/ ×(\d)/g,' x$1')}, ${m.fights[m.sel].threat}]`;else if(m.kind==='scroll')t=scrollAI(m,ch,personaOf(ch));else if(m.asks?.[m.sel]){const a=m.asks[m.sel];t+=`\n[roll: ${a.who==='me'?'':first(rollerOf(ch,a.who).name)+', '}${a.what}, ${hardName(a.need).toLowerCase()}]`}else if(m.grp&&role==='user')t=`[text to the group “${grpOf(ch,m).name}”: ${groupNames(c,m.grp.who)}] `+t;else if(m.sms&&role==='user')t=(m.sms!=='main'&&byId(c,m.sms)?`[text to ${byId(c,m.sms).name}] `:'[text] ')+t;else if(role!=='user'&&m.by&&byId(c,m.by)&&m.by!=='main'&&!nm(t.split('\n')[0]))t=`**${byId(c,m.by).name}:** `+t;room-=t.length;if(room<0&&n>=4)break;n++;
     if(out[0]?.role===role)out[0].content=t+'\n\n'+out[0].content;else out.unshift({role,content:t})}
   return out};
 const explain=(st,b)=>{const m=b?.error?.message||b?.message||'';
@@ -723,7 +726,7 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   if(mode==='again'){m=ch.msgs.at(-1);upto--;trimAuto(ch,upto);m.alts.push('');m.sel=m.alts.length-1}
   else if(line1){m={id:uid(),role:'assistant',alts:[''],sel:0,by:ca.who[0]==='main'?'':ca.who[0],sms:'',only:null,acts:[],call:{who:ca.who,name:ca.name||'',sp:!!ca.sp},...(by&&ca.who.length>1?{ask:[by]}:{})};ch.msgs.push(m)}
   else{const gr=groupOf(ch),sms=!by||by===ph||gr?.who.includes(by)?ph:'';m={id:uid(),role:'assistant',alts:[''],sel:0,...(gr&&sms?{grp:{name:gr.name,who:gr.who},...(by&&by!==ph?{ask:[by]}:{})}:{}),by:sms?(sms!=='main'&&!gr?sms:''):ask1&&!ask1.includes('main')?ask1[0]:'',sms,only:sms?null:ask1,acts:sms||!ask1?[]:by?act?ask1:[]:ask1.filter(x=>stateOf(ch,x)==='act')};ch.msgs.push(m)}
-  const slot=m.sel,sys=system(c,p,ch,upto,m.call||m.sms||false),msgs=[{role:'system',content:sys},...history(ch,sys,upto)],who=itemsOf(c,'person').find(x=>x.id===m.by);
+  const slot=m.sel,sys=system(c,p,ch,upto,m.call||m.sms||false),msgs=[{role:'system',content:sys},...history(ch,sys,upto,m.call||m.sms||false)],who=itemsOf(c,'person').find(x=>x.id===m.by);
   const me=p?.name||'the user',N=who?.name||c.name,notes=[];
   const only=m.sms||m.call?null:(m.only||(m.by?[m.by]:null))?.filter(x=>byId(c,x)),list=l=>l.length>1?l.slice(0,-1).join(', ')+' and '+l.at(-1):l[0];
   if(who&&m.sms)notes.push(`(Write only ${N}'s part. Do not write for ${c.name} or ${me}.)`);
@@ -747,11 +750,13 @@ const generate=async(ch,mode='new',by='',wrong='',act=false)=>{
   catch(e){if(e.name!=='AbortError')errs.set(ch.id,e.message)}
   if(!m.alts[slot].trim()){m.alts.splice(slot,1);m.sel=Math.max(0,m.alts.length-1);if(!m.alts.length)ch.msgs.splice(ch.msgs.indexOf(m),1)}
   if(ch.msgs.includes(m))m.here=present(ch);
-  if(!c.gm&&!fixing&&ch.msgs.at(-1)===m&&!errs.has(ch.id)&&!J.ctl.signal.aborted){const why=flawOf(ch,m,c,p);if(why){const old=m.alts.splice(slot,1)[0];m.sel=Math.max(0,m.alts.length-1);job=null;fixing=true;try{await generate(ch,'again','',why)}finally{fixing=false}
+  if(!c.gm&&!fixing&&ch.msgs.at(-1)===m&&!errs.has(ch.id)&&!J.ctl.signal.aborted){let why=flawOf(ch,m,c,p);if(why){const old=m.alts.splice(slot,1)[0];m.sel=Math.max(0,m.alts.length-1);job=null;fixing=true;try{await generate(ch,'again','',why.why||why);
+        // it may try twice; whatever is wrong after that, the app takes out
+        for(let k=0;k<2&&why.leak&&ch.msgs.includes(m)&&!errs.has(ch.id);k++){why=flawOf(ch,m,c,p);if(!why.leak)break;if(k){for(let q=0;q<6&&why.leak;q++){const v=cutLeak(txt(m),[new RegExp(`(?<![\\p{L}])${rxe(why.leak)}`,'iu')]);if(!v)break;m.alts[m.sel]=v;why=flawOf(ch,m,c,p)}break}m.alts.splice(m.sel,1);m.sel=Math.max(0,m.alts.length-1);await generate(ch,'again','',why.why)}}finally{fixing=false}
       if(!ch.msgs.includes(m)){m.alts=[old];m.sel=0;ch.msgs.push(m);errs.delete(ch.id);await saveChat(ch);if(cur===ch)drawChat()}
-      if(mode!=='again')setTimeout(()=>maybeEvent(ch,m),700);return}}
+      saidIt(ch,m);await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down()}if(mode!=='again')setTimeout(()=>maybeEvent(ch,m),700);return}}
   job=null;ringOff();if(m.call&&m.call.who.length===1&&!m.ask&&ch.msgs.includes(m)&&!errs.has(ch.id)&&HANGUP.test(raw)){endCall(ch,m.call.who[0],true);setTimeout(hungSound,300)}if(!c.gm&&ch.msgs.includes(m)&&!errs.has(ch.id)&&!m.sms&&!m.call)evEnd(ch,raw);if(c.gm)opening='';if(!D.chats.has(ch.id))return;
-  await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m,true)}if(!c.gm&&mode!=='again'&&!errs.has(ch.id)&&ch.msgs.includes(m))setTimeout(()=>maybeEvent(ch,m),700);
+  if(!fixing&&ch.msgs.includes(m)&&!errs.has(ch.id))saidIt(ch,m);await saveChat(ch);if(cur===ch){const s=near();drawChat();if(s)down();if(S.autoRead&&!errs.has(ch.id)&&txt(m))speak(m,true)}if(!c.gm&&mode!=='again'&&!errs.has(ch.id)&&ch.msgs.includes(m))setTimeout(()=>maybeEvent(ch,m),700);
   if(!errs.has(ch.id)){remember(ch);warnLow();if(!c.gm&&ch.msgs.includes(m)){noteSmall(ch,m);planDue(ch)}if(c.gm&&ch.msgs.includes(m)){keepBooks(ch,m);mode==='again'?dropMail(ch):mailStep(ch)}}};
 const needKey=()=>open(`<h3>Connect an AI first</h3><p>The app needs an API key and a model before anyone can answer. You only do this once.</p><div class="foot"><button type="button" id="no">Later</button><button type="button" class="main" id="go">To settings</button></div>`,f=>{f.querySelector('#no').onclick=shut;f.querySelector('#go').onclick=()=>{shut();location.hash='settings'}});
 const send=()=>{const i=$('#say'),t=i.value.trim();if(job||!cur)return;if(!ready())return needKey();evPass(cur,t);
@@ -801,6 +806,7 @@ const logClick=async e=>{
   if(a==='open'){m.open=true;saveChat(ch);drawChat();if(i===ch.msgs.length-1)down();else document.querySelector(`[data-m="${m.id}"]`)?.scrollIntoView({block:'nearest'});if(m.loot?.[0]?.length)chime();return}if(a==='bag')return bagDlg(ch);if(a==='quests')return questsDlg(ch);
   if(a==='roll')return m.asks?.[m.sel]&&rollDlg(ch,m.asks[m.sel]);
   if(a==='planyes'||a==='planno'){(ch.planEd||={})[e.target.closest('[data-o]').dataset.o]=a==='planyes'?'yes':'no';saveChat(ch);drawChat();return a==='planyes'&&toast('It is on the calendar')}
+  if(a==='part')return partDlg(ch,m,+e.target.closest('[data-o]').dataset.o);
   if(a==='knows'||a==='notyet')return outTap(ch,m,+e.target.closest('[data-o]').dataset.o,a==='knows');
   if(a==='evyes')return job?toast('Wait until the current answer is done.'):evYes(ch,m);if(a==='evno')return evNo(ch,m);
   if(a==='again')return generate(ch,'again');
@@ -2211,14 +2217,33 @@ const secretText=(ch,c,p,who)=>{const me=p?.name||'the user',L=[];for(const s of
     L.push(`- ${s.t}\n  ${yes.length?`${namesOf(c,yes)} ${yes.length>1?'know':'knows'} this. `:''}${no.length?`${namesOf(c,no)} ${no.length>1?'do':'does'} NOT know this, does not suspect it, and never says or senses anything that points to it. `:''}${mine?'':`${me} does not know this either: whoever knows it keeps it hidden from ${me}.`}`.trimEnd())}
   return L.length?'# Who knows what\n'+L.join('\n'):''};
 const newsNote=(ch,c,who,upto)=>{const ids=ch.msgs.slice(Math.max(0,upto-3),upto).map(m=>m.id),l=[];for(const s of ch.secrets||[]){const x=who.filter(y=>s.told?.[y]&&ids.includes(s.told[y]));if(x.length)l.push(`${namesOf(c,x)} ${x.length>1?'have':'has'} only just learned this: ${s.t}`)}return l.length?`(${l.join(' ')} It is news. Let that be felt, in a way that fits the character.)`:''};
+/* a secret stays a secret */
+// words between quotes are said out loud; everything else somebody writes, only the writer and the reader know
+const heard=t=>{const s=String(t||''),q=s.match(/["“”„«][^"“”»\n]+(?:["“”»]|$)/g);return q?q.join('\n'):/\*[^*\n]+\*/.test(s)?s.replace(/\*[^*\n]*\*/g,' '):s};
+const closed=(ch,who)=>(ch.secrets||[]).filter(s=>!who.some(x=>knows(ch,s,x))).map(clue).filter(Boolean);
+// your own message, for people who do not know the secret: what you say stays, a thought or a gesture that tells too much goes
+const veilOwn=(t,ch,who)=>{const l=closed(ch,who);if(!l.length||!l.some(r=>r.test(t)))return t;return t.split('\n').map(line=>line.split(/(["“”„«][^"“”»\n]+(?:["“”»]|$))/).map((x,i)=>i%2||!l.some(r=>r.test(x))?x:/["“”„«]/.test(line)||/\*/.test(x)?dropWords(x,l):x).join('')).join('\n').replace(/[ \t]{2,}/g,' ').trim()||'*…*'};
+const dropWords=(x,l)=>{const star=(x.match(/\*/g)||[]).length,keep=x.replace(/\*/g,'').split(/(?<=[.!?…])\s+/).filter(y=>!l.some(r=>r.test(y))).join(' ').trim();return !/[\p{L}\p{N}]/u.test(keep)?' ':star?` *${keep}* `:` ${keep} `};
+const listeners=(ch,c,sms)=>c.gm?[]:sms?.who||(sms&&groupOf(ch,sms)?groupOf(ch,sms).who:sms?[byId(c,sms)?sms:'main']:present(ch));
+// the last way out: an answer that still gives it away loses only those sentences
+const cutLeak=(t,rs)=>{const bad=x=>rs.some(r=>r.test(x)),out=t.split('\n').map(line=>{if(!bad(line))return line;const nm=line.match(/^\s*\*\*[^*\n]+:\*\*\s*|^\s*\[text\]\s*/)?.[0]||'';return nm+(line.slice(nm.length).match(/\*[^*]+\*|["“][^"”]+["”]|[^*"“]+/g)||[]).map(p=>{if(!bad(p))return p;const a=/^[*"“]/.test(p)?p[0]:'',b=a?p.at(-1):'',k=(a?p.slice(1,-1):p).split(/(?<=[.!?…])\s+/).filter(x=>!bad(x)).join(' ').trim();return k?a+k+b:''}).join('').replace(/ {2,}/g,' ').trim()}).join('\n').replace(/\n{3,}/g,'\n\n').trim();return out.replace(/[^\p{L}]/gu,'').length>25?out:''};
+// you said it out loud yourself: then the app does not need an AI to ask who knows it now
+const saidIt=(ch,m)=>{const c=D.chars.get(ch.char),i=ch.msgs.indexOf(m),u=ch.msgs[i-1];if(!c||c.gm||ch.casual||!u||u.role!=='user'||u.kind||u.foe)return;const h=u.sms||u.call?txt(u):heard(txt(u)),out=m.out?.[m.sel]||[];
+  for(const s of ch.secrets||[]){const r=clue(s);if(!r||!knows(ch,s,'me')||!r.test(h))continue;for(const x of witness(ch,m))if(byId(c,x)&&!knows(ch,s,x)&&!out.some(o=>o.s===s.id&&o.who===x)&&!ch.msgs.slice(Math.max(0,i-12),i).some(y=>(y.out?.[y.sel]||[]).some(o=>o.s===s.id&&o.who===x&&o.no)))out.push({s:s.id,who:x})}
+  if(out.length)(m.out||={})[m.sel]=out};
+// "Luxor is the crown prince and must marry Draconia" holds two secrets
+const halves=(s,h)=>{const m=s.t.match(/^(.*?[^,]),?\s+(?:and|en)\s+(.+)$/i);if(!m)return [s.t,''];const who=m[1].match(/^\s*(\p{Lu}[\p{L}'’]*(?:\s+\p{Lu}[\p{L}'’]*)*)/u)?.[1]||'',b=/^\p{Lu}|^(?:he|she|they|his|her|their|it)\b/u.test(m[2])?m[2]:(who?who+' ':'')+m[2],A=m[1].trim().replace(/[.]?$/,'.'),B=cap(b.trim()).replace(/[.]?$/,'.'),n=t=>overlap(bigWords(t),bigWords(h));return n(B)>n(A)?[B,A]:[A,B]};
+const partDlg=(ch,m,i)=>{const o=m.out?.[m.sel]?.[i],s=o&&(ch.secrets||[]).find(x=>x.id===o.s);if(!s)return;const c=D.chars.get(ch.char),all=outFor(ch,m,i).map(y=>y.who),n=namesOf(c,all),kn=all.length>1?'know':'knows',u=ch.msgs[ch.msgs.indexOf(m)-1],h=heard(txt(u||m)),[a,b]=halves(s,h),ws=String(s.words||'').split(',').map(x=>x.trim()).filter(Boolean),inB=w=>new RegExp(`(?<![\\p{L}])${rxe(w)}`,'iu').test(b),B=ws.filter(w=>inB(w)&&!new RegExp(`(?<![\\p{L}])${rxe(w)}`,'iu').test(h)),A=ws.filter(w=>!B.includes(w));
+  open(`<h3>${esc(n)} ${kn} a part</h3><p class="soft">The app makes two secrets out of it.</p><label for="pa">${esc(n)} ${kn} this now</label><textarea id="pa" rows="2">${esc(a)}</textarea><label for="pb">This is still a secret</label><textarea id="pb" rows="2" placeholder="What is not known yet?">${esc(b)}</textarea><label for="pw">Words that give the rest away</label><input id="pw" autocomplete="off" value="${esc(B.join(', '))}"><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Save</button></div>`,f=>{const q=x=>f.querySelector(x);q('#no').onclick=shut;f.onsubmit=e=>{e.preventDefault();const x=q('#pa').value.trim(),y=q('#pb').value.trim(),w=q('#pw').value.trim();if(!x||!y)return toast('Fill in both parts first.');const W=w.split(',').map(z=>z.trim().toLowerCase());
+    ch.secrets.push({id:uid(),t:y,who:[...s.who],words:w,...(s.told?{told:{...s.told}}:{})});s.t=x;s.words=[...A,...B].filter(z=>!W.includes(z.toLowerCase())).join(', ');for(const y of all)(s.told||={})[y]=ch.msgs.at(-1).id;saveChat(ch);shut();drawChat();toast(`${n} ${kn} that part now`)}})};
 /* bodies */
 const HUMAN=/^\W*(?:a )?(?:human|mens|man|woman)\W*$/i;
 const bodyOf=x=>{if(!x)return '';const q=x.q||split(x.desc||''),b=String(q.body||''),s=b||String(q.species||'');return /\b(?:four legs|four-legged|all fours|quadruped)\b/i.test(s)?'four':/\b(?:animal person|anthro\w*)\b/i.test(s)?'anthro':''};
 const bodyRule=x=>({four:`${x.name} has the body of an animal and walks on four legs: no hands, fingers, arms or human skin. ${first(x.name)} picks things up with the mouth, and pushes or holds them with a leg.`,anthro:`${x.name} is an animal person on two legs: never human skin, a human face or human feet. Name the parts that belong to this body, such as fur, scales or feathers, ears, muzzle, claws and tail.`}[bodyOf(x)]||'');
 const bodyNote=l=>{const t=l.map(x=>({four:`${first(x.name)} has four legs and no hands`,anthro:`${first(x.name)} is an animal person, without human skin`}[bodyOf(x)])).filter(Boolean);return t.length?`(Keep the bodies right: ${t.join('; ')}.)`:''};
 /* a last look at the answer: a slip gives one silent new try */
-const flawOf=(ch,m,c,p)=>{if(m.foe||m.kind)return '';const t=txt(m),before=ch.msgs.slice(Math.max(0,ch.msgs.indexOf(m)-8),ch.msgs.indexOf(m)).map(txt).join('\n'),parts=segs(m,c,p);
-  for(const s of ch.secrets||[]){const r=clue(s);if(!r||r.test(before))continue;for(const x of parts){const id=x.who===c?'main':x.who.id;if(!knows(ch,s,id)&&r.test(x.text))return `${first(x.who.name)} cannot know or suspect this, so leave out “${x.text.match(r)[0]}” and everything that points to it`}}
+const flawOf=(ch,m,c,p)=>{if(m.foe||m.kind)return '';const t=txt(m),before=ch.msgs.slice(Math.max(0,ch.msgs.indexOf(m)-24),ch.msgs.indexOf(m)).filter(x=>x.kind!=='scene').map(x=>x.role==='user'&&!x.sms?heard(txt(x)):txt(x)).join('\n').toLowerCase(),parts=segs(m,c,p);
+  for(const s of ch.secrets||[]){const r=clue(s);if(!r)continue;const all=new RegExp(r.source,'giu');for(const x of parts){const id=x.who===c?'main':x.who.id,w=knows(ch,s,id)?null:(x.text.match(all)||[]).find(y=>!before.includes(y.toLowerCase().replace(/(?:['’]s|s)$/,'')));if(w)return {leak:w,why:`${first(x.who.name)} cannot know or suspect this, so leave out “${w}” and everything that points to it`}}}
   if(m.sms)return '';for(const x of parts){const y=x.text.replace(/["“][^"”\n]*["”]?/g,' '),bad=(who,w)=>{const b=bodyOf(who),h=b&&y.match(new RegExp(`\\b${w} (?:\\p{L}+ ){0,2}?(?:${b==='four'?'hands?|fingers?|fingertips|arms?|fists?|skin':'(?:human |bare )?skin|fingernails'})\\b`,'iu'));return h?`${first(who.name)} ${b==='four'?'has four legs and no hands, fingers or arms':'is an animal person and has no human skin'}, so “${h[0]}” is wrong`:''},e=bad(x.who,'my')||bad(p,'your');if(e)return e}return ''};
 /* the bookkeeping: after a few answers the AI picks out what is worth remembering */
 const noting=new Set();
@@ -2233,14 +2258,15 @@ Good: a favorite drink or dish, a nickname, a promise, a plan, a gift, a joke th
 Not good: what they do or feel at this moment, moves in a fight, sexual details, plain small talk, and what is already on the list.
 Write at most two lines, in this form:
 REMEMBER: one short sentence with names, in ${S.lang==='nl'?'Dutch':S.lang==='en'?'English':'the language of the story'}
-Most parts have nothing special. Then write only: NOTHING${ask.length?`\nAlso look at the secrets. Only when somebody clearly heard or saw the whole truth of it in this part, add a line: TOLD: the number, the name of who knows it now`:''}${planAsk(ch)}`},{role:'user',content:`${has.length?`ALREADY ON THE LIST\n${has.slice(-25).map(f=>'- '+f.t).join('\n')}\n\n`:''}${ask.length?`SECRETS\n${ask.map((s,i)=>`${i+1}. ${s.t} (not known by ${namesOf(c,r.w.filter(x=>!knows(ch,s,x)))})`).join('\n')}\n\n`:''}THIS PART\n${r.l.map(x=>told(x,c,p).slice(0,900)).join('\n\n').slice(-6000)}`}],{max:150,temp:.2});
+Most parts have nothing special. Then write only: NOTHING${ask.length?`\nAlso look at the secrets. Only when somebody clearly heard or saw the truth of it, or the most important part, add a line: TOLD: the number, the name of who knows it now`:''}${planAsk(ch)}`},{role:'user',content:`${has.length?`ALREADY ON THE LIST\n${has.slice(-25).map(f=>'- '+f.t).join('\n')}\n\n`:''}${ask.length?`SECRETS\n${ask.map((s,i)=>`${i+1}. ${s.t} (not known by ${namesOf(c,r.w.filter(x=>!knows(ch,s,x)))})`).join('\n')}\n\n`:''}THIS PART\n${r.l.map(x=>told(x,c,p).slice(0,900)).join('\n\n').slice(-6000)}`}],{max:150,temp:.2});
       if(!ch.msgs.includes(z)||z.sel!==slot)continue;const got=[],out=[],pls=[];for(const s of t.split('\n')){const pn=pls.length?null:planRead(ch,s,z);if(pn)pls.push(pn);const y=s.match(/^\W*REMEMBER\W*:\s*(.+)$/i);if(y&&S.small!==false&&got.length<2){const v=y[1].replace(/\*+/g,'').trim().slice(0,200),b=bigWords(v);if(b.size>1&&!/^nothing\b/i.test(v)&&!has.concat(got).some(f=>{const o=bigWords(f.t);return overlap(b,o)/Math.min(b.size,o.size||1)>.7}))got.push({id:uid(),t:v,who:r.w})}
         const u=s.match(/^\W*TOLD\W*:\s*(\d+)\W+(.+)$/i),q=u&&ask[u[1]-1];if(q)for(const x of r.w)if(!knows(ch,q,x)&&u[2].toLowerCase().includes(first(byId(c,x).name).toLowerCase()))out.push({s:q.id,who:x})}
-      if(got.length)(z.facts||={})[slot]=got;if(out.length)(z.out||={})[slot]=out;if(pls.length)(z.plans||={})[slot]=pls;marks.push(z)}
+      if(got.length)(z.facts||={})[slot]=got;if(out.length)(z.out||={})[slot]=[...(z.out[slot]||[]),...out.filter(o=>!(z.out[slot]||[]).some(y=>y.s===o.s&&y.who===o.who))];if(pls.length)(z.plans||={})[slot]=pls;marks.push(z)}
     if(ch.msgs.includes(m))m.noted=1;await put('chats',ch);if(cur===ch&&marks.some(z=>z.out?.[z.sel]?.length||z.plans?.[z.sel]?.length)&&job?.ch!==ch){const s=near();drawChat();if(s)down()}}catch{}finally{noting.delete(ch.id)}};
 // "Silver may know it now"
-const outCard=(ch,m)=>{const c=D.chars.get(ch.char);return (m.out?.[m.sel]||[]).map((o,i)=>{const s=(ch.secrets||[]).find(x=>x.id===o.s),x=byId(c,o.who);return s&&x&&!o.no&&!knows(ch,s,o.who)?`<div class="knw">${LOCK}<p><b>Does ${esc(first(x.name))} know it now?</b><br>${esc(s.t)}</p><div><button data-a="notyet" data-o="${i}">Not yet</button><button class="main" data-a="knows" data-o="${i}">Yes</button></div></div>`:''}).join('')};
-const outTap=(ch,m,i,yes)=>{const o=m.out?.[m.sel]?.[i],s=o&&(ch.secrets||[]).find(x=>x.id===o.s);if(!s)return;if(yes)(s.told||={})[o.who]=ch.msgs.at(-1).id;else o.no=1;saveChat(ch);drawChat();if(yes)toast(`${first(byId(D.chars.get(ch.char),o.who).name)} knows it now`)};
+const outFor=(ch,m,i)=>{const l=m.out?.[m.sel]||[],o=l[i];return o?l.filter(y=>y.s===o.s&&!y.no&&byId(D.chars.get(ch.char),y.who)):[]};
+const outCard=(ch,m)=>{const c=D.chars.get(ch.char),done=new Set();return (m.out?.[m.sel]||[]).map((o,i)=>{const s=(ch.secrets||[]).find(x=>x.id===o.s);if(!s||o.no||done.has(o.s))return '';const l=outFor(ch,m,i).filter(y=>!knows(ch,s,y.who));if(!l.length)return '';done.add(o.s);return `<div class="knw">${LOCK}<p><b>${l.length>1?'Do':'Does'} ${esc(namesOf(c,l.map(y=>y.who)))} know it now?</b><br>${esc(s.t)}</p><div><button data-a="notyet" data-o="${i}">Not yet</button><button data-a="part" data-o="${i}">Only a part</button><button class="main" data-a="knows" data-o="${i}">Yes</button></div></div>`}).join('')};
+const outTap=(ch,m,i,yes)=>{const l=outFor(ch,m,i),s=l[0]&&(ch.secrets||[]).find(x=>x.id===l[0].s);if(!s)return;for(const o of l){if(yes){if(!knows(ch,s,o.who))(s.told||={})[o.who]=ch.msgs.at(-1).id}else o.no=1}saveChat(ch);drawChat();if(yes)toast(`${namesOf(D.chars.get(ch.char),l.map(o=>o.who))} ${l.length>1?'know':'knows'} it now`)};
 const LOCK=line('<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.500a4 4 0 0 1 8 0v3M12 14.500v2.500"/>');
 /* the screens */
 const peopleTicks=(c,on,me)=>`${me?`<label class="tick"><input type="checkbox" data-w="me" ${on.includes('me')?'checked':''}>${av(me)}<span>${esc(me.name)} (you)</span></label>`:''}${[['main',c],...itemsOf(c,'person').map(x=>[x.id,x])].map(([id,x])=>`<label class="tick"><input type="checkbox" data-w="${esc(id)}" ${on.includes(id)?'checked':''}>${av(x)}<span>${esc(x.name)}</span></label>`).join('')}`;
@@ -2548,7 +2574,8 @@ const pages={
     <div ${S.tts==='natural'?'hidden':''}><label for="s-voice">Voice</label><select id="s-voice" data-s="voice"></select></div>
     <label for="s-rate">Speed</label><select id="s-rate" data-s="rate">${opt({'0.8':'Slow','1':'Normal','1.2':'Fast'},S.rate)}</select>
     <label class="tick" style="margin-top:8px"><input type="checkbox" id="s-autoRead" data-s="autoRead" ${S.autoRead?'checked':''}> <span>Read new answers by itself</span></label><p><button id="s-hear">Listen to the voice</button></p>
-    <h2>Backup</h2><p class="soft">Everything is only in this browser. If you clear the browser data, it is gone, so save a copy now and then. Your API key is not in it.</p>
+    ${cloudBox()}
+    <h2>Backup</h2><p class="soft">${cloudOn()?'Dropbox keeps a copy too, but a file of your own is still wise now and then.':'Everything is only in this browser. If you clear the browser data, it is gone, so save a copy now and then.'} Your API key is not in it.</p>
     <div class="chips"><button id="s-out">Save a copy</button><button id="s-in">Put a copy back</button><input type="file" id="s-file" accept=".json,application/json" hidden></div>
     <h2>Other AI service</h2><label for="s-base">Address<br><small>Any service with an OpenAI-compatible API that allows browsers</small></label><input id="s-base" data-s="base" type="url" value="${esc(S.base)}">
     <h2>About the app</h2><p class="soft">Version ${BUILD}</p><p><button id="s-new">Look for a new version</button></p>
@@ -2562,6 +2589,7 @@ const wireLook=()=>{const again=()=>{const p=$('#page'),t=p.scrollTop;applyLook(
   $('#bgpick').onclick=()=>$('#bgf').click();$('#bgf').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{wall=await shrink(x,1280);put('kv',wall,'wall');again()}catch{toast('This picture cannot be opened.')}};
   const no=$('#bgno');if(no)no.onclick=()=>{wall='';del('kv','wall');again()};
   $('#l0').onclick=()=>{S.look={...LOOK0};again()}};
+const saveBackup=async()=>{const {key,credit,costs,warned,...s}=S,sounds={},photos={};for(const o of everybody())for(const k of o.photos||[]){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const w of [...D.worlds.values(),{items:[...D.chats.values()].filter(x=>x.mytune).map(x=>({own:x.mytune.key}))}])for(const x of [...w.items,...w.items.filter(x=>x.mytune).map(x=>({own:x.mytune.key})),...(w.tune?[{own:w.tune.key}]:[])])if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,photos,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
 const wireSettings=()=>{
   document.querySelectorAll('[data-s]').forEach(e=>e.oninput=()=>{const k=e.dataset.s;S[k]=e.type==='checkbox'?e.checked:NUM.has(k)?+e.value:e.value.trim();if(k==='base'||k==='key')models=null;saveS()});
   const voices=()=>{const s=$('#s-voice');if(!s)return;const l=(synth?.getVoices()||[]).sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));s.innerHTML=`<option value="">Standard voice</option>`+l.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===S.voice?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')};
@@ -2576,7 +2604,7 @@ const wireSettings=()=>{
   $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
     try{await call([{role:'user',content:'Say hi.'}],{max:200});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
     b.disabled=false;b.textContent='Test the connection'};
-  $('#s-out').onclick=async()=>{const {key,credit,costs,warned,...s}=S,sounds={},photos={};for(const o of everybody())for(const k of o.photos||[]){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const w of [...D.worlds.values(),{items:[...D.chats.values()].filter(x=>x.mytune).map(x=>({own:x.mytune.key}))}])for(const x of [...w.items,...w.items.filter(x=>x.mytune).map(x=>({own:x.mytune.key})),...(w.tune?[{own:w.tune.key}]:[])])if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,photos,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
+  $('#s-out').onclick=saveBackup;wireCloud();
   $('#s-in').onclick=()=>$('#s-file').click();
   $('#s-file').onchange=async e=>{const x=e.target.files[0];e.target.value='';if(!x)return;let j;try{j=JSON.parse(await x.text());if(j.app!=='nachtpraat')throw 0}catch{return toast('This is not a backup of this app.')}
     ask('Put this copy back?','Everything in the copy is added. What you already have is replaced by the version in the copy.','Put back',async()=>{
@@ -2596,6 +2624,7 @@ const modelDlg=async what=>{const eye=what==='vision';open(`<h3>Pick a model</h3
   try{await loadModels();if(f.isConnected)draw()}
   catch{if(f.isConnected){draw();box.insertAdjacentHTML('afterbegin','<p>The list of models could not be loaded. Type the exact model name in the search box.</p>')}}};
 const route=()=>{let h='';try{h=decodeURIComponent(location.hash.slice(1))}catch{}h={karakters:'characters',"persona's":'personas',instellingen:'settings'}[h]||h||'chats';const ch=h.startsWith('chat-')?D.chats.get(h.slice(5)):null,bk=h.startsWith('book-')?D.chats.get(h.slice(5)):null,per=h.startsWith('who-')?whoIs(h.slice(4)):null;
+  if(/^dropbox-[a-z0-9]+$/i.test(h)){const k=h.slice(8);location.replace('#settings');if(cloudOn())toast('This device is connected already.');else setTimeout(()=>{$('#cl')?.scrollIntoView();cloudDlg(k)},300);return}
   if(per?.o.gm){location.replace('#world-'+per.o.world);return}
   const col=ch||bk?D.chars.get((ch||bk).char)?.theme:per?.kind==='chars'?per.o.theme:isAdv(per?.world)||h.startsWith('world-')&&isAdv(D.worlds.get(h.slice(6)))?'grove':'';if((THEMES[col]?col:'')!==theme)applyLook(col);
   if(ear&&bk!==ear.ch)earOff();if(!bk&&reading){reading=null;$('#book').hidden=true;$('#book').innerHTML=''}
@@ -2637,6 +2666,109 @@ $('#page').onclick=e=>{const b=e.target.closest('button');if(!b)return;const d=b
 addEventListener('hashchange',()=>{if(dlg.open)shut();$('#page').scrollTop=0;route()});
 addEventListener('pagehide',hush);
 
+/* ---------- the same stories on every device, through your own Dropbox ---------- */
+// every character, persona, world and story is one small file. Only what changed goes over the line.
+const CLOUD={app:'',refresh:'',cursor:'',files:{},gone:{},at:0,go:null}; // belongs to this device and stays here
+const cloudAt=new Map(); // what changed here and still has to go up: path -> when
+let cloudTok=null,cloudRun=null,cloudT=0,cloudErr='',cloudN='',cloudUp=false;
+const cloudOn=()=>!!CLOUD.refresh;
+const saveCloud=()=>idb?tx('kv','readwrite',s=>s.put(JSON.parse(JSON.stringify(CLOUD)),'cloud')).catch(()=>{}):Promise.resolve();
+// your instructions and feedback go along; the look, the key and the credit belong to one device
+const SHARED=['notes','lessons','me','lang','len','temp','every','recap','small','books'],sharedS=()=>Object.fromEntries(SHARED.map(k=>[k,S[k]??null]));
+const STORE={chats:'chats',chars:'chars',personas:'personas'};
+const pathOf=(store,key)=>{key=String(key);if(STORE[store])return /^[\w-]+$/.test(key)?`/${store}/${key}.json`:'';if(store!=='kv')return '';if(key==='settings')return '/settings.json';const m=key.match(/^(world|snd|pic):([\w-]+)$/);return !m?'':m[1]==='world'?`/worlds/${m[2]}.json`:`/files/${m[1]}_${m[2]}`};
+const partsOf=p=>{const m=p.match(/^\/(chats|chars|personas|worlds)\/([\w-]+)\.json$/);return m?{kind:m[1],id:m[2]}:null};
+const contentOf=p=>{if(p==='/settings.json')return JSON.stringify(sharedS());const x=partsOf(p),o=x&&D[x.kind].get(x.id);return o?JSON.stringify(o):null};
+const sumOf=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return (4294967296*(2097151&b)+(a>>>0)).toString(36)+s.length.toString(36)};
+const blobRefs=()=>new Set([...everybody().flatMap(o=>o.photos||[]),...[...D.worlds.values()].flatMap(w=>[...w.items.flatMap(x=>[x.own,x.mytune?.key]),w.tune?.key]),...[...D.chats.values()].map(x=>x.mytune?.key)].filter(Boolean));
+// called by every save and every delete
+const cloudMark=(store,key,gone)=>{if(!cloudUp||!cloudOn())return;const p=pathOf(store,key);if(!p)return;if(gone){if(p.startsWith('/files/'))return;cloudAt.delete(p);CLOUD.gone[p]=Date.now();saveCloud()}else{delete CLOUD.gone[p];cloudAt.set(p,Date.now())}cloudSoon(3500)};
+const cloudSoon=ms=>{clearTimeout(cloudT);cloudT=setTimeout(()=>cloudSync(),ms)};
+/* talking to Dropbox */
+const nap=ms=>new Promise(ok=>setTimeout(ok,ms)),offline=()=>Object.assign(Error('No internet. It goes on by itself later.'),{off:1});
+const cloudAuth=async()=>{if(cloudTok&&cloudTok.until>Date.now()+6e4)return cloudTok.t;let r;try{r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'refresh_token',refresh_token:CLOUD.refresh,client_id:CLOUD.app})})}catch{throw offline()}
+  const j=await r.json().catch(()=>({}));if(!r.ok){if(/invalid_grant|invalid_client/.test(j.error||'')){CLOUD.refresh='';CLOUD.cursor='';saveCloud();throw Error('Dropbox asks you to connect again.')}throw Error('Dropbox does not answer well right now. It tries again later.')}cloudTok={t:j.access_token,until:Date.now()+(+j.expires_in||14000)*1000};return cloudTok.t};
+const cloudCall=async(url,make,n=0)=>{const t=await cloudAuth();let r;try{r=await fetch(url,make(t))}catch{throw offline()}if(r.ok)return r;
+  if(r.status===401&&!n){cloudTok=null;return cloudCall(url,make,1)}if((r.status===429||r.status>=500)&&n<5){await nap(Math.min(20,+r.headers.get('retry-after')||2*(n+1))*1000);return cloudCall(url,make,n+1)}
+  const s=await r.text().catch(()=>''),tag=s.match(/"error_summary"\s*:\s*"([^"]+)/)?.[1]||s.slice(0,200);throw Object.assign(Error(/insufficient_space/.test(tag)?'Your Dropbox is full.':/missing_scope|scope/.test(tag)?'Dropbox does not allow this yet. Tick files.content.write, files.content.read and files.metadata.read under Permissions, tap Submit, and connect again.':`Dropbox gave an error (${r.status}).`),{tag})};
+const boxApi=async(ep,body)=>(await cloudCall('https://api.dropboxapi.com/2/'+ep,t=>({method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},body:JSON.stringify(body)}))).json();
+const boxGet=async rev=>(await cloudCall('https://content.dropboxapi.com/2/files/download',t=>({method:'POST',headers:{Authorization:'Bearer '+t,'Dropbox-API-Arg':JSON.stringify({path:'rev:'+rev})}}))).blob();
+const boxPut=async(path,blob,rev)=>(await cloudCall('https://content.dropboxapi.com/2/files/upload',t=>({method:'POST',headers:{Authorization:'Bearer '+t,'Content-Type':'application/octet-stream','Dropbox-API-Arg':JSON.stringify({path,mode:rev?{'.tag':'update',update:rev}:'add',autorename:false,mute:true})},body:blob}))).json();
+const pack=async s=>{try{return await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).blob()}catch{return new Blob([s])}};
+const unpack=async b=>{const h=new Uint8Array(await b.slice(0,2).arrayBuffer());return h[0]===31&&h[1]===139?new Response(b.stream().pipeThrough(new DecompressionStream('gzip'))).text():b.text()};
+/* putting something from the other device in its place */
+const cloudBusy=()=>!!job||!!dlg.open||noting.size>0||picked;
+const quietTime=async()=>{for(let i=0;cloudBusy();i++){if(i>400)throw Object.assign(Error(''),{later:1});await nap(700)}};
+const adopt=(p,data)=>{if(p==='/settings.json'){for(const k of SHARED)if(data[k]!=null)S[k]=data[k];return tx('kv','readwrite',s=>s.put({...S},'settings'))}const {kind,id}=partsOf(p),old=D[kind].get(id);if(kind==='chats'){data.msgs||=[];data.keys||=[];data.autoLog||=[]}if(kind==='worlds')data.items||=[];
+  if(old){for(const k in old)delete old[k];Object.assign(old,data)}else D[kind].set(id,data);const o=D[kind].get(id);return kind==='worlds'?tx('kv','readwrite',s=>s.put(o,'world:'+id)):tx(kind,'readwrite',s=>s.put(o,id))};
+const unload=p=>{const {kind,id}=partsOf(p)||{};if(!kind)return;D[kind].delete(id);return kind==='worlds'?tx('kv','readwrite',s=>s.delete('world:'+id)):tx(kind,'readwrite',s=>s.delete(id))};
+const sameText=(l,k='text')=>{const m=new Map();for(const x of l)m.set(typeof x==='string'?x:x[k]||x.k||x.id,x);return [...m.values()]};
+// both devices changed the same thing since they last saw each other: nothing you wrote may get lost
+const mergeIn=async(p,data,when)=>{const mine=cloudAt.get(p)||0,x=partsOf(p);
+  if(p==='/settings.json'){const a=sharedS(),newer=mine>when;await adopt(p,{...(newer?{...data,...a}:{...a,...Object.fromEntries(Object.entries(data).filter(e=>e[1]!=null))}),notes:sameText([...(data.notes||[]),...(a.notes||[])]),lessons:sameText([...(data.lessons||[]),...(a.lessons||[])]).slice(-20)});return 'both'}
+  const o=D[x.kind].get(x.id);
+  if(x.kind==='chats'){const a=o.msgs,b=data.msgs||[];let n=0;while(n<a.length&&n<b.length&&a[n].id===b[n].id)n++;if(n===a.length&&n===b.length)return (o.at||0)>=(data.at||0)?'mine':'theirs';if(n===a.length)return 'theirs';if(n===b.length)return 'mine';
+    const c={...data,id:uid(),title:(data.title||D.chars.get(data.char)?.name||'Story')+' (other version)'};delete c.mytune;D.chats.set(c.id,c);await tx('chats','readwrite',s=>s.put(c,c.id));cloudAt.set(pathOf('chats',c.id),Date.now());cloudFork=true;return 'mine'}
+  if(x.kind==='worlds'){const win=mine>when?o:data,lose=win===o?data:o,w={...win,items:[...(win.items||[]),...(lose.items||[]).filter(i=>!(win.items||[]).some(j=>j.id===i.id))]};const days=[...(win.days||[]),...(lose.days||[]).filter(i=>!(win.days||[]).some(j=>j.id===i.id))];if(days.length)w.days=days;await adopt(p,structuredClone(w));return 'both'}
+  return mine>when?'mine':'theirs'};
+let cloudFork=false;
+const cloudPull=async()=>{const seen=new Map(),ask0=()=>CLOUD.cursor?boxApi('files/list_folder/continue',{cursor:CLOUD.cursor}):boxApi('files/list_folder',{path:'',recursive:true,limit:1500});let j;
+  try{j=await ask0()}catch(e){if(!/reset|expired|malformed/.test(e.tag||''))throw e;CLOUD.cursor='';j=await ask0()}
+  for(;;){for(const e of j.entries||[])if(e['.tag']==='file')seen.set(e.path_display,e);if(!j.has_more)break;j=await boxApi('files/list_folder/continue',{cursor:j.cursor})}
+  const todo=[];for(const [p,e] of seen){if(CLOUD.files[p]?.r===e.rev)continue;if(/^\/files\/(?:snd|pic)_[\w-]+$/.test(p))CLOUD.files[p]={r:e.rev,h:'1'};else if(p==='/settings.json'||partsOf(p))todo.push([p,e])}
+  const got=[];let k=0,done=0;await Promise.all([0,1,2,3].map(async()=>{while(k<todo.length){const [p,e]=todo[k++];let d;try{d=JSON.parse(await unpack(await boxGet(e.rev)))}catch(x){if(x instanceof SyntaxError)continue;throw x}got.push([p,e,d]);cloudSay(todo.length>3?`Getting ${++done} of ${todo.length}`:'')}}));
+  if(got.length)await quietTime();const changed=new Set();
+  for(const [p,e,d] of got.sort((a,b)=>'cpwsh'.indexOf(a[0][1])-'cpwsh'.indexOf(b[0][1]))){const when=Date.parse(e.client_modified||e.server_modified)||0;if(!d||typeof d!=='object')continue;
+    if(d.gone){CLOUD.files[p]={r:e.rev,h:'',g:1};delete CLOUD.gone[p];if(contentOf(p)!==null&&!cloudAt.has(p)){await unload(p);changed.add(p)}continue}
+    const x=partsOf(p);if(x&&d.id!==x.id)continue;delete CLOUD.gone[p];const here=contentOf(p),there=JSON.stringify(d);let r='theirs';if(here===there)r='same';else if(here!==null&&cloudAt.has(p))r=await mergeIn(p,d,when);
+    if(r==='theirs')await adopt(p,d);if(r!=='mine')changed.add(p);if(r==='same')changed.delete(p);CLOUD.files[p]={r:e.rev,h:r==='theirs'||r==='same'?sumOf(contentOf(p)):''};if(r==='theirs'||r==='same')cloudAt.delete(p);else if(!cloudAt.has(p))cloudAt.set(p,Date.now())}
+  // photos and sounds that something here needs
+  const have=new Set([...await tx('kv','readonly',s=>s.getAllKeys(IDBKeyRange.bound('snd:','snd:\uffff'))),...await tx('kv','readonly',s=>s.getAllKeys(IDBKeyRange.bound('pic:','pic:\uffff')))]),miss=[...blobRefs()].filter(x=>!have.has(x)&&CLOUD.files[pathOf('kv',x)]);let n=0;
+  for(const x of miss){cloudSay(`Getting photos and sounds, ${++n} of ${miss.length}`);const b=await boxGet(CLOUD.files[pathOf('kv',x)].r),type=await kindOf(b);await tx('kv','readwrite',s=>s.put(new Blob([b],{type}),x));changed.add('pic')}
+  CLOUD.cursor=j.cursor;await saveCloud();if(changed.size){await mark();cloudFresh(changed)}return changed};
+const kindOf=async b=>{const h=new Uint8Array(await b.slice(0,12).arrayBuffer()),s=String.fromCharCode(...h);return h[0]===255&&h[1]===216?'image/jpeg':s.startsWith('\x89PNG')?'image/png':s.slice(8,12)==='WEBP'?'image/webp':s.startsWith('RIFF')?'audio/wav':s.startsWith('OggS')?'audio/ogg':s.slice(4,8)==='ftyp'?'audio/mp4':s.startsWith('fLaC')?'audio/flac':'audio/mpeg'};
+const cloudPush=async()=>{let again=false;const l=[...cloudAt.keys()].sort((a,b)=>b.startsWith('/files/')-a.startsWith('/files/')),many=l.length+Object.keys(CLOUD.gone).length;let n=0;
+  for(const p of l){n++;const f=CLOUD.files[p];let blob,h;
+    if(p.startsWith('/files/')){if(f){cloudAt.delete(p);continue}const m=p.match(/\/(snd|pic)_(.+)$/),b=await tx('kv','readonly',s=>s.get(m[1]+':'+m[2]));if(!b){cloudAt.delete(p);continue}blob=b;h='1'}
+    else{const s=contentOf(p);if(s===null){cloudAt.delete(p);continue}h=sumOf(s);if(f&&f.h===h){cloudAt.delete(p);continue}blob=await pack(s)}
+    if(many>3)cloudSay(`Sending ${n} of ${many}`);
+    try{const r=await boxPut(p,blob,f?.r);CLOUD.files[p]={r:r.rev,h};if(h==='1'||sumOf(contentOf(p)??'')===h)cloudAt.delete(p);if(n%15===0)await saveCloud()}catch(e){if(!/conflict/.test(e.tag||''))throw e;if(h==='1'){CLOUD.files[p]||={r:'',h:'1'};cloudAt.delete(p)}else again=true}}
+  for(const [p,t] of Object.entries(CLOUD.gone)){const f=CLOUD.files[p];if(f&&!f.g)try{const r=await boxPut(p,await pack(JSON.stringify({gone:t})),f.r);CLOUD.files[p]={r:r.rev,h:'',g:1}}catch(e){if(!/conflict/.test(e.tag||''))throw e;again=true;continue}delete CLOUD.gone[p]}
+  await saveCloud();return again};
+// what is different here from the last time we looked: after a restart, or the first time
+const cloudScan=()=>{for(const [k,m] of [['chats',D.chats],['chars',D.chars],['personas',D.personas],['worlds',D.worlds]])for(const [id,o] of m){const p=k==='worlds'?pathOf('kv','world:'+id):pathOf(k,id),f=CLOUD.files[p];if(p&&!cloudAt.has(p)&&(!f||f.h!==sumOf(JSON.stringify(o))))cloudAt.set(p,k==='chats'?o.at||0:f?CLOUD.at+1:0)}
+  const f=CLOUD.files['/settings.json'];if(!f||f.h!==sumOf(contentOf('/settings.json')))cloudAt.set('/settings.json',f?CLOUD.at+1:0);for(const x of blobRefs()){const p=pathOf('kv',x);if(p&&!CLOUD.files[p])cloudAt.set(p,0)}};
+const cloudSync=()=>{if(!cloudOn()||!cloudUp||!idb)return Promise.resolve();if(cloudRun)return cloudRun;if(!navigator.onLine){cloudErr='No internet. It goes on by itself later.';cloudShow();return Promise.resolve()}
+  const go=async()=>{cloudErr='';if(job||dlg.open){cloudSoon(5000);return}clearTimeout(cloudT);
+    for(let i=0;i<4;i++){await cloudPull();if(!cloudAt.size&&!Object.keys(CLOUD.gone).length)break;if(!await cloudPush())break}
+    CLOUD.at=Date.now();await saveCloud();if(cloudFork){cloudFork=false;toast('One story went on on two devices. Both versions are in your list.')}};
+  return cloudRun=(navigator.locks?navigator.locks.request('bla-cloud',go):go()).catch(e=>{if(e.later)cloudSoon(5000);else{cloudErr=e.message||'It did not work. It tries again later.';if(!e.off)cloudSoon(60000)}}).finally(()=>{cloudRun=null;cloudN='';cloudShow();if(cloudAt.size&&!cloudErr)cloudSoon(4000)})};
+// show what came in, without disturbing what you are doing
+const cloudFresh=set=>{const h=pageNow();if(cur){if(!D.chats.has(cur.id)){cur=null;location.hash='chats';return toast('This story was deleted on your other device.')}const c=D.chars.get(cur.char),w=worldOf(c);if(set.has(`/chats/${cur.id}.json`)||set.has(`/chars/${cur.char}.json`)||w&&set.has(`/worlds/${w.id}.json`)){sel=null;const s=near();drawChat();if(s)down();if(set.has(`/chats/${cur.id}.json`))toast('This story is up to date with your other device')}return}
+  if(reading){if(!ear&&set.has(`/chats/${reading.ch.id}.json`)){const y=reading.at;drawBook(reading.ch);turnTo(y,true)}return}if(h==='settings'||h==='look'||$('#page').contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))return;const y=$('#page').scrollTop;route();$('#page').scrollTop=y};
+/* the screens */
+const cloudSay=t=>{cloudN=t;cloudShow()};
+const ago=t=>{const m=Math.round((Date.now()-t)/6e4);return m<1?'just now':m<60?`${plural(m,'minute')} ago`:m<1440?`${plural(Math.round(m/60),'hour')} ago`:`${plural(Math.round(m/1440),'day')} ago`};
+const cloudState=()=>cloudErr||(cloudRun?(cloudN||'Looking for changes')+'…':cloudAt.size?'Something still has to go up':CLOUD.at?`Up to date, ${ago(CLOUD.at)}`:'Connected');
+const cloudShow=()=>{const e=$('#cl-st');if(e){e.textContent=cloudState();e.classList.toggle('risk',!!cloudErr)}};
+const cloudBox=()=>`<h2 id="cl">Your stories on all your devices</h2>${cloudOn()?`<p id="cl-st" role="status" ${cloudErr?'class="risk"':''}>${esc(cloudState())}</p><p class="soft">Characters, worlds, stories, photos, sounds and your instructions go through your own Dropbox. Your API key, credit, colors and background stay on each device.</p><div class="chips"><button id="cl-now">Look now</button><button id="cl-other">Add another device</button><button id="cl-off" class="risk">Disconnect</button></div>`:`<p class="soft">Begin a story on your phone, and go on with it on your PC. This works through a free Dropbox account of your own.</p><p><button id="cl-on">Connect Dropbox</button></p>`}`;
+const homeUrl=()=>location.origin+location.pathname.replace(/index\.html$/,'');
+const wireCloud=()=>{const q=x=>$('#cl-'+x);if(q('on'))q('on').onclick=()=>cloudDlg();if(q('now'))q('now').onclick=()=>{cloudSync();cloudShow()};if(q('other'))q('other').onclick=()=>otherDlg();if(q('off'))q('off').onclick=()=>ask('Disconnect Dropbox?','Your stories stay on this device and in your Dropbox. They only stop following each other.','Disconnect',()=>{Object.assign(CLOUD,{refresh:'',cursor:'',files:{},gone:{},at:0});cloudAt.clear();cloudTok=null;cloudErr='';saveCloud();route();$('#cl')?.scrollIntoView()})};
+const copyBtn=(id,t)=>`<button type="button" data-copy="${esc(t)}" id="${id}">Copy</button>`,wireCopy=f=>f.addEventListener('click',async e=>{const b=e.target.closest('[data-copy]');if(!b)return;try{await navigator.clipboard.writeText(b.dataset.copy);b.textContent='Copied'}catch{toast('Copying did not work. Select the text yourself.')}});
+const cloudDlg=(key=CLOUD.app)=>open(`<h3>Connect Dropbox</h3>${key?'<p class="soft">Everything is ready. Dropbox asks you to log in and to allow it.</p>':`<p class="soft">You do these steps once. After that, every other device only needs one link.</p>
+  <ol class="steps"><li>Log in at <a href="https://www.dropbox.com/developers/apps/create" target="_blank" rel="noopener">this page of Dropbox</a>. A free account is enough.</li><li>Choose <b>Scoped access</b> and then <b>App folder</b>. Give it a name nobody else has, such as Bla-Bla and your name. Tap <b>Create app</b>.</li><li>Open the tab <b>Permissions</b>. Tick <b>files.metadata.read</b>, <b>files.content.write</b> and <b>files.content.read</b>. One that is ticked already is fine. Tap <b>Submit</b>.</li><li>Open the tab <b>Settings</b>. Put this address under <b>Redirect URIs</b> and tap <b>Add</b>:<div class="cp"><code>${esc(homeUrl())}</code>${copyBtn('c1',homeUrl())}</div></li><li>Copy the <b>App key</b> on that same page and put it here. Never the App secret.</li></ol>`}
+  <label for="ck">App key</label><input id="ck" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(key)}"><p class="soft">The first time, save a backup before you connect. <button type="button" id="cb">Save a backup</button></p><div class="foot"><button type="button" id="no">Cancel</button><button class="main">Connect</button></div>`,f=>{const q=x=>f.querySelector(x);wireCopy(f);q('#no').onclick=shut;q('#cb').onclick=async e=>{e.target.disabled=true;await saveBackup();e.target.textContent='Saved'};
+    f.onsubmit=async e=>{e.preventDefault();const k=q('#ck').value.trim();if(!/^[a-z0-9]{10,24}$/i.test(k))return toast('That is not an App key. It has about 15 letters and numbers.');
+      const v=[...crypto.getRandomValues(new Uint8Array(48))].map(x=>(x%36).toString(36)).join(''),st=uid()+uid(),b64=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v))))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      CLOUD.app=k;CLOUD.go={v,st,at:Date.now()};await saveCloud();location.href='https://www.dropbox.com/oauth2/authorize?'+new URLSearchParams({client_id:k,response_type:'code',token_access_type:'offline',code_challenge:b64,code_challenge_method:'S256',state:st,redirect_uri:homeUrl()})}});
+const otherDlg=()=>{const u=homeUrl()+'#dropbox-'+CLOUD.app;open(`<h3>Add another device</h3><p>Open this link on your other device, in the browser where you use the app. Then tap <b>Connect</b>.</p><div class="cp"><code>${esc(u)}</code>${copyBtn('c1',u)}</div><p class="soft">You can send it to yourself. It holds no password: Dropbox still asks you to log in.</p><div class="foot"><button class="main">Done</button></div>`,f=>{wireCopy(f);f.onsubmit=e=>{e.preventDefault();shut()}})};
+// Dropbox sends you back with a code in the address
+const cloudBack=async()=>{const u=new URLSearchParams(location.search),code=u.get('code'),st=u.get('state');if(!st||!code&&!u.get('error'))return false;window.history.replaceState(null,'',homeUrl()+'#settings');const g=CLOUD.go;CLOUD.go=null;if(!code||!g||g.st!==st){await saveCloud();toast(code?'That did not match. Tap Connect Dropbox again.':'Dropbox was not connected.');return true}
+  try{const r=await fetch('https://api.dropboxapi.com/oauth2/token',{method:'POST',body:new URLSearchParams({grant_type:'authorization_code',code,code_verifier:g.v,client_id:CLOUD.app,redirect_uri:homeUrl()})}),j=await r.json();if(!r.ok||!j.refresh_token)throw 0;Object.assign(CLOUD,{refresh:j.refresh_token,cursor:'',files:{},gone:{},at:0});cloudTok={t:j.access_token,until:Date.now()+(+j.expires_in||14000)*1000};toast('Dropbox is connected')}catch{toast('Dropbox was not connected. Check your internet and try it again.')}await saveCloud();return true};
+const cloudStart=async()=>{let back=false;try{Object.assign(CLOUD,await tx('kv','readonly',s=>s.get('cloud'))||{});back=await cloudBack()}catch{}return back};
+const cloudReady=back=>{if(back)$('#cl')?.scrollIntoView();cloudUp=true;if(cloudOn()){cloudScan();cloudSync();cloudShow()}};
+document.addEventListener('visibilitychange',()=>{if(cloudOn()&&cloudUp)cloudSync()});addEventListener('online',()=>cloudSync());setInterval(()=>{if(cloudOn()&&cloudUp&&!document.hidden&&!cloudErr)cloudSync()},20e3);
+
 /* ---------- start ---------- */
 // side characters used to live inside a character; now they live in a world
 const upgrade=async()=>{
@@ -2662,7 +2794,7 @@ const upgrade=async()=>{
     D.chars.set(c.id,c);put('chars',c);put('kv',1,'seeded')}
   try{Object.assign(drafts,JSON.parse(sessionStorage.drafts||'{}'));delete sessionStorage.drafts}catch{}
   try{rev=await tx('kv','readonly',s=>s.get('rev'))||'';if(!rev)await mark()}catch{}
-  route();
+  const back=idb?await cloudStart():false;route();if(idb)cloudReady(back);
   if(navigator.serviceWorker&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').catch(()=>{});
   setTimeout(wake,1500)})();
 setInterval(()=>{if(!document.hidden)lookForNew()},30*60e3);
