@@ -284,6 +284,7 @@ dialog.over form:focus,.mbig:focus{outline:none}.tick.mf{align-items:center;padd
 .whose{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 18px}.whose button{text-align:left;font-weight:400;white-space:normal;line-height:1.4;padding:8px 12px;border-radius:12px;min-height:44px;max-width:100%;overflow-wrap:anywhere}.whose button[aria-pressed=true]{background:var(--hot);color:var(--on)}.whol{display:flex;align-items:center;gap:8px;margin-top:14px}.whol .av{width:30px;height:30px;font-size:14px}
 /* tall portraits: keep the face in the round picture */
 img.av:not(.sq){object-position:50% 8%}
+.ntick{margin:0;padding:8px 4px 0 0;min-width:34px;min-height:44px}.ntick input{width:22px;height:22px;min-height:0}.nmove{position:sticky;bottom:0;background:var(--raise);border-radius:14px;padding:4px 14px 14px;margin:12px 0;z-index:2}.nmove[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -305,7 +306,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false,faces:'normal'};
 const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,small:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=58; // goes up with every version: the app compares it with the one online
+const BUILD=59; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -534,9 +535,9 @@ const system=(c,p,ch,upto=ch.msgs.length,sms=false)=>{
   if(clockOn(ch))L.push(timeText(ch,c,p,upto));
   if(bondOk(ch)){const x=bondText(ch,c,p,who9,upto);if(x)L.push(x)}
   if(!c.gm){const a=smallText(ch,c,p,who9,upto),b=secretText(ch,c,p,who9),d=[c,p,...here,...ton].filter((x,i,l)=>x&&l.indexOf(x)===i).map(bodyRule).filter(Boolean);if(d.length)L.push('# Bodies\n'+d.map(x=>'- '+x).join('\n'));if(a)L.push(a);if(b)L.push(b)}
-  if(S.notes.length)L.push('# Extra instructions from the user\n'+S.notes.map(x=>'- '+F(x)).join('\n'));
+  if(notesOf(ch).length)L.push('# Extra instructions from the user\n'+notesOf(ch).map(x=>'- '+F(x)).join('\n'));
   L.push(...feedback(c,p,ch,upto,minor).map(x=>c.gm?x:veil(x,ch,who9)));
-  if(c.gm&&S.notes.length)L.push('The way you tell the story as game master goes before the other writing rules.');
+  if(c.gm&&notesOf(ch).length)L.push('The way you tell the story as game master goes before the other writing rules.');
   return L.join('\n\n')};
 const history=(ch,sys,upto,sms=false,wide=0)=>{const who8=listeners(ch,D.chars.get(ch.char),sms),shy=closed(ch,who8).length;let room=(wide||S.ctx*3.5)-sys.length;const out=[],me=(personaOf(ch)?.name||'').split(/\s+/)[0],w=worn(ch,upto,me),c=D.chars.get(ch.char),nm=namer(c);
   for(let i=upto-1,n=0;i>=0;i--){const m=ch.msgs[i],role=m.foe?'user':m.role;let t=role==='user'||m.grp||m.call?txt(m):m.sms?onlyTexts(txt(m))||txt(m):freshen(txt(m),w,me);if(!t)continue;let gap8=m;if(shy&&m.kind==='scene'){t=veil(t,ch,who8)||(m.tw?'':'Some time has passed.');gap8={...m,gap:veil(m.gap||'',ch,who8)}}else if(shy&&role==='user'&&!m.foe&&!m.kind)t=veilOwn(t,ch,who8);if(m.foe)t='[event] '+foeWho(m.foe).name+': '+t;else if(m.kind==='scene')t='[scene] '+t+sceneMore(gap8);else if(m.kind==='call')t='[call] '+t+(m.call.on?` ${groupNames(c,m.call.who)} ${m.call.who.length>1?'are':'is'} somewhere else.${m.call.sp?' The phone is on speaker.':''}`:' The call is over.');else if(m.call&&role==='user')t='[on the phone] '+t;else if(m.kind==='event')t=evTold(c,personaOf(ch),m);else if(m.kind==='roll')t=rollAI(m.roll);else if(m.kind==='fight')t=fightAI(m);else if(m.fights?.[m.sel])t+=`\n[fight: ${crowd(m.fights[m.sel].foes).replace(/ ×(\d)/g,' x$1')}, ${m.fights[m.sel].threat}]`;else if(m.kind==='scroll')t=scrollAI(m,ch,personaOf(ch));else if(m.asks?.[m.sel]){const a=m.asks[m.sel];t+=`\n[roll: ${a.who==='me'?'':first(rollerOf(ch,a.who).name)+', '}${a.what}, ${hardName(a.need).toLowerCase()}]`}else if(m.grp&&role==='user')t=`[text to the group “${grpOf(ch,m).name}”: ${groupNames(c,m.grp.who)}] `+t;else if(m.sms&&role==='user')t=(m.sms!=='main'&&byId(c,m.sms)?`[text to ${byId(c,m.sms).name}] `:'[text] ')+t;else if(role!=='user'&&m.by&&byId(c,m.by)&&m.by!=='main'&&!nm(t.split('\n')[0]))t=`**${byId(c,m.by).name}:** `+t;room-=t.length;if(room<0&&n>=4)break;n++;
@@ -613,8 +614,8 @@ const sees=m=>(m.architecture?.input_modalities||[]).includes('image')&&(m.archi
 const eyes=async()=>{if(S.vision)return S.vision;const l=(await loadModels()).filter(sees);
   const m=l.find(m=>m.id==='google/gemini-3.5-flash-lite')||l.filter(m=>+m.pricing?.prompt>0).sort((a,b)=>a.pricing.prompt-b.pricing.prompt)[0];
   if(!m)throw Error('No model found that can look at photos. Pick one in Settings.');return m.id};
-const describe=async(pic,kind,name)=>{const what={person:'the person or fictional character: build, hair, face, clothes, striking details',place:'the place: layout, colors, light, furniture, atmosphere',thing:'the object: shape, color, material, symbols, condition, striking details'}[kind];
-  const t=(await call([{role:'user',content:[{type:'text',text:`This picture is a reference for an interactive story. Describe ${what}. ${name?`It is called "${name}".`:''} Write 3 to 5 plain sentences in ${S.lang==='nl'?'Dutch':'English'}, without introduction, headings or guesses about who it is.`},{type:'image_url',image_url:{url:pic}}]}],{model:await eyes(),max:1200,temp:.3})).trim();
+const describe=async(pic,kind,name)=>{const what={person:'only the person or fictional character: build, hair, face, eyes, clothes, striking details. If somebody holds something or an animal or toy is in the picture too, leave that out',pet:'the animal: kind and breed, size, fur, colors, ears, tail, collar, striking details',place:'the place: layout, colors, light, furniture, atmosphere',thing:'the object: shape, color, material, symbols, condition, striking details'}[kind];
+  const t=(await call([{role:'user',content:[{type:'text',text:`This picture is a reference for an interactive story. Describe ${what}. ${name?kind==='person'?`The name is "${name}"; use it only for the person, and do not read anything into the name.`:`It is called "${name}".`:''} Write 3 to 5 plain sentences in ${S.lang==='nl'?'Dutch':'English'}, without introduction, headings or guesses about who it is.`},{type:'image_url',image_url:{url:pic}}]}],{model:await eyes(),max:1200,temp:.3})).trim();
   if(!t)throw Error('The model gave no description. Try again or describe it yourself.');return t};
 
 /* ---------- age: the real one, and how old someone looks ---------- */
@@ -1104,17 +1105,29 @@ const newScene=(ch,pre)=>{const ck=clockOn(ch),t9=ck?timeAt(ch):0,gapOk=!advOf(c
       evPass(ch);if(ch.wheel)delete ch.wheel.wait;endCall(ch,'me',true);const m={id:uid(),role:'user',kind:'scene',alts:[v],sel:0,place:pl};if(W9){m.t=W9.get();m.tw=whenText(ch.clock,m.t);const x=daysSoon(ch,m.t,0)[0];if(x)m.fest=x[1].name}const g8=q('#bt')?.value.trim();if(g8)m.gap=g8;ch.msgs.push(m);opening=m.id;setTimeout(()=>{if(opening===m.id)opening=''},9000);ok=true;sel=null;saveChat(ch);shut();drawChat();down()}})};
 // cut a long text into sentences, but keep a quoted example together with what follows it
 const sentences=t=>{const out=[];for(const x of t.split(/(?<=[.!?]["”*)]*)\s+(?=["“*({A-Z])/)){const b=out.at(-1);if(b&&/["”]$/.test(b))out[out.length-1]+=' '+x;else out.push(x)}return out.map(x=>x.trim()).filter(Boolean)};
-const notesDlg=()=>open(`<h3>Extra instructions</h3><p class="soft">These go along with every answer, in all chats. One idea per line works best.</p><div id="nl"></div>
-  <label for="nx" id="nh">New instruction</label><textarea id="nx" rows="3" placeholder="For example: Keep actions short"></textarea><button type="button" class="main" id="na" style="margin-top:8px">Add</button>
-  <p class="soft">Paste several lines at once and each line becomes its own instruction.</p><div class="foot"><button class="main">Done</button></div>`,f=>{const q=x=>f.querySelector(x);let ed=-1;
-    const list=()=>{q('#nl').innerHTML=S.notes.map((t,i)=>`<div class="mem"><div style="white-space:pre-wrap">${esc(t)}${t.length>160&&sentences(t).length>1?`<br><button type="button" data-cut="${i}" style="font-size:14px;margin-top:6px">Split into ${sentences(t).length} lines</button>`:''}</div><button type="button" class="bare" data-e="${i}">Edit</button><button type="button" class="risk bare" data-x="${i}">Delete</button></div>`).join('')||'<p>No instructions yet.</p>'};
-    const clear=()=>{ed=-1;q('#nx').value='';q('#na').textContent='Add';q('#nh').textContent='New instruction'};list();
-    const add=()=>{const v=q('#nx').value.trim();if(!v){if(ed>=0)clear();return}if(ed>=0)S.notes[ed]=v;else S.notes.push(...v.split('\n').map(x=>x.replace(/^\s*[-•]\s+/,'').trim()).filter(x=>x&&!S.notes.includes(x)));saveS();clear();list()};
+/* ---------- extra instructions: for all chats, or for one story ---------- */
+const notesOf=ch=>[...S.notes,...(ch?.notes||[])];
+const storyName=ch=>ch.title||D.chars.get(ch.char)?.name||'A story';
+const notesDlg=ch=>{const story=ch&&!ch.casual&&D.chats.has(ch.id)?ch:null,stories=sorted(D.chats,(a,b)=>b.at-a.at).filter(x=>!x.casual&&D.chars.has(x.char)),at=id=>id==='all'?S.notes:(D.chats.get(id).notes||=[]),save=id=>id==='all'?saveS():saveChat(D.chats.get(id));
+  const opts=v=>`<option value="all" ${v==='all'?'selected':''}>All chats</option>`+stories.map(x=>`<option value="${esc(x.id)}" ${v===x.id?'selected':''}>Only ${esc(storyName(x))}</option>`).join('');
+  open(`<h3>Extra instructions</h3><p class="soft">These go along with every answer. An instruction can count for all chats, or only for one story. One idea per line works best.</p><div id="nl"></div>
+  <div id="nm" class="nmove" hidden><label for="nw" id="nc"></label><select id="nw">${opts(story?.id||'all')}</select><button type="button" class="main" id="ng" style="margin-top:8px">Move</button></div>
+  <label for="nx" id="nh">New instruction</label><textarea id="nx" rows="3" placeholder="For example: Keep actions short"></textarea>
+  <div id="nf"><label for="ny">For which chat?</label><select id="ny">${opts(story?.id||'all')}</select></div><button type="button" class="main" id="na" style="margin-top:8px">Add</button>
+  <p class="soft">Paste several lines at once and each line becomes its own instruction.</p><div class="foot"><button class="main">Done</button></div>`,f=>{const q=x=>f.querySelector(x);let ed=null;const on=new Set();
+    const boxes=()=>['all',...(story?[story]:stories).filter(x=>x.notes?.length).map(x=>x.id)];
+    const bar=()=>{q('#nm').hidden=!on.size;q('#nc').textContent=`Move ${plural(on.size,'instruction')} to`};
+    const list=()=>{q('#nl').innerHTML=boxes().map(b=>`<h2>${b==='all'?'For all chats':'Only in '+esc(storyName(D.chats.get(b)))}</h2>`+(at(b).map((t,i)=>{const k=b+':'+i;return `<div class="mem"><label class="ntick"><input type="checkbox" data-t="${esc(k)}" aria-label="Choose this instruction" ${on.has(k)?'checked':''}></label><div style="white-space:pre-wrap">${esc(t)}${t.length>160&&sentences(t).length>1?`<br><button type="button" data-cut="${esc(k)}" style="font-size:14px;margin-top:6px">Split into ${sentences(t).length} lines</button>`:''}</div><button type="button" class="bare" data-e="${esc(k)}">Edit</button><button type="button" class="risk bare" data-x="${esc(k)}">Delete</button></div>`}).join('')||'<p>No instructions yet.</p>')).join('');bar()};
+    const where=k=>{const i=k.lastIndexOf(':');return [k.slice(0,i),+k.slice(i+1)]};
+    const clear=()=>{ed=null;q('#nx').value='';q('#na').textContent='Add';q('#nh').textContent='New instruction';q('#nf').hidden=false};list();
+    const add=()=>{const v=q('#nx').value.trim();if(!v){if(ed)clear();return}const b=ed?ed[0]:q('#ny').value,l=at(b);if(ed)l[ed[1]]=v;else l.push(...v.split('\n').map(x=>x.replace(/^\s*[-•]\s+/,'').trim()).filter(x=>x&&!l.includes(x)));save(b);on.clear();clear();list()};
     q('#na').onclick=add;
-    q('#nl').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
-      if(d.x!==undefined){S.notes.splice(+d.x,1);clear()}else if(d.cut!==undefined){S.notes.splice(+d.cut,1,...sentences(S.notes[+d.cut]));clear()}
-      else{ed=+d.e;q('#nx').value=S.notes[ed];q('#na').textContent='Save change';q('#nh').textContent='Change instruction';q('#nx').focus();return}saveS();list()};
-    onClose=()=>{if(q('#nx').value.trim())add();if(!cur)route()};f.onsubmit=e=>{e.preventDefault();shut()}});
+    q('#ng').onclick=()=>{const to=q('#nw').value,took=[],from=new Set();for(const [b,i] of [...on].map(where).sort((a,b)=>b[1]-a[1])){if(b===to)continue;took.unshift(at(b).splice(i,1)[0]);from.add(b)}const l=at(to);for(const t of took)if(!l.includes(t))l.push(t);on.clear();if(took.length){for(const b of from)save(b);save(to);toast(`${plural(took.length,'instruction')} moved`)}clear();list()};
+    q('#nl').onchange=e=>{const k=e.target.dataset.t;if(!k)return;e.target.checked?on.add(k):on.delete(k);bar()};
+    q('#nl').onclick=e=>{const d=e.target.closest('button')?.dataset;if(!d)return;const [b,i]=where(d.x??d.cut??d.e);
+      if(d.x!==undefined){at(b).splice(i,1);clear()}else if(d.cut!==undefined){at(b).splice(i,1,...sentences(at(b)[i]));clear()}
+      else{ed=[b,i];q('#nx').value=at(b)[i];q('#na').textContent='Save change';q('#nh').textContent='Change instruction';q('#nf').hidden=true;q('#nx').focus();return}on.clear();save(b);list()};
+    onClose=()=>{if(q('#nx').value.trim())add();if(!cur)route()};f.onsubmit=e=>{e.preventDefault();shut()}})};
 const sceneDlg=ch=>{const c=D.chars.get(ch.char);if(!c)return;ch.scene||=[];const w=worldOf(c),again=()=>sceneDlg(ch);
   const tick=x=>`<div class="item"><label class="tick"><input type="checkbox" data-on="${esc(x.id)}" ${ch.scene.includes(x.id)?'checked':''}>${av(x,x.kind!=='person')}<span>${esc(x.name)}</span></label><div style="padding-left:34px">${x.kind==='person'?`<button type="button" data-say="${esc(x.id)}">Let react</button> `:''}<button type="button" class="bare" data-ed="${esc(x.id)}">Edit</button></div></div>`;
   const P=itemsOf(c,'person'),L=itemsOf(c,'place'),T=itemsOf(c,'thing'),A9=itemsOf(c,'pet');
@@ -1141,7 +1154,7 @@ const menuDlg=ch=>open(`<h3>Chat options</h3><label for="cn">Name of this chat</
   f.onsubmit=e=>{e.preventDefault();ch.title=f.querySelector('#cn').value.trim();ch.persona=f.querySelector('#cp').value;saveChat(ch);shut();drawChat()};
   f.querySelector('#ce').onclick=()=>{exportChat(ch);toast('The chat is saved in your downloads.')};
   f.querySelector('#cb').onclick=()=>{if(ch.msgs.length<2)return toast('This story still has to begin.');shut();location.hash='book-'+ch.id};
-  f.querySelector('#cx').onclick=notesDlg;
+  f.querySelector('#cx').onclick=()=>notesDlg(ch);
   f.querySelector('#cl').onclick=()=>{shut();location.hash='look-'+ch.id};
   f.querySelector('#cc').onclick=()=>{const c=D.chars.get(ch.char);if(c?.gm){shut();location.hash='world-'+c.world}else if(c)wizard('chars',c)};
   f.querySelector('#cd').onclick=()=>ask('Delete chat?','All messages and the memory of this chat disappear. This cannot be undone.','Delete',()=>{killChat(ch);location.hash='chats'})});
@@ -3323,7 +3336,7 @@ const pages={
     <label for="s-lang">Language of the answers</label><select id="s-lang" data-s="lang">${opt({auto:'Same language as me',nl:'Dutch',en:'English'},S.lang)}</select>
     <label for="s-len">Length of the answers</label><select id="s-len" data-s="len">${opt({kort:'Short',normaal:'Normal',lang:'Long'},S.len)}</select>
     <label for="s-temp">Creativity</label><select id="s-temp" data-s="temp">${opt({'0.6':'Calm','0.9':'Normal','1.1':'Wild'},S.temp)}</select>
-    <button class="row" id="s-notes" style="border-top:1px solid var(--line);margin-top:18px"><div><b>Extra instructions</b><small>${S.notes.length?plural(S.notes.length,'instruction')+' for all chats':'For all chats, such as a writing style'}</small></div></button>
+    <button class="row" id="s-notes" style="border-top:1px solid var(--line);margin-top:18px"><div><b>Extra instructions</b><small>${S.notes.length?plural(S.notes.length,'instruction')+' for all chats':'For all chats or one story, such as a writing style'}</small></div></button>
     <h2>Memory</h2><label class="tick"><input type="checkbox" id="s-auto" data-s="auto" ${S.auto?'checked':''}> <span>Automatic memory</span></label><p class="soft">The AI sums up older messages. That costs an extra request now and then.</p>
     <label for="s-every">Update after</label><select id="s-every" data-s="every">${opt({8:'8 messages',12:'12 messages',20:'20 messages',40:'40 messages'},S.every)}</select>
     <label class="tick" style="margin-top:8px"><input type="checkbox" id="s-recap" data-s="recap" ${S.recap?'checked':''}> <span>“Previously...” on the start screen</span></label><p class="soft">A recap in two sentences when you come back after a few hours. Costs about as much as one answer.</p>
@@ -3360,7 +3373,7 @@ const wireSettings=()=>{
   $('#s-hear').onclick=()=>{if(natural()){hush();return sing([{text:'Hello, this is how I sound in your stories.',v:'am_michael'}])}if(!synth)return toast('This browser cannot read aloud.');hush();say(S.lang==='nl'?'Hallo, zo klinkt mijn stem in je verhalen.':'Hello, this is how I sound in your stories.')};
   $('#s-adult').onchange=e=>{const t=e.target;if(!t.checked){S.adult=false;return saveS()}t.checked=false;
     ask('Turn on 18+ mode?','With this you confirm that you are 18 or older.','I am 18 or older',()=>{S.adult=true;saveS();t.checked=true})};
-  $('#s-notes').onclick=notesDlg;const ap=$('#s-app');if(ap)ap.onclick=install;
+  $('#s-notes').onclick=()=>notesDlg(null);const ap=$('#s-app');if(ap)ap.onclick=install;
   $('#s-new').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Looking…';const y=await lookForNew(true);if(y){$('#page').scrollTop=0;return}b.disabled=false;b.textContent='Look for a new version';toast(navigator.onLine?'You have the newest version.':'You are offline now.')};
   $('#s-pick').onclick=()=>modelDlg('model');$('#s-eyes').onclick=()=>modelDlg('vision');$('#s-check').onclick=()=>modelDlg('check');
   $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
