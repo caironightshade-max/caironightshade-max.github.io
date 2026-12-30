@@ -285,6 +285,7 @@ dialog.over form:focus,.mbig:focus{outline:none}.tick.mf{align-items:center;padd
 /* tall portraits: keep the face in the round picture */
 img.av:not(.sq){object-position:50% 8%}
 .ntick{margin:0;padding:8px 4px 0 0;min-width:34px;min-height:44px}.ntick input{width:22px;height:22px;min-height:0}.nmove{position:sticky;bottom:0;background:var(--raise);border-radius:14px;padding:4px 14px 14px;margin:12px 0;z-index:2}.nmove[hidden]{display:none}
+.via{display:inline-block;margin-right:6px;padding-left:12px;position:relative;opacity:.85}.via::before{content:'';position:absolute;left:0;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#6fa8ff}.via.home::before{background:#4fd17a}.via::after{content:',';}.hwarn{background:var(--raise);border-radius:12px;padding:10px 14px}.hwarn[hidden]{display:none}.hres{border:1px solid var(--line);border-radius:12px;padding:6px 14px;margin:8px 0}.hres.ok{border-color:#4fd17a}.hres p{margin:6px 0;overflow-wrap:anywhere}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -306,7 +307,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const D={chars:new Map(),personas:new Map(),chats:new Map(),worlds:new Map()};
 const LOOK0={theme:'rose',bg:'#1c1119',accent:'#ff7a66',mine:'#ff7a66',theirs:'#2a1a26',font:'Figtree',size:16,shape:'round',dim:55,placeBg:false,faces:'normal'};
 const S={base:'https://openrouter.ai/api/v1',key:'',model:'',vision:'',adult:false,lang:'auto',len:'normaal',temp:0.9,ctx:12000,auto:true,every:12,persona:'',me:null,extra:'',notes:[],tts:'natural',aloud:'spoken',voice:'',rate:1,autoRead:false,mute:false,book:{size:20,dark:false,pics:true},books:true,small:true,tune:{loud:45},film:0,recap:true,credit:null,costs:[],warned:0,lessons:[],look:{...LOOK0}};
-const BUILD=59; // goes up with every version: the app compares it with the one online
+const BUILD=60; // goes up with every version: the app compares it with the one online
 const NUM=new Set(['temp','every','ctx','rate']);
 let wall='',wip={}; // own background photo, unfinished questionnaires
 
@@ -571,18 +572,92 @@ const creditDlg=()=>{const has=!!S.credit;open(`<h3>Your credit</h3>${has?`<p st
 const warnLow=async()=>{await tally();if(!isLow())return;const n=answers(),step=n<30?2:1;if(S.warned>=step)return;S.warned=step;saveS();toast(`Your credit is running low: about ${n} answers left.`)};
 // thinking eats the room for the answer, so it is off; a model that refuses that thinks a little and gets more room
 const thinks=new Set(),unthink=s=>s.replace(/^\s*<think>[\s\S]*?(?:<\/think>\s*|$)/,'');
-const call=async(messages,{signal,onText,max,temp,model,think=''})=>{
+const callWeb=async(messages,{signal,onText,max,temp,model,think=''})=>{
   const mo=model||(!onText&&S.check)||S.model,or=/openrouter\.ai/.test(S.base)&&!/cydonia/i.test(mo),deep=thinks.has(mo);
   let r;try{r=await fetch(S.base.replace(/\/+$/,'')+'/chat/completions',{method:'POST',signal,headers:{'Content-Type':'application/json',Authorization:'Bearer '+S.key},body:JSON.stringify({model:mo,messages,stream:!!onText,max_tokens:(deep||think&&or)&&max?max+2000:max,...(or?{reasoning:{effort:deep?'low':think||'none'}}:{}),temperature:temp??S.temp,...(onText&&/openrouter\.ai/.test(S.base)?{repetition_penalty:1.05}:{})})})}
   catch(e){if(e.name==='AbortError')throw e;throw Error('No connection to the AI service. Check your internet and the address in Settings.')}
-  if(!r.ok){const j=await r.json().catch(()=>null);if(or&&!deep&&r.status===400&&/reason|think/i.test(JSON.stringify(j))){thinks.add(mo);return call(messages,{signal,onText,max,temp,model,think})}throw Error(explain(r.status,j))}
+  if(!r.ok){const j=await r.json().catch(()=>null);if(or&&!deep&&r.status===400&&/reason|think/i.test(JSON.stringify(j))){thinks.add(mo);return callWeb(messages,{signal,onText,max,temp,model,think})}throw Error(explain(r.status,j))}
   if(!onText){const j=await r.json();if(j.error)throw Error(explain(j.error.code,j));paid(j.usage?.cost);return unthink(j.choices?.[0]?.message?.content||'')}
   const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='',cost=0;
   const line=l=>{if(!l.startsWith('data:'))return;const d=l.slice(5).trim();if(!d||d==='[DONE]')return;let j;try{j=JSON.parse(d)}catch{return}
     if(j.error)throw Error(explain(j.error.code,j));if(j.usage)cost=j.usage.cost;const t=j.choices?.[0]?.delta?.content;if(t){all+=t;const o=unthink(all);if(o)onText(o)}};
   for(;;){const {done,value}=await rd.read();buf+=done?dec.decode():dec.decode(value,{stream:true});const ls=buf.split('\n');buf=done?'':ls.pop();ls.forEach(l=>line(l.trim()));if(done)break}
   paid(cost,true);return unthink(all)};
-const ready=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
+/* ---------- the AI on your own computer (LM Studio, Bionic and others) ---------- */
+const homeCfg=()=>({mode:'or',url:'',model:'qwen4-35b-a3b-uncensored',key:'',tested:false,...(S.home||{})});
+const LOOPS=/^(localhost|.*\.localhost|127(\.\d+){3}|\[::1\])$/i,PRIV=/^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|169\.254\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.)|\.local$/i;
+// makes a full address of what somebody types: 192.168.1.20 becomes http://192.168.1.20:1234/v1
+const lanUrl=s=>{let t=String(s||'').trim().replace(/\/+$/,'');if(!t)return {no:'empty'};if(!/^https?:\/\//i.test(t))t='http://'+t;const h=t.replace(/^https?:\/\//i,'').split(/[:/]/)[0];if(/^\d+(\.\d+){0,2}$/.test(h)||/x/i.test(h.split('.').at(-1))&&/^\d+\./.test(h))return {no:'short'};
+  let u;try{u=new URL(t)}catch{return {no:'bad'}}const own=LOOPS.test(u.hostname)||PRIV.test(u.hostname);if(!u.port&&u.protocol==='http:')u.port='1234';if(u.pathname==='/'||!u.pathname)u.pathname='/v1';return {url:u.href.replace(/\/+$/,''),host:u.hostname,loop:LOOPS.test(u.hostname),own,safe:u.protocol==='https:'}};
+const homeReady=()=>{const h=homeCfg();return h.mode!=='or'&&!!lanUrl(h.url).url&&!!h.model};
+// what does this browser say about pages that reach something in the house?
+const homePerm=async a=>{for(const name of [a.loop?'loopback-network':'local-network','local-network-access']){try{return (await navigator.permissions.query({name})).state}catch{}}return 'unknown'};
+const homeFetch=(a,path,o={})=>{const x={...o};if(!a.safe&&!a.own)x.targetAddressSpace='local';try{return fetch(a.url+path,x)}catch{delete x.targetAddressSpace;return fetch(a.url+path,x)}};
+const homeHead=h=>({Authorization:'Bearer '+(h.key||'lm-studio')});
+let homeState={at:0,ok:false},homeAsk=null,homeWhy='';
+const homeForget=()=>{homeState={at:0,ok:false}};
+for(const e of ['online','offline'])addEventListener(e,homeForget);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!homeState.ok)homeForget()});
+try{navigator.connection?.addEventListener('change',homeForget)}catch{}
+// a quick look: is the computer at home there? The answer counts for a short while, so not every message has to wait
+const homeUp=()=>{if(homeAsk)return homeAsk;if(Date.now()-homeState.at<(homeState.ok?30e3:60e3))return Promise.resolve(homeState.ok);
+  return homeAsk=(async()=>{const h=homeCfg(),a=lanUrl(h.url);let ok=false;try{
+    if(!a.loop&&!a.safe&&navigator.connection?.type==='cellular')homeWhy='You are on mobile data.';
+    else{const p=a.safe?'granted':await homePerm(a);if(p==='denied')homeWhy='Your browser blocks it.';else if(p==='prompt'&&!h.tested)homeWhy='Tap “Test my computer” once, so your browser can ask for permission.';
+      else{const r=await homeFetch(a,'/models',{headers:h.key?homeHead(h):{},signal:AbortSignal.timeout(1500),cache:'no-store'});ok=r.ok;homeWhy=ok?'':`Your computer answered with error ${r.status}.`}}}
+    catch{homeWhy='Your computer did not answer.'}homeState={at:Date.now(),ok};return ok})().finally(()=>{homeAsk=null})};
+const homeSays=(st,j,h)=>{const m=j?.error?.message||j?.error||j?.message||'';return /context|n_keep|too long|exceed/i.test(m)?'The context length in LM Studio is too small for this story. Load the model again with a context length of 32768.':st===401||st===403?'Your computer asks for a key. Fill it in at Settings, Your own computer.':st===404||/model/i.test(m)&&/not found|load|invalid/i.test(m)?`Your computer cannot use the model “${h.model}”. ${String(m).slice(0,160)}`:`Your computer gave an error (${st}). ${String(m).slice(0,160)}`};
+let homeThinks=false,homePlain=false;
+const callHome=async(messages,{signal,onText,max,temp})=>{const h=homeCfg(),a=lanUrl(h.url),ctl=new AbortController(),off=()=>ctl.abort();if(signal?.aborted)throw new DOMException('Stopped','AbortError');signal?.addEventListener('abort',off);let slow=false,clock;const wait=()=>{clearTimeout(clock);clock=setTimeout(()=>{slow=true;ctl.abort()},120e3)};wait();
+  try{const r=await homeFetch(a,'/chat/completions',{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',...homeHead(h)},body:JSON.stringify({model:h.model,messages,stream:!!onText,max_tokens:max?max+(homeThinks?2000:0):max,temperature:temp??S.temp,...(homePlain?{}:{reasoning_effort:'none',repeat_penalty:1.05})})});
+    if(!r.ok){const j=await r.json().catch(()=>null);if(r.status===400&&!homePlain&&/reason|effort|repeat|unrecognized|unknown|unsupported/i.test(JSON.stringify(j)||'')){homePlain=true;clearTimeout(clock);return await callHome(messages,{signal,onText,max,temp})}throw Error(homeSays(r.status,j,h))}
+    if(!onText){const j=await r.json();if(j.error)throw Error(homeSays(500,j,h));const m=j.choices?.[0]?.message||{};if(m.reasoning_content||/^\s*<think>/.test(m.content||''))homeThinks=true;const t=unthink(m.content||'');if(!t&&!homeThinks)throw Error('Your computer gave an empty answer.');return t}
+    const rd=r.body.getReader(),dec=new TextDecoder();let buf='',all='',bad='';
+    const line=l=>{if(!l.startsWith('data:'))return;const d=l.slice(5).trim();if(!d||d==='[DONE]')return;let j;try{j=JSON.parse(d)}catch{return}if(j.error){bad=homeSays(500,j,h);return}const x=j.choices?.[0]?.delta||{};if(x.reasoning_content||x.reasoning)homeThinks=true;if(x.content){all+=x.content;if(/^\s*<think>/.test(all))homeThinks=true;const o=unthink(all);if(o)onText(o)}};
+    for(;;){const {done,value}=await rd.read();wait();buf+=done?dec.decode():dec.decode(value,{stream:true});const ls=buf.split('\n');buf=done?'':ls.pop();ls.forEach(l=>line(l.trim()));if(done)break}
+    const t=unthink(all);if(bad&&!t)throw Error(bad);if(!t)throw Error('Your computer gave an empty answer.');return t}
+  catch(e){if(signal?.aborted)throw new DOMException('Stopped','AbortError');if(slow)throw Error('Your computer took too long to answer.');if(e.name==='TypeError')throw Error('No connection with your own computer. Is it on, and is the server in LM Studio running?');throw e}
+  finally{clearTimeout(clock);signal?.removeEventListener('abort',off)}};
+const seesPic=l=>l.some(m=>Array.isArray(m.content)&&m.content.some(x=>x.type==='image_url'));
+const webReady=()=>!!(S.base&&S.model&&(S.key||!/openrouter\.ai/.test(S.base)));
+// every request goes through here: your own computer when it can, otherwise the service in Settings
+const call=async(messages,o={})=>{const h=homeCfg(),mark=v=>{if(o.onText&&job?.ch)job.ch.via=v};
+  if(o.only!=='cloud'&&homeReady()&&(h.mode==='local'||!(seesPic(messages)&&webReady())&&await homeUp())){
+    if(o.signal?.aborted)throw new DOMException('Stopped','AbortError');
+    try{const t=await callHome(messages,o);mark('home');homeState={at:Date.now(),ok:true};homeWhy='';return t}
+    catch(e){if(e.name==='AbortError'||h.mode==='local'||!webReady())throw e;homeState={at:Date.now(),ok:false};homeWhy=e.message}}
+  const t=await callWeb(messages,o);mark('cloud');return t};
+const viaDot=ch=>{const m=homeCfg().mode;if(m==='or'||!ch.via)return '';const home=ch.via==='home';return `<span class="via ${home?'home':''}" title="${home?'The last answer came from your own computer, free':'The last answer came from OpenRouter'}">${home?'Local':'OpenRouter'}</span>`};
+const homeBox=()=>{const h=homeCfg();return `<h2>Your own computer</h2><p class="soft">Let an AI on your own computer write the answers, for free, with LM Studio or Bionic. Voices and pictures still go through OpenRouter.</p>
+    <label for="h-mode">Where do the answers come from?</label><select id="h-mode">${opt({auto:'Automatic: my computer at home, OpenRouter away',local:'Only my computer',or:'Only OpenRouter'},h.mode)}</select>
+    <div id="h-more" ${h.mode==='or'?'hidden':''}><label for="h-url">Address of my computer<br><small>The one that LM Studio shows. On the computer itself: localhost</small></label><input id="h-url" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" placeholder="http://192.168.1.20:1234/v1" value="${esc(h.url)}">
+    <label for="h-model">Name of the model</label><input id="h-model" autocomplete="off" autocapitalize="off" spellcheck="false" list="h-list" value="${esc(h.model)}"><datalist id="h-list"></datalist>
+    <label for="h-key">Key<br><small>Only if you turned that on in LM Studio</small></label><input id="h-key" type="password" autocomplete="off" value="${esc(h.key)}">
+    <p class="hwarn" id="h-warn" role="status"></p><p><button id="h-test">Test my computer</button></p><div id="h-out" role="status"></div></div>`};
+const wireHome=()=>{const q=x=>$(x);if(!q('#h-mode'))return;const keep=()=>{const was=homeCfg();S.home={...was,mode:q('#h-mode').value,url:q('#h-url').value.trim(),model:q('#h-model').value.trim(),key:q('#h-key').value.trim()};if(S.home.url!==was.url)S.home.tested=false;homeForget();homeThinks=homePlain=false;saveS();q('#h-more').hidden=S.home.mode==='or'};
+  const warn=async()=>{const e=q('#h-warn'),h=homeCfg(),a=lanUrl(h.url);if(!e||h.mode==='or')return;let t='';
+    if(a.no==='short')t='This address is not complete. It needs four numbers, such as 192.168.1.20. You find it in LM Studio.';else if(a.no==='bad')t='This is not a valid address.';
+    else if(a.url&&!a.safe&&location.protocol==='https:'){const p=await homePerm(a);
+      if(p==='denied')t='Your browser blocks this app from reaching devices in your home. Allow it at the site settings of this page, under Local network.';
+      else if(p==='unknown'&&!a.loop)t='This browser will probably block this address, because the app is on a safe (https) page and your computer is not. Tap Test to be sure. If it fails, use Chrome, or an https address through Tailscale.';
+      else if(p==='prompt'&&!h.tested)t='Tap Test. Your browser then asks if this app may reach devices in your home. Choose Allow.'}
+    if(!t&&homeWhy&&!homeState.ok)t=`Why the last answer came from OpenRouter: ${homeWhy}`;
+    if(q('#h-warn')===e){e.textContent=t;e.hidden=!t}};
+  for(const k of ['#h-mode','#h-url','#h-model','#h-key'])q(k).oninput=()=>{keep();warn()};warn();
+  q('#h-test').onclick=async e=>{keep();const b=e.target,out=q('#h-out'),h=homeCfg(),a=lanUrl(h.url),say=(l,ok)=>{out.innerHTML=`<div class="hres ${ok?'ok':''}">${l.map(x=>`<p>${esc(x)}</p>`).join('')}</div>`};
+    if(!a.url)return say([a.no==='empty'?'Fill in the address first.':'The address is not complete. It looks like http://192.168.1.20:1234/v1']);
+    b.disabled=true;b.textContent='Looking…';const t0=Date.now();
+    try{let r;try{r=await homeFetch(a,'/models',{headers:h.key?homeHead(h):{},signal:AbortSignal.timeout(40e3),cache:'no-store'})}catch(x){const p=await homePerm(a),fast=Date.now()-t0<700;
+        return say([`No connection with ${a.url}.`,...(p==='denied'?['Your browser blocks it. Allow Local network in the site settings of this page and test again.']:[]),'Check this:','1. The computer is on, and the server in LM Studio is running.','2. In the server settings, “Serve on Local Network” and “Enable CORS” are both on.','3. This device is on the same Wi-Fi, and the address is right.','4. Windows Firewall lets LM Studio through on private networks.',...(p!=='granted'&&!a.safe&&!a.loop?[`5. This browser may block it${fast?', and that is likely, because it failed right away':''}. Try the same in Chrome.`]:[])])}
+      if(!r.ok)return say([homeSays(r.status,await r.json().catch(()=>null),h)]);
+      const l=((await r.json()).data||[]).map(x=>x.id).filter(x=>x&&!/embed/i.test(x));S.home.tested=true;saveS();homeState={at:Date.now(),ok:true};const dl=q('#h-list');if(dl)dl.innerHTML=l.map(x=>`<option value="${esc(x)}"></option>`).join('');
+      if(!l.includes(h.model)){say([`Your computer answers, but it does not have a model called “${h.model}”.`,l.length?'Choose one of these:':'There is no model yet. Download one in LM Studio first.']);const d=document.createElement('div');d.className='chips';d.innerHTML=l.slice(0,12).map(x=>`<button type="button" data-hm="${esc(x)}">${esc(x)}</button>`).join('');d.onclick=y=>{const m=y.target.dataset.hm;if(!m)return;q('#h-model').value=m;keep();q('#h-test').click()};out.append(d);return}
+      b.textContent='Waiting for the model…';const t1=Date.now(),said=await callHome([{role:'user',content:'Say hi in one short sentence.'}],{max:60,temp:.3}),sec=((Date.now()-t1)/1000).toFixed(1).replace('.0','');
+      let ctx=0;
+      try{const z=await homeFetch({...a,url:a.url.replace(/\/v1$/,'')},'/api/v0/models',{headers:h.key?homeHead(h):{},signal:AbortSignal.timeout(4000)});if(z.ok)ctx=((await z.json()).data||[]).find(x=>x.id===h.model)?.loaded_context_length||0}catch{}
+      say([`It works! ${h.model} answered in ${sec} seconds.`,...(said?[`It said: ${said.slice(0,120)}`]:[]),...(ctx&&ctx<20000?[`One thing to change: the context length in LM Studio is ${ctx}. That is too small for a long story. Set it to 32768 and load the model again.`]:!ctx?['Make sure the context length in LM Studio is 32768 or more, or it forgets the beginning of a long story.']:[])],true)}
+    catch(x){say([x.message])}finally{b.disabled=false;b.textContent='Test my computer';warn()}}};
+const ready=()=>homeCfg().mode==='local'?homeReady():webReady()||homeReady();
 const busyMem=new Set();
 // returns true when a piece was added to the memory
 const remember=async(ch,force,quiet)=>{
@@ -611,7 +686,7 @@ const trimAuto=(ch,n)=>{ch.autoLog=ch.autoLog.filter(a=>a.upto<=n)};
 let models=null;
 const loadModels=async()=>{if(models)return models;const r=await fetch(S.base.replace(/\/+$/,'')+'/models',S.key?{headers:{Authorization:'Bearer '+S.key}}:{});if(!r.ok)throw Error('The list of models could not be loaded.');return models=(await r.json()).data||[]};
 const sees=m=>(m.architecture?.input_modalities||[]).includes('image')&&(m.architecture?.output_modalities||['text']).includes('text');
-const eyes=async()=>{if(S.vision)return S.vision;const l=(await loadModels()).filter(sees);
+const eyes=async()=>{if(homeCfg().mode==='local')return homeCfg().model;if(S.vision)return S.vision;const l=(await loadModels()).filter(sees);
   const m=l.find(m=>m.id==='google/gemini-3.5-flash-lite')||l.filter(m=>+m.pricing?.prompt>0).sort((a,b)=>a.pricing.prompt-b.pricing.prompt)[0];
   if(!m)throw Error('No model found that can look at photos. Pick one in Settings.');return m.id};
 const describe=async(pic,kind,name)=>{const what={person:'only the person or fictional character: build, hair, face, eyes, clothes, striking details. If somebody holds something or an animal or toy is in the picture too, leave that out',pet:'the animal: kind and breed, size, fur, colors, ears, tail, collar, striking details',place:'the place: layout, colors, light, furniture, atmosphere',thing:'the object: shape, color, material, symbols, condition, striking details'}[kind];
@@ -862,7 +937,7 @@ const drawChat=()=>{
   // one tap to give somebody the next turn
   const ph=phoneOf(ch),here=present(ch),short=id=>(byId(c,id)?.name||'').split(' ')[0],spoke=!last||last.role==='user'||last.sms||last.call||last.foe?'':(last.only?last.only.length===1&&last.only[0]:last.by||'main');
   const ca=callOf(ch),gr=groupOf(ch),turns=mine||!last?'':(ca?[...(ca.who.length>1?ca.who.filter(x=>last.role!=='user'&&last.call&&!txt(last).includes(`**${byId(c,x).name}:**`)):[]),...roomOf(ch,ca).filter(x=>x!==spoke)]:gr?[...gr.who.filter(x=>last.sms===gr.id&&last.role!=='user'&&!txt(last).includes(`**${byId(c,x).name}:**`)),...here.filter(x=>!gr.who.includes(x))]:here.filter(x=>x!==ph&&x!==spoke&&(ph||here.length>1&&stateOf(ch,x)==='off'))).map(x=>`<button data-a="turn" data-t="${esc(x)}">Let ${esc(short(x))} react</button>`).join('');
-  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${adv?`${(x=>`<span class="ring ${x<30?'low':''}" style="--p:${x}" role="button" tabindex="0" aria-label="Hero sheet" data-h="sheet">${av(p||c)}</span>`)(p?.sheet?Math.round((ledger(ch).hp.me??1)*100):100)}<div data-h="adv"><b>${esc(ch.title||adv.name)}</b><small>${esc([place?.name||p?.name,ledger(ch).gold+' gold'].filter(Boolean).join(', '))}</small></div>`:`${av(c).replace('class="av ','data-h="who" class="av ')}<div data-h="who"><b>${esc(c.name)}</b><small>${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div>`}${soundIn(place)||adv&&(ch.tune||'auto')!=='off'?`<button class="bare" data-h="mute" aria-label="Background sound" aria-pressed="${!S.mute}">${S.mute?ICON.mute:ICON.loud}</button>`:''}${clockOn(ch)?clockChip(ch):''}<button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
+  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${adv?`${(x=>`<span class="ring ${x<30?'low':''}" style="--p:${x}" role="button" tabindex="0" aria-label="Hero sheet" data-h="sheet">${av(p||c)}</span>`)(p?.sheet?Math.round((ledger(ch).hp.me??1)*100):100)}<div data-h="adv"><b>${esc(ch.title||adv.name)}</b><small>${viaDot(ch)}${esc([place?.name||p?.name,ledger(ch).gold+' gold'].filter(Boolean).join(', '))}</small></div>`:`${av(c).replace('class="av ','data-h="who" class="av ')}<div data-h="who"><b>${esc(c.name)}</b><small>${viaDot(ch)}${place?esc(place.name):`You are ${esc(p?.name||'yourself')}`}</small></div>`}${soundIn(place)||adv&&(ch.tune||'auto')!=='off'?`<button class="bare" data-h="mute" aria-label="Background sound" aria-pressed="${!S.mute}">${S.mute?ICON.mute:ICON.loud}</button>`:''}${clockOn(ch)?clockChip(ch):''}<button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
   $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mute'){S.mute=!S.mute;saveS();drawChat();toast(S.mute?'Sound off':soundIn(place)?'Background sound: '+soundIn(place).name:'Music on')}if(h==='clock')clockDlg(ch);if(h==='sheet')sheetsDlg(ch);if(h==='adv')location.hash='world-'+adv.id;if(h==='who'&&D.chars.has(ch.char))location.hash='who-'+ch.char;if(h==='menu')menuDlg(ch)};
   $('#log').innerHTML=(ch.msgs.length?'':`<div class="empty">Send the first message, or tap the arrow to let ${esc(c.gm?'the game master':c.name)} start.</div>`)+ch.msgs.map(m=>{
     const u=m.role==='user',isLast=m===last;
@@ -1971,7 +2046,7 @@ const DOODLE=['M8 14h20v12a8 8 0 0 1-8 8h-4a8 8 0 0 1-8-8zM28 17h4a4 4 0 0 1 0 9
 let doodleFor='',doodleUrl='';
 const doodles=()=>{const col=LK?inkOn(okHex(LK.bg,LOOK0.bg)):'#ffffff';if(col!==doodleFor){doodleFor=col;const g=[];DOODLE.forEach((d,i)=>{const x=(i%3)*96+(Math.floor(i/3)%2?56:8),y=Math.floor(i/3)*82+12,r=[-14,9,-6,16,-10,5,12,-16,7,-8,4,-12][i];for(const dx of x>248?[0,-288]:[0])g.push(`<path transform='translate(${x+dx} ${y}) rotate(${r} 20 20)' d='${d}'/>`)});doodleUrl=`url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='288' height='328' fill='none' stroke='${col}' stroke-opacity='.075' stroke-width='1.800' stroke-linecap='round' stroke-linejoin='round'>${g.join('')}</svg>`)}")`}return doodleUrl};
 const drawTalk=(ch,c)=>{const mine=job?.ch===ch,last=ch.msgs.at(-1),old=$('#log').scrollTop,log=$('#log');backdrop(log,ch);if(!log.classList.contains('wall'))log.style.backgroundImage=doodles();
-  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c).replace('class="av ','data-h="who" class="av ')}<div data-h="who"><b>${esc(c.name)}</b><small class="${navigator.onLine?'on':''}">${!navigator.onLine?'You have no internet':mine?'typing…':'online'}</small></div>${(ch.tune||'auto')!=='off'?`<button class="bare" data-h="mute" aria-label="Music" aria-pressed="${!S.mute}">${S.mute?ICON.mute:ICON.loud}</button>`:''}${clockOn(ch)?clockChip(ch):''}<button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
+  $('#chat header').innerHTML=`<button class="bare" data-h="back" aria-label="Back"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>${av(c).replace('class="av ','data-h="who" class="av ')}<div data-h="who"><b>${esc(c.name)}</b><small class="${navigator.onLine?'on':''}">${viaDot(ch)}${!navigator.onLine?'You have no internet':mine?'typing…':'online'}</small></div>${(ch.tune||'auto')!=='off'?`<button class="bare" data-h="mute" aria-label="Music" aria-pressed="${!S.mute}">${S.mute?ICON.mute:ICON.loud}</button>`:''}${clockOn(ch)?clockChip(ch):''}<button class="bare" data-h="menu" aria-label="Chat options"><svg width="24" height="24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="19" r="2.2"/></svg></button>`;
   $('#chat header').onclick=e=>{const h=e.target.closest('[data-h]')?.dataset.h;if(h==='back')location.hash='chats';if(h==='mute'){S.mute=!S.mute;saveS();drawChat();toast(S.mute?'Sound off':'Music on')}if(h==='who'&&D.chars.has(ch.char))location.hash='who-'+ch.char;if(h==='menu')talkMenu(ch)};
   log.innerHTML=(ch.msgs.length?'':`<div class="empty">You and ${esc(first(c.name))} have just met. Say hello, or tap the arrow to let ${himOf(c)[1]} begin.</div>`)+ch.msgs.map((m,i)=>{const u=m.role==='user',isLast=m===last,p=ch.msgs[i-1],live=mine&&isLast;
     let a='';if(sel===m.id&&!mine)a=`${!u&&!isLast?thumb(m,1)+thumb(m,-1):''}<button data-a="edit">Edit</button><button data-a="copy">Copy</button><button data-a="key">Remember</button>${isLast?'':'<button data-a="back">Back to here</button>'}<button data-a="del" class="risk">Delete</button>`;
@@ -3332,6 +3407,7 @@ const pages={
     <label for="s-check">Second model that checks<br><small>For Story mode. It reminds the first model of what the people know, compares every answer with the facts, and repairs what is wrong. It also does the small jobs in the background, such as the memory.</small></label><button id="s-check" style="width:100%;text-align:left">${esc(S.check||'Off')}</button>
     <label for="s-eyes">Model that looks at photos<br><small>Only used when you tap “Describe the photo”. The photo goes to that model.</small></label><button id="s-eyes" style="width:100%;text-align:left">${esc(S.vision||'Automatic (a cheap one)')}</button>
     <p style="margin-top:12px"><button id="s-test">Test the connection</button></p>
+    ${homeBox()}
     <h2>Content</h2><label class="tick"><input type="checkbox" id="s-adult" ${S.adult?'checked':''}> <span>18+ mode</span></label><p class="soft">Allows explicit scenes between adults. Only works when everyone in the scene is 18 or older and looks it, and when the model allows it. While somebody under 18 is there, adults only hold hands, hug or give a quick kiss.</p>
     <label for="s-lang">Language of the answers</label><select id="s-lang" data-s="lang">${opt({auto:'Same language as me',nl:'Dutch',en:'English'},S.lang)}</select>
     <label for="s-len">Length of the answers</label><select id="s-len" data-s="len">${opt({kort:'Short',normaal:'Normal',lang:'Long'},S.len)}</select>
@@ -3364,7 +3440,7 @@ const wireLook=ch=>{if(ch)wireOwn(ch);if(ch&&!ch.look)return;const T=ch?ch.look:
   $('#bgpick').onclick=()=>$('#bgf').click();$('#bgf').onchange=async e=>{const x=e.target.files[0];if(!x)return;try{const u=await shrink(x,1280);if(ch){const was=T.wall,k='pic:'+uid();await put('kv',blobOf(u),k);T.wall=k;await picBlob(k);if(was)dropPhoto(was)}else{wall=u;put('kv',wall,'wall')}again()}catch{toast('This picture cannot be opened.')}};
   const no=$('#bgno');if(no)no.onclick=()=>{if(ch){const was=T.wall;T.wall='';dropPhoto(was)}else{wall='';del('kv','wall')}again()};
   if($('#l0'))$('#l0').onclick=()=>{S.look={...LOOK0};again()}};
-const saveBackup=async()=>{const {key,credit,costs,warned,...s}=S,sounds={},photos={};for(const o of everybody())for(const k of o.photos||[]){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const k of mapPics()){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const w of [...D.worlds.values(),{items:[...D.chats.values()].filter(x=>x.mytune).map(x=>({own:x.mytune.key}))}])for(const x of [...w.items,...w.items.filter(x=>x.mytune).map(x=>({own:x.mytune.key})),...(w.tune?[{own:w.tune.key}]:[]),...(w.rest?.key?[{own:w.rest.key}]:[])])if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,photos,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
+const saveBackup=async()=>{const {key,credit,costs,warned,home:home9,...s}=S,sounds={},photos={};for(const o of everybody())for(const k of o.photos||[]){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const k of mapPics()){const b=await tx('kv','readonly',t=>t.get(k)).catch(()=>null);if(b)photos[k]=await toData(b)}for(const w of [...D.worlds.values(),{items:[...D.chats.values()].filter(x=>x.mytune).map(x=>({own:x.mytune.key}))}])for(const x of [...w.items,...w.items.filter(x=>x.mytune).map(x=>({own:x.mytune.key})),...(w.tune?[{own:w.tune.key}]:[]),...(w.rest?.key?[{own:w.rest.key}]:[])])if(x.own){const b=await tx('kv','readonly',t=>t.get(x.own)).catch(()=>null);if(b)sounds[x.own]=await toData(b)}saveFile(`bla-bla-chatbot-${stamp()}.json`,JSON.stringify({app:'nachtpraat',v:2,settings:s,wall,sounds,photos,worlds:[...D.worlds.values()],chars:[...D.chars.values()],personas:[...D.personas.values()],chats:[...D.chats.values()]}),'application/json')};
 const wireSettings=()=>{
   document.querySelectorAll('[data-s]').forEach(e=>e.oninput=()=>{const k=e.dataset.s;S[k]=e.type==='checkbox'?e.checked:NUM.has(k)?+e.value:e.value.trim();if(k==='base'||k==='key')models=null;saveS()});
   const voices=()=>{const s=$('#s-voice');if(!s)return;const l=(synth?.getVoices()||[]).sort((a,b)=>a.lang.localeCompare(b.lang)||a.name.localeCompare(b.name));s.innerHTML=`<option value="">Standard voice</option>`+l.map(v=>`<option value="${esc(v.voiceURI)}" ${v.voiceURI===S.voice?'selected':''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')};
@@ -3376,8 +3452,8 @@ const wireSettings=()=>{
   $('#s-notes').onclick=()=>notesDlg(null);const ap=$('#s-app');if(ap)ap.onclick=install;
   $('#s-new').onclick=async e=>{const b=e.target;b.disabled=true;b.textContent='Looking…';const y=await lookForNew(true);if(y){$('#page').scrollTop=0;return}b.disabled=false;b.textContent='Look for a new version';toast(navigator.onLine?'You have the newest version.':'You are offline now.')};
   $('#s-pick').onclick=()=>modelDlg('model');$('#s-eyes').onclick=()=>modelDlg('vision');$('#s-check').onclick=()=>modelDlg('check');
-  $('#s-test').onclick=async e=>{if(!ready())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
-    try{await call([{role:'user',content:'Say hi.'}],{max:200,model:S.model});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
+  wireHome();$('#s-test').onclick=async e=>{if(!webReady())return toast('Fill in a key and pick a model first.');const b=e.target;b.disabled=true;b.textContent='Working…';
+    try{await call([{role:'user',content:'Say hi.'}],{max:200,model:S.model,only:'cloud'});toast('It works. You can start chatting.')}catch(x){tell('Connection failed',x.message)}
     b.disabled=false;b.textContent='Test the connection'};
   $('#s-out').onclick=saveBackup;wireCloud();
   $('#s-in').onclick=()=>$('#s-file').click();
